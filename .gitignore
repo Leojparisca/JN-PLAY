@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+package-lock.json
+
+# Production build
+dist/
+
+# Environment
+.env*
+
+# IDE
+.vscode/
+*.tsproj
+*.code-workspace
+
+# Binary runtime
+*.exe
+*.out
+
+# Coverage
+coverage/
+
+# Test artifacts
+.nyc_output/
+
+# Vite config warnings
+.output.js

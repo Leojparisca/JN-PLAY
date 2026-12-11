@@ -1,0 +1,43 @@
+/* ==========================================
+   JN PLAY - Layout styles
+   ========================================== */
+
+/* Header styles */
+.jn-play-header h1 {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+/* Welcome section */
+.jn-play-welcome {
+  flex: 1;
+}
+
+/* Feature items */
+.jn-play-features ul {
+  list-style: none;
+  padding: 0;
+}
+
+.jn-play-features li {
+  margin-bottom: 1.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--transicion-azul);
+  border-radius: 4px;
+  margin-bottom: 0.5rem;
+}
+
+.jn-play-features h3 {
+  color: var(--color-azul);
+  margin-bottom: 0.25rem;
+}
+
+/* Footer */
+.jn-play-footer {
+  color: var(--color-gris-600);
+  font-size: 0.875rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-gris-200);
+  margin-top: 3rem;
+}

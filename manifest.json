@@ -1,0 +1,22 @@
+{
+  "name": "JN PLAY",
+  "short_name": "JN PLAY",
+  "description": "Gestión de equipos de alabanza eclesiásticos",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#050505",
+  "theme_color": "#004DA8",
+  "icons": [
+    {
+      "src": "/icons/icon-192x192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
