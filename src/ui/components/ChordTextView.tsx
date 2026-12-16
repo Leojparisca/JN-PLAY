@@ -1,0 +1,348 @@
+import { useMemo, useState } from 'react';
+import {
+  calculateSemitones,
+  formatChordSymbol,
+  transposeChordPlacement,
+} from '../../domain/chords';
+import {
+  AccidentalPreference,
+  ArrangementWithStructure,
+  ChordPlacement,
+  KeyMode,
+  NOTE_ROOTS,
+  NoteRoot,
+  SectionLineWithChords,
+  SongSectionWithLines,
+} from '../../domain/models';
+
+interface ChordTextViewProps {
+  arrangement: ArrangementWithStructure;
+  initialTargetRoot?: NoteRoot;
+}
+
+export interface SongSheetProps {
+  secciones: readonly SongSectionWithLines[];
+  baseRoot: NoteRoot;
+  baseMode: KeyMode;
+  targetRoot: NoteRoot;
+  preference: AccidentalPreference;
+  fontSizePx: number;
+  variant?: 'default' | 'stage';
+}
+
+interface ChordSlice {
+  chordLabels: string[];
+  text: string;
+}
+
+interface WordGroup {
+  slices: ChordSlice[];
+}
+
+/**
+ * Agrupa letra y acordes por palabra para permitir ajuste de línea fluido
+ * sin scroll horizontal y manteniendo cada acorde sobre su sílaba/posición exacta.
+ */
+function buildWordGroups(texto: string, chords: readonly ChordPlacement[]): WordGroup[] {
+  const sorted = [...chords].sort(
+    (a, b) => a.posicion_caracter - b.posicion_caracter || a.orden_en_linea - b.orden_en_linea,
+  );
+
+  const chordsByPos = new Map<number, string[]>();
+  const trailingChords: string[] = [];
+
+  for (const chord of sorted) {
+    const label = formatChordSymbol(chord);
+    const pos = Math.max(0, chord.posicion_caracter);
+    if (pos >= texto.length) {
+      trailingChords.push(label);
+    } else {
+      const existing = chordsByPos.get(pos) ?? [];
+      existing.push(label);
+      chordsByPos.set(pos, existing);
+    }
+  }
+
+  const groups: WordGroup[] = [];
+  const tokenRegex = /\S+\s*|\s+/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(texto)) !== null) {
+    const start = match.index;
+    const end = start + match[0].length;
+    const cutPoints = new Set<number>([start, end]);
+    for (const pos of chordsByPos.keys()) {
+      if (pos > start && pos < end) {
+        cutPoints.add(pos);
+      }
+    }
+    const orderedCuts = Array.from(cutPoints).sort((a, b) => a - b);
+    const slices: ChordSlice[] = [];
+    for (let i = 0; i < orderedCuts.length - 1; i += 1) {
+      const from = orderedCuts[i];
+      const to = orderedCuts[i + 1];
+      slices.push({
+        chordLabels: chordsByPos.get(from) ?? [],
+        text: texto.slice(from, to),
+      });
+    }
+    groups.push({ slices });
+  }
+
+  if (trailingChords.length > 0) {
+    groups.push({
+      slices: [{ chordLabels: trailingChords, text: '' }],
+    });
+  }
+
+  return groups;
+}
+
+export const SongSheet = ({
+  secciones,
+  baseRoot,
+  baseMode,
+  targetRoot,
+  preference,
+  fontSizePx,
+  variant = 'default',
+}: SongSheetProps) => {
+  const semitones = useMemo(
+    () => calculateSemitones(baseRoot, targetRoot),
+    [baseRoot, targetRoot],
+  );
+
+  const renderLine = (line: SectionLineWithChords) => {
+    const transposedChords = line.acordes.map((chord) =>
+      transposeChordPlacement(chord, semitones, preference, targetRoot, baseMode),
+    );
+
+    if (line.tipo_linea === 'indicacion') {
+      return (
+        <p key={line.id} className="song-line-indication">
+          {line.texto_letra ?? ''}
+        </p>
+      );
+    }
+
+    if (line.tipo_linea === 'instrumental') {
+      return (
+        <div
+          key={line.id}
+          className="song-line-instrumental"
+          aria-label={transposedChords.length > 0 ? 'Acordes' : undefined}
+        >
+          <span className="chord-inline-row">
+            {transposedChords.map((c) => formatChordSymbol(c)).join('   ')}
+          </span>
+          {line.compases_texto && <span className="compases-badge">{line.compases_texto}</span>}
+        </div>
+      );
+    }
+
+    const texto = line.texto_letra ?? '';
+    if (texto.length === 0 && transposedChords.length === 0) {
+      return (
+        <div key={line.id} className="song-line-empty" aria-hidden="true">
+          &nbsp;
+        </div>
+      );
+    }
+
+    const wordGroups = buildWordGroups(texto, transposedChords);
+    const hasAnyChord = transposedChords.length > 0;
+
+    return (
+      <div
+        key={line.id}
+        className="song-line-wrap"
+        aria-label={hasAnyChord ? 'Acordes' : undefined}
+      >
+        {wordGroups.map((group, gIdx) => (
+          <span key={gIdx} className="chord-word-group">
+            {group.slices.map((slice, sIdx) => (
+              <span key={sIdx} className="chord-syllable-col">
+                {hasAnyChord && (
+                  <span className="chord-cell">
+                    {slice.chordLabels.length > 0 ? slice.chordLabels.join(' ') : '\u00A0'}
+                  </span>
+                )}
+                <span className="lyric-cell">{slice.text || '\u00A0'}</span>
+              </span>
+            ))}
+          </span>
+        ))}
+      </div>
+    );
+  };
+
+  if (secciones.length === 0) {
+    return (
+      <div
+        className={variant === 'stage' ? 'sections-sheet sections-sheet-stage' : 'sections-sheet'}
+        style={{ fontSize: `${fontSizePx}px` }}
+      >
+        <p className="empty-hint">
+          Este arreglo aún no tiene secciones registradas. Edita el arreglo para añadir letras y
+          acordes.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className={variant === 'stage' ? 'sections-sheet sections-sheet-stage' : 'sections-sheet'}
+      style={{ fontSize: `${fontSizePx}px` }}
+    >
+      {secciones.map((section) => (
+        <section key={section.id} id={`song-section-${section.id}`} className="song-section-card">
+          <header className="song-section-header">
+            <span className="section-type-badge">{section.tipo_seccion}</span>
+            <h4>{section.etiqueta_seccion}</h4>
+          </header>
+          {section.indicaciones_seccion && (
+            <p className="section-indications">{section.indicaciones_seccion}</p>
+          )}
+          <div className="section-lines">{section.lineas.map(renderLine)}</div>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+export const ChordTextView = ({ arrangement, initialTargetRoot }: ChordTextViewProps) => {
+  const [targetRoot, setTargetRoot] = useState<NoteRoot>(
+    initialTargetRoot ?? arrangement.tonalidad_base_raiz,
+  );
+  const [preference, setPreference] = useState<AccidentalPreference>(
+    arrangement.preferencia_alteraciones,
+  );
+  const [fontSizePx, setFontSizePx] = useState<number>(16);
+
+  const semitones = useMemo(
+    () => calculateSemitones(arrangement.tonalidad_base_raiz, targetRoot),
+    [arrangement.tonalidad_base_raiz, targetRoot],
+  );
+
+  const shiftBySemitone = (delta: number) => {
+    const chromatic: readonly NoteRoot[] = [
+      'C',
+      'C#',
+      'D',
+      'D#',
+      'E',
+      'F',
+      'F#',
+      'G',
+      'G#',
+      'A',
+      'A#',
+      'B',
+    ];
+    const baseIdx = chromatic.findIndex((n) => calculateSemitones(n, targetRoot) === 0);
+    const nextIdx = (((baseIdx >= 0 ? baseIdx : 0) + delta) % 12 + 12) % 12;
+    setTargetRoot(chromatic[nextIdx]);
+  };
+
+  return (
+    <div className="arrangement-viewer">
+      <div className="transpose-toolbar" aria-label="Controles de transposición y lectura">
+        <div className="toolbar-group">
+          <span className="toolbar-label">
+            Base:{' '}
+            <strong>
+              {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
+            </strong>
+          </span>
+          <label htmlFor="transpose-key-select" className="toolbar-label">
+            Tonalidad vista:
+          </label>
+          <select
+            id="transpose-key-select"
+            value={targetRoot}
+            onChange={(e) => setTargetRoot(e.target.value as NoteRoot)}
+            className="input-control input-compact"
+          >
+            {NOTE_ROOTS.map((root) => (
+              <option key={root} value={root}>
+                {root}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn-secundario btn-compact"
+            onClick={() => shiftBySemitone(-1)}
+            aria-label="Bajar un semitono"
+          >
+            -1 st
+          </button>
+          <button
+            type="button"
+            className="btn-secundario btn-compact"
+            onClick={() => shiftBySemitone(1)}
+            aria-label="Subir un semitono"
+          >
+            +1 st
+          </button>
+          {semitones !== 0 && (
+            <button
+              type="button"
+              className="btn-secundario btn-compact"
+              onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
+            >
+              Original
+            </button>
+          )}
+        </div>
+
+        <div className="toolbar-group">
+          <label htmlFor="accidental-pref-select" className="toolbar-label">
+            Alteraciones:
+          </label>
+          <select
+            id="accidental-pref-select"
+            value={preference}
+            onChange={(e) => setPreference(e.target.value as AccidentalPreference)}
+            className="input-control input-compact"
+          >
+            <option value="auto">Auto</option>
+            <option value="sostenidos">Sostenidos (#)</option>
+            <option value="bemoles">Bemoles (b)</option>
+          </select>
+
+          <button
+            type="button"
+            className="btn-secundario btn-compact"
+            onClick={() => setFontSizePx((s) => Math.max(12, s - 2))}
+            aria-label="Reducir tamaño de letra"
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            className="btn-secundario btn-compact"
+            onClick={() => setFontSizePx((s) => Math.min(26, s + 2))}
+            aria-label="Aumentar tamaño de letra"
+          >
+            A+
+          </button>
+        </div>
+      </div>
+
+      {arrangement.notas_musicales && (
+        <p className="arrangement-notes">{arrangement.notas_musicales}</p>
+      )}
+
+      <SongSheet
+        secciones={arrangement.secciones}
+        baseRoot={arrangement.tonalidad_base_raiz}
+        baseMode={arrangement.tonalidad_base_modo}
+        targetRoot={targetRoot}
+        preference={preference}
+        fontSizePx={fontSizePx}
+      />
+    </div>
+  );
+};

@@ -1,45 +1,104 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { Root } from '../src/components/Root';
 
-describe('JN PLAY - Root component', () => {
-  it('renders without crashing', () => {
-    const { container } = render(<Root />);
-    expect(container.querySelector('.jn-play-title')).toBeDefined();
+function uniqueDb(name: string): string {
+  return `jn-play-ui-${name}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
+  it('renderiza la navegación principal y pantallas provisionales honestas', async () => {
+    render(<Root dbName={uniqueDb('nav')} />);
+
+    expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeDefined();
+    expect(screen.getAllByRole('button', { name: 'Canciones' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Setlists' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Agenda' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Equipo' }).length).toBeGreaterThanOrEqual(1);
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Setlists' })).toBeDefined();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Agenda' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeDefined();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Equipo' })).toBeDefined();
   });
 
-  it('renders the title JN PLAY', () => {
-    render(<Root />);
-    // The title appears twice due to React Strict Mode double rendering in jsdom
-    // Query for the first instance
-    const titleElements = screen.getAllByText(/^JN PLAY$/);
-    expect(titleElements.length).toBeGreaterThanOrEqual(1);
-    // The first title should be in the document
-    expect(titleElements[0]).toBeDefined();
-  });
+  it('permite crear equipo local, validar formulario, crear canción, añadir arreglo, transponer y archivar', async () => {
+    const dbName = uniqueDb('flow');
+    render(<Root dbName={dbName} />);
 
-  it('renders the feature organization', () => {
-    render(<Root />);
-    const { container } = render(<Root />);
-    const features = container.querySelectorAll('.jn-play-features h3');
-    expect(features.length).toBeGreaterThanOrEqual(1);
-    // First feature h3 should be Organización
-    expect(features[0].textContent).toContain('Organización');
-  });
+    // 1. Crear contexto local de equipo en Inicio
+    const teamInput = await screen.findByLabelText(/Nombre del equipo local/i);
+    fireEvent.change(teamInput, { target: { value: 'Alabanza Sur' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
 
-  it('renders the feature acceso movil', () => {
-    render(<Root />);
-    const { container } = render(<Root />);
-    const features = container.querySelectorAll('.jn-play-features h3');
-    // Second feature h3 should be Acceso móvil
-    expect(features[1].textContent).toContain('Acceso móvil');
-  });
+    expect(await screen.findByRole('heading', { name: 'Alabanza Sur' })).toBeDefined();
 
-  it('renders the feature identidad visual', () => {
-    render(<Root />);
-    const { container } = render(<Root />);
-    const features = container.querySelectorAll('.jn-play-features h3');
-    // Third feature h3 should be Identidad visual
-    expect(features[2].textContent).toContain('Identidad visual');
+    // 2. Ir a Canciones y verificar estado vacío
+    fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);
+    expect(await screen.findByText('No hay canciones registradas')).toBeDefined();
+
+    // 3. Abrir formulario y validar título obligatorio
+    fireEvent.click(screen.getByRole('button', { name: '+ Nueva canción' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar canción' }));
+    expect(await screen.findByText('El título de la canción es obligatorio.')).toBeDefined();
+
+    // 4. Crear canción válida
+    fireEvent.change(screen.getByLabelText(/Título \*/i), {
+      target: { value: 'Santo Espíritu' },
+    });
+    fireEvent.change(screen.getByLabelText(/Artista/i), {
+      target: { value: 'Coro Local' },
+    });
+    fireEvent.change(screen.getByLabelText(/Tonalidad original/i), {
+      target: { value: 'G' },
+    });
+    fireEvent.change(screen.getByLabelText(/BPM/i), {
+      target: { value: '70' },
+    });
+    fireEvent.change(screen.getByLabelText(/Etiquetas/i), {
+      target: { value: 'Adoración' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar canción' }));
+
+    expect(await screen.findByRole('heading', { name: 'Santo Espíritu' })).toBeDefined();
+    expect(screen.getByText('Guardada local · pendiente sync')).toBeDefined();
+
+    // 5. Crear arreglo con sección y acordes
+    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo arreglo' }));
+    fireEvent.change(screen.getByLabelText(/Contenido línea 1/i), {
+      target: { value: '[G]Ven Es[D/F#]píritu [Em7]Santo' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar arreglo' }));
+
+    expect(await screen.findByText('Estrofa 1')).toBeDefined();
+    const chordRowBefore = screen.getByLabelText('Acordes');
+    expect(chordRowBefore.textContent).toContain('G');
+    expect(chordRowBefore.textContent).toContain('D/F#');
+    expect(chordRowBefore.textContent).toContain('Em7');
+
+    // 6. Transponer en pantalla a A (+2 semitonos) sin alterar el arreglo guardado
+    fireEvent.change(screen.getByLabelText(/Tonalidad vista/i), {
+      target: { value: 'A' },
+    });
+    await waitFor(() => {
+      const chordRowAfter = screen.getByLabelText('Acordes');
+      expect(chordRowAfter.textContent).toContain('A');
+      expect(chordRowAfter.textContent).toContain('E/G#');
+      expect(chordRowAfter.textContent).toContain('F#m7');
+    });
+
+    // 7. Archivar canción y volver al listado
+    fireEvent.click(screen.getByRole('button', { name: 'Archivar' }));
+    expect(await screen.findByText('Archivada')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /Volver a la biblioteca/i }));
+    expect(await screen.findByText('No hay canciones registradas')).toBeDefined();
+
+    fireEvent.click(screen.getByLabelText('Mostrar archivadas'));
+    expect(await screen.findByText('Santo Espíritu')).toBeDefined();
   });
 });

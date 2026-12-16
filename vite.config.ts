@@ -1,14 +1,50 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      strategies: 'generateSW',
+      registerType: 'autoUpdate',
+      injectRegister: false,
+      manifestFilename: 'manifest.json',
+      manifest: {
+        name: 'JN PLAY',
+        short_name: 'JN PLAY',
+        description: 'Gestión de equipos de alabanza eclesiásticos',
+        start_url: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#050505',
+        theme_color: '#004DA8',
+        icons: [
+          {
+            src: 'icons/icon-192x192.png',
+            type: 'image/png',
+            sizes: '192x192',
+          },
+          {
+            src: 'icons/icon-512x512.png',
+            type: 'image/png',
+            sizes: '512x512',
+          },
+        ],
+      },
+      workbox: {
+        // Solo activos estáticos del shell PWA; nunca guardar datos privados de equipos en Cache API
+        globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+        navigateFallback: 'index.html',
+      },
+    }),
+  ],
   base: './',
   build: {
     outDir: 'dist',
-    sourcemap: true
+    sourcemap: true,
   },
   server: {
-    open: true
-  }
-})
+    open: true,
+  },
+});

@@ -1,4 +1,18 @@
-import './styles/variables.css';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Root } from './components/Root';
+import { registerAppServiceWorker } from './infrastructure/pwa/registerSw';
+import './styles/variables.css';
+import './styles/global.css';
+import './styles/layout.css';
 
-Root();
+const container = document.getElementById('root');
+if (container) {
+  createRoot(container).render(
+    <StrictMode>
+      <Root />
+    </StrictMode>,
+  );
+}
+
+void registerAppServiceWorker();

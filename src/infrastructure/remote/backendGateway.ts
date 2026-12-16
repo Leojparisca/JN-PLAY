@@ -1,0 +1,186 @@
+import {
+  ChangeProposal,
+  Invitation,
+  JoinRequest,
+  Membership,
+  MembershipState,
+  PendingSyncOperation,
+  Service,
+  Setlist,
+  SetlistCollaborator,
+  SetlistVersion,
+  SetlistVersionItem,
+  SongResource,
+  SyncConflict,
+  SyncConflictStatus,
+  Team,
+  TeamRole,
+  User,
+} from '../../domain/models';
+import { PullDeltaPayload } from '../idb/syncAndResourceRepository';
+
+export interface RemoteSessionInfo {
+  authUserId: string;
+  email: string;
+  emailVerified: boolean;
+  expiresAt?: number;
+}
+
+export interface RemoteAuthResult {
+  session: RemoteSessionInfo | null;
+  requiresEmailVerification: boolean;
+}
+
+export interface RemoteTeamMembershipSummary {
+  team: Team;
+  membership: Membership;
+  appUser: User;
+}
+
+export interface SyncPushOutcomeItem {
+  operation_id: string;
+  outcome: 'applied' | 'conflict' | 'rejected_auth' | 'rejected_unsupported';
+  persisted?: boolean;
+  resulting_revision?: number;
+  revision_remota?: number;
+  conflict_id?: string;
+  conflict?: SyncConflict;
+  error?: string;
+  replayed?: boolean;
+  legacy_receipt_unverified?: boolean;
+}
+
+export interface LocalWorkspaceMigrationPayload {
+  batch_id: string;
+  team_id: string;
+  summary: {
+    songsCount: number;
+    arrangementsCount: number;
+    setlistsCount: number;
+    setlistVersionsCount: number;
+    servicesCount: number;
+    localMembersCount: number;
+    announcementsCount: number;
+  };
+  records: {
+    songs: unknown[];
+    arrangements: unknown[];
+    setlists: unknown[];
+    setlistVersions: unknown[];
+    services: unknown[];
+    localUsers: User[];
+    localMemberships: Membership[];
+    announcements: unknown[];
+  };
+}
+
+export interface RemoteBackendGateway {
+  readonly providerName: 'supabase' | 'test-protocol';
+
+  getSession(): Promise<RemoteSessionInfo | null>;
+  onAuthStateChange(cb: (session: RemoteSessionInfo | null) => void): () => void;
+  signUp(input: { nombre: string; email: string; password: string }): Promise<RemoteAuthResult>;
+  signIn(input: { email: string; password: string }): Promise<RemoteSessionInfo>;
+  signOut(): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  updatePassword(newPassword: string): Promise<void>;
+  ensureAppUser(nombre?: string, email?: string): Promise<User>;
+
+  createRemoteTeamWithAdmin(input: {
+    id: string;
+    nombre: string;
+    descripcion?: string;
+    direccion?: string;
+    telefono?: string;
+  }): Promise<{ team: Team; membership: Membership }>;
+  updateRemoteTeamSettings(input: {
+    team_id: string;
+    nombre: string;
+    descripcion?: string;
+    direccion?: string;
+    telefono?: string;
+    expected_updated_at?: string;
+  }): Promise<Team>;
+  cancelServiceOfficial(input: {
+    service_id: string;
+    expected_revision?: number;
+    motivo?: string;
+  }): Promise<Service>;
+  listMyTeamsAndMemberships(): Promise<RemoteTeamMembershipSummary[]>;
+
+  createInvitation(input: {
+    team_id: string;
+    token_hash: string;
+    rol_sugerido: TeamRole;
+    expira_en: string;
+    email_destino?: string;
+  }): Promise<Invitation>;
+  acceptInvitation(tokenHash: string): Promise<{
+    invitation: Invitation;
+    join_request: JoinRequest;
+    membership: Membership;
+  }>;
+  revokeInvitation(invitationId: string, teamId: string): Promise<void>;
+  submitJoinRequest(teamId: string, mensaje?: string): Promise<JoinRequest>;
+  reviewJoinRequest(input: {
+    join_request_id: string;
+    approve: boolean;
+    rol_asignado?: TeamRole;
+    motivo?: string;
+  }): Promise<{ join_request: JoinRequest; membership?: Membership | null }>;
+  updateMembershipAccess(input: {
+    membership_id: string;
+    new_rol: TeamRole | null;
+    new_estado: MembershipState;
+    motivo?: string;
+  }): Promise<Membership>;
+  linkLocalMemberAccount(input: {
+    team_id: string;
+    local_membership_id: string;
+    target_user_email: string;
+    assigned_rol: TeamRole;
+  }): Promise<Membership>;
+
+  publishSetlistVersionOfficial(input: {
+    setlist_id: string;
+    version: SetlistVersion;
+    items: SetlistVersionItem[];
+    notas_publicacion?: string;
+  }): Promise<SetlistVersion>;
+  restoreSetlistOfficial(input: { setlist_id: string; motivo?: string }): Promise<Setlist>;
+  grantCollaborator(input: {
+    setlist_id: string;
+    team_id: string;
+    membership_id: string;
+    nivel_acceso: SetlistCollaborator['nivel_acceso'];
+  }): Promise<SetlistCollaborator>;
+  revokeCollaborator(collaboratorId: string, teamId: string): Promise<void>;
+  reviewChangeProposal(input: {
+    proposal_id: string;
+    approve: boolean;
+    comentario?: string;
+  }): Promise<ChangeProposal>;
+
+  pushSyncBatch(
+    teamId: string,
+    operations: PendingSyncOperation[],
+  ): Promise<SyncPushOutcomeItem[]>;
+  pullSyncChanges(teamId: string, cursor: number): Promise<PullDeltaPayload>;
+  resolveSyncConflict(input: {
+    conflict_id: string;
+    decision: Exclude<SyncConflictStatus, 'pendiente'>;
+    merged_data?: Record<string, unknown>;
+  }): Promise<SyncConflict>;
+
+  uploadSongResource(input: {
+    resource: SongResource;
+    bytes: ArrayBuffer;
+  }): Promise<SongResource>;
+  downloadSongResource(storagePath: string): Promise<ArrayBuffer>;
+  deleteSongResource(resourceId: string, storagePath: string): Promise<void>;
+
+  importLocalWorkspaceBatch(payload: LocalWorkspaceMigrationPayload): Promise<{
+    batch_id: string;
+    already_imported: boolean;
+  }>;
+}
