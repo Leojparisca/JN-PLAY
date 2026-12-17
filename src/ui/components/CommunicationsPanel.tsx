@@ -387,7 +387,7 @@ export function CommunicationsPanel({
             type="button"
             role="tab"
             aria-selected={filterTab === 'vigentes'}
-            className={filterTab === 'vigentes' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+            className={filterTab === 'vigentes' ? 'tab-btn tab-btn-active' : 'tab-btn'}
             onClick={() => setFilterTab('vigentes')}
           >
             Vigentes (
@@ -397,7 +397,7 @@ export function CommunicationsPanel({
             type="button"
             role="tab"
             aria-selected={filterTab === 'borradores'}
-            className={filterTab === 'borradores' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+            className={filterTab === 'borradores' ? 'tab-btn tab-btn-active' : 'tab-btn'}
             onClick={() => setFilterTab('borradores')}
           >
             Borradores / programados (
@@ -410,7 +410,7 @@ export function CommunicationsPanel({
             type="button"
             role="tab"
             aria-selected={filterTab === 'historial'}
-            className={filterTab === 'historial' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+            className={filterTab === 'historial' ? 'tab-btn tab-btn-active' : 'tab-btn'}
             onClick={() => setFilterTab('historial')}
           >
             Vencidos / archivados (
@@ -426,7 +426,7 @@ export function CommunicationsPanel({
         ) : (
           <ul className="song-list">
             {filteredAnnouncements.map(({ announcement, lifecycle, expiringSoon, serviceTitle }) => (
-              <li key={announcement.id} className="panel-card">
+              <li key={announcement.id} className="surface-well">
                 <div className="panel-header">
                   <div>
                     <h3>{announcement.titulo}</h3>
@@ -542,7 +542,7 @@ export function CommunicationsPanel({
             {notifications.map((notif) => (
               <li
                 key={notif.id}
-                className={notif.leida ? 'panel-card' : 'panel-card notif-unread'}
+                className={notif.leida ? 'surface-well' : 'surface-well notif-unread'}
               >
                 <div className="panel-header">
                   <div>

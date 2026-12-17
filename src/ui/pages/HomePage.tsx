@@ -67,7 +67,6 @@ export const HomePage = ({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">JN PLAY · Fase 3.1</p>
           <h1>Inicio</h1>
           <p className="page-subtitle">
             Espacio de trabajo local para organizar tu biblioteca musical sin depender de conexión.
@@ -75,7 +74,7 @@ export const HomePage = ({
         </div>
       </header>
 
-      <section className="panel-card">
+      <section className={workspace.activeTeam ? 'field-band' : 'panel-card'}>
         <div className="panel-header">
           <h2>Contexto local de equipo</h2>
           {workspace.teams.length > 0 && (
@@ -92,7 +91,6 @@ export const HomePage = ({
         {workspace.activeTeam ? (
           <div className="team-context-box">
             <div>
-              <p className="label-muted">Equipo activo</p>
               <h3>{workspace.activeTeam.nombre}</h3>
               {workspace.activeTeam.descripcion && <p>{workspace.activeTeam.descripcion}</p>}
             </div>
@@ -155,7 +153,7 @@ export const HomePage = ({
                 <h3>Anuncios locales vigentes ({visibleAnnouncements.length})</h3>
                 <ul className="song-list">
                   {visibleAnnouncements.slice(0, 3).map(({ announcement, expiringSoon }) => (
-                    <li key={announcement.id} className="panel-card">
+                    <li key={announcement.id} className="surface-well">
                       <div className="panel-header">
                         <strong>{announcement.titulo}</strong>
                         <div className="badge-row">
@@ -209,7 +207,7 @@ export const HomePage = ({
             </div>
             <div className="form-actions">
               <button type="submit" className="btn-primario" disabled={saving}>
-                {saving ? 'Creando...' : 'Crear equipo local'}
+                {saving ? 'Creando…' : 'Crear equipo local'}
               </button>
             </div>
           </form>
@@ -246,7 +244,7 @@ export const HomePage = ({
             <div className="status-metric">
               <dt>Cuota estimada del navegador</dt>
               <dd>
-                Usado: {formatBytes(workspace.storageInfo.usageBytes)} · Cuota:{' '}
+                Usado: {formatBytes(workspace.storageInfo.usageBytes)} / Cuota:{' '}
                 {formatBytes(workspace.storageInfo.quotaBytes)}
               </dd>
             </div>

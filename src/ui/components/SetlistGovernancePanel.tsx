@@ -324,7 +324,7 @@ export function SetlistGovernancePanel({
             {collaborators
               .filter((c) => c.estado === 'activo')
               .map((col) => (
-                <li key={col.id} className="panel-card">
+                <li key={col.id} className="surface-well">
                   <div className="panel-header">
                     <span>
                       <strong>{memberNameById.get(col.membership_id) ?? col.membership_id}</strong> ·{' '}
@@ -451,7 +451,7 @@ export function SetlistGovernancePanel({
               });
               const canRejectThis = activeMembership?.rol === 'director_musical';
               return (
-                <li key={prop.id} className="panel-card">
+                <li key={prop.id} className="surface-well">
                   <div className="panel-header">
                     <strong>
                       {CHANGE_TYPE_LABELS[prop.tipo_cambio]} ·{' '}

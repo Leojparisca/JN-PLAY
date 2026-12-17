@@ -228,8 +228,8 @@ export function BackupsPanel({
           <div className="sub-form form-stack">
             <div className="form-alert alert-info">
               <strong>Respaldo válido ({selectedFilename}):</strong> formato v
-              {validationResult.preview.formatVersion} · esquema v
-              {validationResult.preview.schemaVersion} · exportado el{' '}
+              {validationResult.preview.formatVersion}, esquema v
+              {validationResult.preview.schemaVersion}, exportado el{' '}
               {new Date(validationResult.preview.exportedAt).toLocaleString('es')}.
             </div>
 

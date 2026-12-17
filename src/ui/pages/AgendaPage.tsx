@@ -401,7 +401,7 @@ export const AgendaPage = ({
       return (
         <div className="page-stack">
           <div className="panel-card" role="status">
-            Cargando detalle del servicio...
+            Cargando detalle del servicio…
           </div>
         </div>
       );
@@ -511,8 +511,8 @@ export const AgendaPage = ({
         <section className="panel-card">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">{EVENT_LABELS[svc.tipo_evento]} · Registro local</p>
               <h1>{svc.titulo}</h1>
+              <p className="page-subtitle">{EVENT_LABELS[svc.tipo_evento]} · Registro local</p>
             </div>
             <span className={isCanceled ? 'badge-rojo' : 'badge-local'}>
               {SERVICE_STATUS_LABELS[svc.estado]}
@@ -583,14 +583,19 @@ export const AgendaPage = ({
           ) : (
             <ul className="song-list" aria-label="Cobertura de funciones requeridas">
               {coverage.map((c) => (
-                <li key={c.slotId} className="panel-card">
+                <li key={c.slotId} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>{c.funcion}</strong>
-                      <p className="field-help">
-                        Confirmados: {c.confirmados} / {c.requeridos} · Pendientes/tentativos:{' '}
-                        {c.pendientesOTentativos} · Sin asignar: {c.sinAsignar}
-                      </p>
+                      <div className="badge-row">
+                        <span className="label-muted">
+                          Confirmados: {c.confirmados} / {c.requeridos}
+                        </span>
+                        <span className="label-muted">
+                          Pendientes/tentativos: {c.pendientesOTentativos}
+                        </span>
+                        <span className="label-muted">Sin asignar: {c.sinAsignar}</span>
+                      </div>
                     </div>
                     <span
                       className={
@@ -705,7 +710,7 @@ export const AgendaPage = ({
                 {activeService.assignments.map(({ assignment, member, participations, vigente }) => {
                   const historyOpen = expandedHistoryId === assignment.id;
                   return (
-                    <li key={assignment.id} className="panel-card">
+                    <li key={assignment.id} className="surface-well">
                       <div className="panel-header">
                         <div>
                           <strong>
@@ -845,8 +850,8 @@ export const AgendaPage = ({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Agenda local de {activeTeam.nombre}</p>
           <h1>Agenda</h1>
+          <p className="page-subtitle">Agenda local de {activeTeam.nombre}</p>
         </div>
         {canManageServices && (
           <button
@@ -923,7 +928,7 @@ export const AgendaPage = ({
                   setCalMonth0(next.monthIndex0);
                 }}
               >
-                Mes siguiente →
+                Mes siguiente
               </button>
             </div>
 
@@ -971,7 +976,7 @@ export const AgendaPage = ({
             ) : (
               <ul className="song-list" aria-label="Servicios de la fecha seleccionada">
                 {selectedDayServices.map((svc) => (
-                  <li key={svc.id} className="song-card">
+                  <li key={svc.id} className="surface-well">
                     <button
                       type="button"
                       className="song-card-trigger"
@@ -980,8 +985,8 @@ export const AgendaPage = ({
                       <div>
                         <strong>{svc.titulo}</strong>
                         <p className="field-help">
-                          {EVENT_LABELS[svc.tipo_evento]} · {svc.hora_inicio}
-                          {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
+                          {EVENT_LABELS[svc.tipo_evento]}, {svc.hora_inicio}
+                          {svc.ubicacion ? `, ${svc.ubicacion}` : ''}
                         </p>
                       </div>
                       <span className={svc.estado === 'cancelado' ? 'badge-rojo' : 'badge-local'}>
@@ -1036,7 +1041,7 @@ export const AgendaPage = ({
 
           {loading ? (
             <div className="panel-card" role="status">
-              Cargando servicios desde IndexedDB...
+              Cargando servicios desde IndexedDB…
             </div>
           ) : services.length === 0 ? (
             <div className="panel-card empty-state">

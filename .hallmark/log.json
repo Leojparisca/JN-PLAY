@@ -1,0 +1,37 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "scope": "app",
+  "theme": "Grid + Refract",
+  "genre": "editorial",
+  "axes": "light/grotesk-sans/cool",
+  "shape": "app screen",
+  "hero": "none",
+  "nav": "mobile bottom dock + desktop rail",
+  "footer": "none",
+  "imagery": "none",
+  "photos": [],
+  "entry": "src/styles/tokens.css",
+  "fingerprint": [
+   "app",
+   "editorial",
+   "grid-palette",
+   "refract-type",
+   "dark-stage",
+   "surface-ladder"
+  ],
+  "sections": [
+   "Inicio",
+   "Canciones",
+   "Setlists",
+   "Agenda",
+   "Equipo",
+   "StageModeView"
+  ],
+  "signature": "dark high-contrast Stage Mode + ruled rehearsal sheets",
+  "waived": [],
+  "prompt": "Rediseño completo Grid palette + Refract typography",
+  "date": "2026-12-17"
+ }
+]

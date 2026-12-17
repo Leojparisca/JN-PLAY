@@ -180,7 +180,7 @@ export function SongResourcesPanel({
       ) : (
         <ul className="song-list">
           {resources.map((res) => (
-            <li key={res.id} className="panel-card">
+            <li key={res.id} className="surface-well">
               <div className="panel-header">
                 <strong>{res.nombre_archivo}</strong>
                 <div className="badge-row">

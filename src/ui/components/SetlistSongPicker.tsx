@@ -152,12 +152,12 @@ export const SetlistSongPicker = ({
               className="input-control"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar por título o artista..."
+              placeholder="Buscar por título o artista…"
             />
           </div>
 
           {loading ? (
-            <p className="empty-hint">Cargando canciones desde IndexedDB...</p>
+            <p className="empty-hint">Cargando canciones desde IndexedDB…</p>
           ) : songs.length === 0 ? (
             <p className="empty-hint">
               No hay canciones activas disponibles en la biblioteca de este equipo.
@@ -165,7 +165,7 @@ export const SetlistSongPicker = ({
           ) : (
             <ul className="song-list" aria-label="Canciones disponibles">
               {songs.map(({ song }) => (
-                <li key={song.id} className="song-card">
+                <li key={song.id} className="surface-well">
                   <button
                     type="button"
                     className="song-card-trigger"

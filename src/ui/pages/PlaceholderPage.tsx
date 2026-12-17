@@ -8,7 +8,6 @@ export const PlaceholderPage = ({ title, description }: PlaceholderPageProps) =>
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">JN PLAY · Próximas entregas</p>
           <h1>{title}</h1>
         </div>
       </header>

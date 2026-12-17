@@ -437,8 +437,8 @@ export const SongsPage = ({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Biblioteca de {activeTeam.nombre}</p>
           <h1>Canciones</h1>
+          <p className="page-subtitle">Biblioteca de {activeTeam.nombre}</p>
         </div>
         {canWriteSongs ? (
           <button
@@ -463,7 +463,7 @@ export const SongsPage = ({
               className="input-control"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar canción..."
+              placeholder="Buscar canción…"
             />
           </div>
 
@@ -505,7 +505,7 @@ export const SongsPage = ({
 
       {loading ? (
         <div className="panel-card" role="status">
-          Cargando canciones desde IndexedDB...
+          Cargando canciones desde IndexedDB…
         </div>
       ) : items.length === 0 ? (
         <div className="panel-card empty-state">

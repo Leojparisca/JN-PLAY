@@ -398,7 +398,7 @@ export const TeamPage = ({
       return (
         <div className="page-stack">
           <div className="panel-card" role="status">
-            Cargando perfil del integrante...
+            Cargando perfil del integrante…
           </div>
         </div>
       );
@@ -456,12 +456,12 @@ export const TeamPage = ({
         <section className="panel-card">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">
+              <h1>{selectedMember.user.nombre}</h1>
+              <p className="page-subtitle">
                 {selectedMember.user.es_registro_local
                   ? 'Registro local · Sin cuenta verificada'
                   : 'Cuenta verificada'}
               </p>
-              <h1>{selectedMember.user.nombre}</h1>
             </div>
             <div className="badge-row">
               <span className={isArchived ? 'badge-rojo' : 'badge-local'}>
@@ -475,6 +475,7 @@ export const TeamPage = ({
             </div>
           </div>
 
+          <h2>Datos de contacto</h2>
           <dl className="meta-strip">
             <div>
               <dt>Correo</dt>
@@ -489,15 +490,16 @@ export const TeamPage = ({
               <dd>{selectedMember.membership.origen}</dd>
             </div>
           </dl>
+        </section>
 
-          {authService &&
-            gateway &&
-            canPerformPermissionAction('team:manage_members', {
-              membership: activeRemoteMembership,
-            }) && (
-              <div className="sub-form form-stack">
-                <h3>Gobernanza remota de membresía (Administrador · en línea)</h3>
-                <div className="form-grid-3">
+        {authService &&
+          gateway &&
+          canPerformPermissionAction('team:manage_members', {
+            membership: activeRemoteMembership,
+          }) && (
+            <section className="panel-card">
+              <h2>Gobernanza remota de membresía (Administrador en línea)</h2>
+              <div className="form-grid-3">
                   <div className="form-field">
                     <label htmlFor="gov-role-select">Rol asignado</label>
                     <select
@@ -625,9 +627,8 @@ export const TeamPage = ({
                     </div>
                   </div>
                 )}
-              </div>
+              </section>
             )}
-        </section>
 
         <section className="panel-card">
           <div className="panel-header">
@@ -730,7 +731,7 @@ export const TeamPage = ({
           ) : (
             <ul className="song-list" aria-label="Perfiles musicales del integrante">
               {selectedMember.perfiles.map((p) => (
-                <li key={p.id} className="panel-card">
+                <li key={p.id} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>
@@ -781,7 +782,7 @@ export const TeamPage = ({
           ) : (
             <ul className="song-list" aria-label="Asignaciones del integrante">
               {memberAssignments.map(({ assignment, service, participations, vigente }) => (
-                <li key={assignment.id} className="panel-card">
+                <li key={assignment.id} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>
@@ -823,8 +824,8 @@ export const TeamPage = ({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Equipo local · Sin autenticación remota</p>
           <h1>Equipo</h1>
+          <p className="page-subtitle">Equipo local · Sin autenticación remota</p>
         </div>
         <button
           type="button"
@@ -913,7 +914,7 @@ export const TeamPage = ({
 
       {loading ? (
         <div className="panel-card" role="status">
-          Cargando integrantes desde IndexedDB...
+          Cargando integrantes desde IndexedDB…
         </div>
       ) : members.length === 0 ? (
         <div className="panel-card empty-state">

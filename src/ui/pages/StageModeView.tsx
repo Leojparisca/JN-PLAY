@@ -55,6 +55,7 @@ export const StageModeView = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showSongDrawer, setShowSongDrawer] = useState(false);
+  const [stageTheme, setStageTheme] = useState<'dark' | 'light'>('dark');
   const [keyOverrides, setKeyOverrides] = useState<Record<string, NoteRoot>>({});
   const [prefs, setPrefs] = useState<StagePreferences>(() => loadStagePreferences());
   const [scrollState, setScrollState] = useState<AutoscrollState>('stopped');
@@ -211,9 +212,9 @@ export const StageModeView = ({
 
   if (loading) {
     return (
-      <div className="stage-shell" ref={stageRootRef}>
+      <div className="stage-shell" data-stage-theme={stageTheme} ref={stageRootRef}>
         <div className="stage-empty-card" role="status">
-          Cargando instantánea del Modo escenario desde IndexedDB...
+          Cargando instantánea del Modo escenario desde IndexedDB…
         </div>
       </div>
     );
@@ -221,7 +222,7 @@ export const StageModeView = ({
 
   if (loadError || !snapshot || !currentItem) {
     return (
-      <div className="stage-shell" ref={stageRootRef}>
+      <div className="stage-shell" data-stage-theme={stageTheme} ref={stageRootRef}>
         <div className="stage-empty-card">
           <div className="alert-rojo form-alert" role="alert">
             <strong>No se pudo abrir el Modo escenario</strong>
@@ -264,6 +265,7 @@ export const StageModeView = ({
   return (
     <div
       className="stage-shell"
+      data-stage-theme={stageTheme}
       ref={stageRootRef}
       aria-label="Modo escenario"
     >
@@ -282,17 +284,23 @@ export const StageModeView = ({
           </div>
           <h1 className="stage-song-title">{snap.song_titulo}</h1>
           <p className="stage-song-specs">
-            Canción {currentIndex + 1} de {items.length} · Tono:{' '}
+            Canción {currentIndex + 1} de {items.length}, Tono:{' '}
             <strong>
               {activeKeyRoot} {currentItem.tonalidad_modo}
             </strong>
             {semitonesFromSetlist !== 0 && ` (planificado: ${currentItem.tonalidad_raiz})`}
-            {effectiveBpm !== undefined ? ` · ${effectiveBpm} BPM` : ''} ·{' '}
-            {snap.arrangement_nombre}
+            {effectiveBpm !== undefined ? `, ${effectiveBpm} BPM` : ''}, {snap.arrangement_nombre}
           </p>
         </div>
 
         <div className="stage-header-actions">
+          <button
+            type="button"
+            className="btn-secundario btn-compact"
+            onClick={() => setStageTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          >
+            {stageTheme === 'dark' ? 'Tema claro' : 'Tema escenario'}
+          </button>
           <button
             type="button"
             className="btn-secundario btn-compact"
@@ -357,18 +365,20 @@ export const StageModeView = ({
               <button
                 type="button"
                 className="btn-secundario stage-touch-btn"
+                aria-label="← Anterior"
                 disabled={currentIndex === 0}
                 onClick={() => selectSongAt(currentIndex - 1)}
               >
-                ← Anterior
+                Anterior
               </button>
               <button
                 type="button"
                 className="btn-primario stage-touch-btn"
+                aria-label="Siguiente →"
                 disabled={currentIndex >= items.length - 1}
                 onClick={() => selectSongAt(currentIndex + 1)}
               >
-                Siguiente →
+                Siguiente
               </button>
             </div>
 
@@ -573,7 +583,7 @@ export const StageModeView = ({
         )}
 
         {snap.secciones.length > 1 && (
-          <nav className="badge-row" aria-label="Navegación por secciones">
+          <nav className="stage-sections-rail" aria-label="Navegación por secciones">
             {snap.secciones.map((sec) => (
               <button
                 key={sec.id}

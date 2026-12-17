@@ -177,11 +177,9 @@ export function AdminPage({
     <div className="page-stack">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Espacio de trabajo local</p>
           <h1>Administración, Comunicaciones y Respaldos</h1>
           <p className="page-subtitle">
-            Operaciones administrativas locales en este dispositivo. La autenticación y
-            autorización multiusuario llegarán en la Fase 4.
+            Operaciones administrativas y comunicaciones del equipo activo en este dispositivo.
           </p>
         </div>
         <button type="button" className="btn-secundario" onClick={onBackHome}>
@@ -194,7 +192,7 @@ export function AdminPage({
           type="button"
           role="tab"
           aria-selected={tab === 'resumen'}
-          className={tab === 'resumen' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+          className={tab === 'resumen' ? 'tab-btn tab-btn-active' : 'tab-btn'}
           onClick={() => setTab('resumen')}
         >
           Resumen y almacenamiento
@@ -203,9 +201,7 @@ export function AdminPage({
           type="button"
           role="tab"
           aria-selected={tab === 'comunicaciones'}
-          className={
-            tab === 'comunicaciones' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'
-          }
+          className={tab === 'comunicaciones' ? 'tab-btn tab-btn-active' : 'tab-btn'}
           onClick={() => setTab('comunicaciones')}
         >
           Comunicaciones ({overview?.counts.notificationsUnread ?? 0} sin leer)
@@ -214,7 +210,7 @@ export function AdminPage({
           type="button"
           role="tab"
           aria-selected={tab === 'auditoria'}
-          className={tab === 'auditoria' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+          className={tab === 'auditoria' ? 'tab-btn tab-btn-active' : 'tab-btn'}
           onClick={() => setTab('auditoria')}
         >
           Actividad ({overview?.counts.auditLogs ?? 0})
@@ -223,7 +219,7 @@ export function AdminPage({
           type="button"
           role="tab"
           aria-selected={tab === 'equipo'}
-          className={tab === 'equipo' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
+          className={tab === 'equipo' ? 'tab-btn tab-btn-active' : 'tab-btn'}
           onClick={() => setTab('equipo')}
         >
           Configuración del equipo
@@ -496,16 +492,20 @@ export function AdminPage({
           ) : (
             <ul className="song-list">
               {auditLogs.map((entry) => (
-                <li key={entry.id} className="panel-card audit-entry">
+                <li key={entry.id} className="surface-well audit-entry">
                   <div className="panel-header">
                     <strong>{entry.accion}</strong>
                     <span className="meta-pill">{entry.entidad_tipo}</span>
                   </div>
-                  <p className="label-muted">
-                    {new Date(entry.created_at).toLocaleString('es')} · Origen:{' '}
-                    {entry.origen_evento} · Autor:{' '}
-                    {entry.actor_membership_id ?? 'Sin sesión autenticada (dispositivo local)'}
-                  </p>
+                  <div className="badge-row">
+                    <span className="label-muted">
+                      {new Date(entry.created_at).toLocaleString('es')}
+                    </span>
+                    <span className="label-muted">Origen: {entry.origen_evento}</span>
+                    <span className="label-muted">
+                      Autor: {entry.actor_membership_id ?? 'Sin sesión autenticada (dispositivo local)'}
+                    </span>
+                  </div>
                   {Object.keys(entry.contexto).length > 0 && (
                     <p className="label-muted">Detalle: {JSON.stringify(entry.contexto)}</p>
                   )}

@@ -281,9 +281,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   return (
     <div className="app-shell">
       <aside className="app-nav-desktop" aria-label="Navegación principal">
-        <div className="brand-block">
-          <span className="brand-mark">JN PLAY</span>
-          <span className="brand-sub">Gestión de alabanza</span>
+        <div className="brand-wordmark">
+          <span className="brand-wordmark-mark" aria-hidden="true" />
+          <div>
+            <span className="brand-mark">JN PLAY</span>
+            <span className="brand-sub">Gestión de alabanza</span>
+          </div>
         </div>
 
         <ul className="nav-list">
@@ -344,21 +347,24 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           </p>
           <p className="status-caption">
             {workspace
-              ? `${workspace.pendingSyncCount} pendientes locales · ${
+              ? `${workspace.pendingSyncCount} pendientes locales — ${
                   configuredRemote.gateway
                     ? remoteSession
                       ? 'Sesión conectada'
                       : 'Sin sesión iniciada'
                     : 'Backend sin configurar'
                 }`
-              : 'Cargando almacenamiento...'}
+              : 'Cargando almacenamiento…'}
           </p>
         </div>
       </aside>
 
       <div className="app-content-wrap">
         <header className="mobile-topbar">
-          <span className="brand-mark">JN PLAY</span>
+          <div className="brand-wordmark">
+            <span className="brand-wordmark-mark" aria-hidden="true" />
+            <span className="brand-mark">JN PLAY</span>
+          </div>
           <div className="badge-row">
             {unreadNotificationsCount > 0 && (
               <button
@@ -394,8 +400,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           )}
 
           {!workspace && !initError ? (
-            <div className="panel-card" role="status">
-              Inicializando base local IndexedDB...
+            <div className="surface-well" role="status">
+              Inicializando base local IndexedDB…
             </div>
           ) : workspace ? (
             showAccountAndSync ? (

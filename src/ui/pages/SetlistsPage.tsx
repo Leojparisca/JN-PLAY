@@ -549,11 +549,11 @@ export const SetlistsPage = ({
         <section className="panel-card">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">Instantánea local inmutable · Solo lectura</p>
               <h1>
-                {activeVersion.version.snapshot_completo.nombre} · v
-                {activeVersion.version.numero_version}
+                {activeVersion.version.snapshot_completo.nombre} (v
+                {activeVersion.version.numero_version})
               </h1>
+              <p className="page-subtitle">Instantánea local inmutable de solo lectura</p>
             </div>
             <span className="badge-local">Pendiente de publicación oficial</span>
           </div>
@@ -608,7 +608,7 @@ export const SetlistsPage = ({
               };
 
               return (
-                <li key={item.id} className="panel-card">
+                <li key={item.id} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>
@@ -667,11 +667,11 @@ export const SetlistsPage = ({
         <section className="panel-card">
           <div className="panel-header">
             <div>
-              <p className="eyebrow">Historial inmutable</p>
               <h1>
                 Instantáneas locales{' '}
-                {activeDetails ? `· ${activeDetails.setlist.nombre}` : ''}
+                {activeDetails ? `de ${activeDetails.setlist.nombre}` : ''}
               </h1>
+              <p className="page-subtitle">Historial inmutable de versiones guardadas</p>
             </div>
           </div>
 
@@ -694,7 +694,7 @@ export const SetlistsPage = ({
           ) : (
             <ul className="song-list" aria-label="Historial de versiones">
               {versions.map((ver) => (
-                <li key={ver.id} className="panel-card">
+                <li key={ver.id} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>
@@ -765,7 +765,7 @@ export const SetlistsPage = ({
       return (
         <div className="page-stack">
           <div className="panel-card" role="status">
-            Cargando editor del setlist...
+            Cargando editor del setlist…
           </div>
         </div>
       );
@@ -898,13 +898,12 @@ export const SetlistsPage = ({
             <>
               <div className="panel-header">
                 <div>
-                  <p className="eyebrow">
-                    {activeDetails.setlist.estado === 'borrador' ? 'Borrador local' : 'Archivado'} ·
-                    Revisión r{activeDetails.setlist.revision_borrador}
-                  </p>
                   <h1>{activeDetails.setlist.nombre}</h1>
+                  <p className="page-subtitle">
+                    {activeDetails.setlist.estado === 'borrador' ? 'Borrador local' : 'Archivado'} (revisión r{activeDetails.setlist.revision_borrador})
+                  </p>
                   {activeDetails.setlist.descripcion && (
-                    <p className="page-subtitle">{activeDetails.setlist.descripcion}</p>
+                    <p className="label-muted">{activeDetails.setlist.descripcion}</p>
                   )}
                 </div>
                 {isEditable && (
@@ -1254,8 +1253,8 @@ export const SetlistsPage = ({
     <div className="page-stack">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Planificación de {activeTeam.nombre}</p>
           <h1>Setlists</h1>
+          <p className="page-subtitle">Planificación de {activeTeam.nombre}</p>
         </div>
         <button
           type="button"
@@ -1309,7 +1308,7 @@ export const SetlistsPage = ({
 
       {loading ? (
         <div className="panel-card" role="status">
-          Cargando setlists desde IndexedDB...
+          Cargando setlists desde IndexedDB…
         </div>
       ) : summaries.length === 0 ? (
         <div className="panel-card empty-state">

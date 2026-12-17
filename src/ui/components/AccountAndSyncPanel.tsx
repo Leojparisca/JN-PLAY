@@ -480,7 +480,6 @@ export function AccountAndSyncPanel({
     <div className="page-stack">
       <div className="page-header">
         <div>
-          <p className="eyebrow">Fase 4 · Cuenta, Sincronización y Gobernanza</p>
           <h1>Cuenta y sincronización entre dispositivos</h1>
           <p className="page-subtitle">
             IndexedDB sigue siendo la base de lectura y trabajo offline; el servidor verifica
@@ -666,7 +665,7 @@ export function AccountAndSyncPanel({
           {remoteTeams.length > 0 && (
             <ul className="song-list sub-form" aria-label="Tus equipos remotos">
               {remoteTeams.map((entry) => (
-                <li key={entry.team.id} className="panel-card">
+                <li key={entry.team.id} className="surface-well">
                   <div className="panel-header">
                     <div>
                       <strong>{entry.team.nombre}</strong>
@@ -816,7 +815,7 @@ export function AccountAndSyncPanel({
                       {invitations
                         .filter((i) => i.estado === 'pendiente')
                         .map((inv) => (
-                          <li key={inv.id} className="panel-card">
+                          <li key={inv.id} className="surface-well">
                             <div className="panel-header">
                               <span>
                                 {inv.email_destino ?? 'Invitación abierta'} · Rol: {inv.rol_sugerido}
@@ -850,7 +849,7 @@ export function AccountAndSyncPanel({
                       {joinRequests
                         .filter((r) => r.estado === 'pendiente')
                         .map((req) => (
-                          <li key={req.id} className="panel-card">
+                          <li key={req.id} className="surface-well">
                             <div className="panel-header">
                               <div>
                                 <strong>Usuario {req.solicitante_user_id}</strong>
@@ -948,7 +947,7 @@ export function AccountAndSyncPanel({
         ) : (
           <ul className="song-list">
             {operations.slice(0, 15).map((op) => (
-              <li key={op.id} className="panel-card">
+              <li key={op.id} className="surface-well">
                 <div className="panel-header">
                   <strong>
                     {op.entidad_tipo} · {op.operacion} (rev base {op.revision_base})
@@ -986,7 +985,7 @@ export function AccountAndSyncPanel({
           ) : (
             <ul className="song-list">
               {pendingConflicts.map((conf) => (
-                <li key={conf.id} className="panel-card">
+                <li key={conf.id} className="surface-well">
                   <div className="panel-header">
                     <strong>
                       {conf.entidad_tipo} ({conf.entidad_id})
@@ -1011,7 +1010,7 @@ export function AccountAndSyncPanel({
           )}
 
           {activeConflict && (
-            <div className="panel-card sub-form">
+            <div className="surface-well sub-form">
               <h4>Comparación explícita (sin último cambio ganador)</h4>
               <ul className="song-list">
                 {computeSyncConflictFieldDiffs(activeConflict).map((diff) => (
@@ -1118,13 +1117,15 @@ export function AccountAndSyncPanel({
 
           {migrationPreview && (
             <div className="sub-form form-stack">
-              <p className="label-muted">
-                Canciones: {migrationPreview.summary.songsCount} · Arreglos:{' '}
-                {migrationPreview.summary.arrangementsCount} · Setlists:{' '}
-                {migrationPreview.summary.setlistsCount} · Versiones:{' '}
-                {migrationPreview.summary.setlistVersionsCount} · Integrantes locales sin cuenta:{' '}
-                {migrationPreview.summary.localMembersCount}
-              </p>
+              <div className="badge-row">
+                <span className="meta-pill">Canciones: {migrationPreview.summary.songsCount}</span>
+                <span className="meta-pill">Arreglos: {migrationPreview.summary.arrangementsCount}</span>
+                <span className="meta-pill">Setlists: {migrationPreview.summary.setlistsCount}</span>
+                <span className="meta-pill">Versiones: {migrationPreview.summary.setlistVersionsCount}</span>
+                <span className="meta-pill">
+                  Integrantes locales sin cuenta: {migrationPreview.summary.localMembersCount}
+                </span>
+              </div>
               <label className="checkbox-inline">
                 <input
                   type="checkbox"
