@@ -15,6 +15,7 @@ import {
   User,
 } from '../../domain/models';
 import { readRemoteBackendEnv } from '../config/env';
+import { PROFILE_IMAGE_MAX_BYTES } from '../../domain/profileImage';
 import { PullDeltaPayload } from '../idb/syncAndResourceRepository';
 import {
   InvitationPreviewResult,
@@ -65,7 +66,7 @@ export function createSupabaseBackendGateway(
       throwIfSupabaseError(authError);
       if (!session.user) throw new Error('Inicia sesión para editar tu perfil.');
       if (!nombre.trim() || nombre.trim().length > 120) throw new Error('El nombre debe tener entre 1 y 120 caracteres.');
-      if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 2 * 1024 * 1024)) {
+      if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > PROFILE_IMAGE_MAX_BYTES)) {
         throw new Error('Usa una imagen JPG, PNG o WebP de hasta 2 MB.');
       }
       const { data: current, error: readError } = await client.from('users').select('*').eq('auth_user_id', session.user.id).single();

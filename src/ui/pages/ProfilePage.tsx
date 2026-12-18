@@ -1,4 +1,5 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
+import { compressProfileImage } from '../../domain/profileImage';
 import { createTeamService } from '../../application/teamService';
 import { getHumanRoleLabel } from '../../domain/labels';
 import { Membership, Team, TeamMemberDetails, User } from '../../domain/models';
@@ -30,6 +31,8 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [photo, setPhoto] = useState<File | null | undefined>();
+  const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const photoRequest = useRef(0);
   const [photoUrl, setPhotoUrl] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -68,7 +71,7 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!canEditIdentity || !online || !gateway?.updateOwnProfile) return;
+    if (!canEditIdentity || !online || preparingPhoto || !gateway?.updateOwnProfile) return;
     setBusy(true); setError('');
     try {
       const updated = await gateway.updateOwnProfile({ nombre: name, telefono: phone, photo });
@@ -110,18 +113,31 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
       {editing && <form className="form-stack surface-well" onSubmit={save}>
         <TextField id="own-name" label="Nombre" required maxLength={120} value={name} onChange={e => setName(e.target.value)} />
         <TextField id="own-phone" label="Teléfono" value={phone} maxLength={40} onChange={e => setPhone(e.target.value)} />
-        <label>Fotografía JPG, PNG o WebP (máximo 2 MB)
-          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
+        <label>Fotografía JPG, PNG o WebP. Se optimizará automáticamente.
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e => {
             const file = e.target.files?.[0];
             if (!file) return;
-            if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2097152) {
-              setError('Selecciona una imagen válida de hasta 2 MB.'); e.target.value = ''; return;
+            const request = ++photoRequest.current;
+            setPhoto(undefined); setPreparingPhoto(true); setError('');
+            try {
+              const optimized = await compressProfileImage(file);
+              if (request === photoRequest.current) setPhoto(optimized);
+            } catch (err) {
+              if (request === photoRequest.current) {
+                setError(err instanceof Error ? err.message : 'No se pudo preparar la foto.');
+                e.target.value = '';
+              }
+            } finally {
+              if (request === photoRequest.current) setPreparingPhoto(false);
             }
-            setError(''); setPhoto(file);
           }} /></label>
-        {user.avatar_url && <Button variant="secondary" onClick={() => setPhoto(null)}>Eliminar fotografía</Button>}
+        {preparingPhoto && <p role="status">Optimizando fotografía…</p>}
+        {photo instanceof File && <p role="status">Fotografía preparada · {Math.ceil(photo.size / 1024)} KB</p>}
+        {user.avatar_url && <Button variant="secondary" onClick={() => {
+          ++photoRequest.current; setPreparingPhoto(false); setPhoto(null);
+        }}>Eliminar fotografía</Button>}
         {photo === null && <p>La fotografía se eliminará al guardar.</p>}
-        <Button type="submit" variant="primary" loading={busy}>Guardar cambios</Button>
+        <Button type="submit" variant="primary" loading={busy} disabled={preparingPhoto}>Guardar cambios</Button>
       </form>}
       <section className="field-band"><h2>Mi equipo</h2>
         {teams.filter(t => t.membership.estado === 'activa').map(t => <div className="profile-team" key={t.team.id}>
