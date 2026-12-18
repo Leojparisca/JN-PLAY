@@ -12,7 +12,7 @@ import { createSongService } from '../../application/songService';
 import { createSyncEngineService } from '../../application/syncEngineService';
 import { createTeamService } from '../../application/teamService';
 import { WorkspaceSnapshot, createWorkspaceService } from '../../application/workspaceService';
-import { Service } from '../../domain/models';
+import { Service, Song } from '../../domain/models';
 import { createCommunicationsAndAuditRepositories } from '../../infrastructure/idb/communicationsAndAuditRepository';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { createIndexedDbRepositories } from '../../infrastructure/idb/repositories';
@@ -32,6 +32,7 @@ import {
   writeSectionToHash,
 } from '../navigation';
 import { AccountAndSyncPanel } from '../components/AccountAndSyncPanel';
+import { AppIcon, IconName } from '../design-system';
 import { AdminPage, AdminSectionTab } from '../pages/AdminPage';
 import { AgendaPage } from '../pages/AgendaPage';
 import { HomePage } from '../pages/HomePage';
@@ -140,6 +141,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [visibleAnnouncements, setVisibleAnnouncements] = useState<AnnouncementView[]>([]);
   const [teamServices, setTeamServices] = useState<Service[]>([]);
+  const [teamSongs, setTeamSongs] = useState<Song[]>([]);
   const [selectedSetlistId, setSelectedSetlistId] = useState<string | null>(null);
   const [requestedSongId, setRequestedSongId] = useState<string | null>(null);
   const [stageVersionId, setStageVersionId] = useState<string | null>(null);
@@ -249,15 +251,70 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   }, []);
 
   useEffect(() => {
-    if (!adminTab || !workspace?.activeTeam) return;
+    if (!workspace?.activeTeam) {
+      setTeamServices([]);
+      setTeamSongs([]);
+      return;
+    }
     let cancelled = false;
-    void agendaService.listServices(workspace.activeTeam.id).then((list) => {
-      if (!cancelled) setTeamServices(list);
-    });
+    void agendaService
+      .listServices(workspace.activeTeam.id)
+      .then((list) => {
+        if (!cancelled) setTeamServices(list);
+      })
+      .catch(() => {
+        if (!cancelled) setTeamServices([]);
+      });
+    if (activeSection === 'inicio' && !adminTab && !showAccountAndSync) {
+      void songService
+        .listSongs(workspace.activeTeam.id, { includeArchived: false })
+        .then((list) => {
+          if (!cancelled) setTeamSongs(list.map((item) => item.song));
+        })
+        .catch(() => {
+          if (!cancelled) setTeamSongs([]);
+        });
+    }
     return () => {
       cancelled = true;
     };
-  }, [adminTab, agendaService, workspace?.activeTeam]);
+  }, [adminTab, activeSection, agendaService, showAccountAndSync, songService, workspace?.activeTeam]);
+
+  const upcomingService = useMemo(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const active = teamServices
+      .filter((svc) => svc.estado !== 'cancelado' && svc.estado !== 'finalizado')
+      .sort((a, b) => `${a.fecha} ${a.hora_inicio}`.localeCompare(`${b.fecha} ${b.hora_inicio}`));
+    return active.find((svc) => svc.fecha >= todayIso) ?? active[0] ?? null;
+  }, [teamServices]);
+
+  const nextRehearsal = useMemo(() => {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const rehearsals = teamServices
+      .filter(
+        (svc) =>
+          svc.tipo_evento === 'ensayo' &&
+          svc.estado !== 'cancelado' &&
+          svc.estado !== 'finalizado',
+      )
+      .sort((a, b) => `${a.fecha} ${a.hora_inicio}`.localeCompare(`${b.fecha} ${b.hora_inicio}`));
+    return rehearsals.find((svc) => svc.fecha >= todayIso) ?? rehearsals[0] ?? null;
+  }, [teamServices]);
+
+  const navIconFor = (id: NavSection): IconName => {
+    switch (id) {
+      case 'inicio':
+        return 'home';
+      case 'canciones':
+        return 'library_music';
+      case 'setlists':
+        return 'queue_music';
+      case 'agenda':
+        return 'calendar_month';
+      case 'equipo':
+        return 'group';
+    }
+  };
 
   const navigate = (section: NavSection) => {
     setAdminTab(null);
@@ -282,103 +339,124 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     <div className="app-shell">
       <aside className="app-nav-desktop" aria-label="Navegación principal">
         <div className="brand-wordmark">
-          <span className="brand-wordmark-mark" aria-hidden="true" />
+          <span className="brand-badge-jn" aria-hidden="true">
+            JN
+          </span>
           <div>
             <span className="brand-mark">JN PLAY</span>
-            <span className="brand-sub">Gestión de alabanza</span>
+            {workspace?.activeTeam && (
+              <span className="brand-sub">{workspace.activeTeam.nombre}</span>
+            )}
           </div>
         </div>
 
         <ul className="nav-list">
-          {NAV_ITEMS.map((item) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className={
-                  adminTab === null && !showAccountAndSync && activeSection === item.id
-                    ? 'nav-btn nav-btn-active'
-                    : 'nav-btn'
-                }
-                aria-current={
-                  adminTab === null && !showAccountAndSync && activeSection === item.id
-                    ? 'page'
-                    : undefined
-                }
-                onClick={() => navigate(item.id)}
-              >
-                {item.label}
-              </button>
-            </li>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isCurrent =
+              adminTab === null && !showAccountAndSync && activeSection === item.id;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={isCurrent ? 'nav-btn nav-btn-active' : 'nav-btn'}
+                  aria-current={isCurrent ? 'page' : undefined}
+                  onClick={() => navigate(item.id)}
+                >
+                  <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
+                  <span>{item.label}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
 
         <div className="nav-status-box">
           {unreadNotificationsCount > 0 && (
             <button
               type="button"
-              className="btn-secundario btn-compact"
-              onClick={() => setAdminTab('comunicaciones')}
+              className="mmw-btn mmw-btn--secondary mmw-btn--sm"
+              onClick={() => {
+                setShowAccountAndSync(false);
+                setAdminTab('comunicaciones');
+              }}
             >
-              Notificaciones <span className="notif-badge">{unreadNotificationsCount}</span>
+              <span>Notificaciones</span>
+              <span className="notif-badge">{unreadNotificationsCount}</span>
             </button>
           )}
           <button
             type="button"
-            className="btn-secundario btn-compact"
+            className="mmw-btn mmw-btn--secondary mmw-btn--sm"
             onClick={() => {
               setShowAccountAndSync(false);
               setAdminTab('resumen');
             }}
           >
-            Administración y respaldos
+            <AppIcon name="settings" size={16} />
+            <span>Administración y respaldos</span>
           </button>
           <button
             type="button"
-            className="btn-secundario btn-compact"
+            className="mmw-btn mmw-btn--secondary mmw-btn--sm"
             onClick={() => {
               setAdminTab(null);
               setShowAccountAndSync(true);
             }}
           >
-            {remoteSession ? `Cuenta (${remoteSession.email})` : 'Cuenta y sincronización'}
+            <AppIcon name="sync" size={16} />
+            <span>
+              {remoteSession ? `Cuenta (${remoteSession.email})` : 'Cuenta y sincronización'}
+            </span>
           </button>
-          <p className={isOnline ? 'status-dot status-online' : 'status-dot status-offline'}>
-            {isOnline ? 'En línea' : 'Sin conexión'}
-          </p>
-          <p className="status-caption">
-            {workspace
-              ? `${workspace.pendingSyncCount} pendientes locales — ${
-                  configuredRemote.gateway
-                    ? remoteSession
-                      ? 'Sesión conectada'
-                      : 'Sin sesión iniciada'
-                    : 'Backend sin configurar'
-                }`
-              : 'Cargando almacenamiento…'}
-          </p>
+          <div>
+            <p className={isOnline ? 'status-dot status-online' : 'status-dot status-offline'}>
+              {isOnline ? 'En línea' : 'Sin conexión'}
+            </p>
+            <p className="status-caption">
+              {workspace
+                ? `${workspace.pendingSyncCount} pendientes locales · ${
+                    configuredRemote.gateway
+                      ? remoteSession
+                        ? 'Sesión conectada'
+                        : 'Sin sesión iniciada'
+                      : 'Modo local IndexedDB'
+                  }`
+                : 'Cargando almacenamiento…'}
+            </p>
+          </div>
         </div>
       </aside>
 
       <div className="app-content-wrap">
         <header className="mobile-topbar">
           <div className="brand-wordmark">
-            <span className="brand-wordmark-mark" aria-hidden="true" />
-            <span className="brand-mark">JN PLAY</span>
+            <span className="brand-badge-jn" aria-hidden="true">
+              JN
+            </span>
+            <div>
+              <span className="brand-mark">JN PLAY</span>
+              {workspace?.activeTeam && (
+                <span className="brand-sub">{workspace.activeTeam.nombre}</span>
+              )}
+            </div>
           </div>
-          <div className="badge-row">
+          <div className="mobile-topbar-actions">
             {unreadNotificationsCount > 0 && (
               <button
                 type="button"
                 className="notif-badge"
                 aria-label={`Notificaciones sin leer: ${unreadNotificationsCount}`}
-                onClick={() => setAdminTab('comunicaciones')}
+                onClick={() => {
+                  setShowAccountAndSync(false);
+                  setAdminTab('comunicaciones');
+                }}
               >
                 {unreadNotificationsCount}
               </button>
             )}
             <button
               type="button"
-              className="btn-secundario btn-compact"
+              className="mmw-btn mmw-btn--secondary mmw-btn--sm"
               onClick={() => {
                 setAdminTab(null);
                 setShowAccountAndSync(true);
@@ -386,8 +464,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
             >
               {remoteSession ? 'Cuenta' : 'Sync'}
             </button>
-            <span className={isOnline ? 'badge-local' : 'badge-rojo'}>
-              {isOnline ? 'Local · En línea' : 'Local · Offline'}
+            <span className={isOnline ? 'mmw-chip mmw-chip--success' : 'mmw-chip mmw-chip--warning'}>
+              {isOnline ? 'En línea' : 'Offline'}
             </span>
           </div>
         </header>
@@ -480,6 +558,19 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                       await refreshWorkspace();
                     }}
                     onNavigateToSongs={() => navigate('canciones')}
+                    onNavigateToSetlists={() => navigate('setlists')}
+                    onNavigateToAgenda={() => navigate('agenda')}
+                    onNavigateToTeam={() => navigate('equipo')}
+                    upcomingService={upcomingService}
+                    nextRehearsal={nextRehearsal}
+                    recentSongs={teamSongs.slice(0, 3)}
+                    activeRemoteMembership={activeRemoteMembership}
+                    sessionEmail={remoteSession?.email ?? null}
+                    onOpenSong={(songId) => {
+                      setRequestedSongId(songId);
+                      navigate('canciones');
+                    }}
+                    onOpenStageMode={(versionId) => setStageVersionId(versionId)}
                     unreadNotificationsCount={unreadNotificationsCount}
                     visibleAnnouncements={visibleAnnouncements}
                     onOpenCommunications={() => setAdminTab('comunicaciones')}
@@ -565,25 +656,22 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       </div>
 
       <nav className="app-nav-mobile" aria-label="Navegación inferior">
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={
-              adminTab === null && !showAccountAndSync && activeSection === item.id
-                ? 'nav-tab nav-tab-active'
-                : 'nav-tab'
-            }
-            aria-current={
-              adminTab === null && !showAccountAndSync && activeSection === item.id
-                ? 'page'
-                : undefined
-            }
-            onClick={() => navigate(item.id)}
-          >
-            {item.label}
-          </button>
-        ))}
+        {NAV_ITEMS.map((item) => {
+          const isCurrent =
+            adminTab === null && !showAccountAndSync && activeSection === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={isCurrent ? 'nav-tab nav-tab-active' : 'nav-tab'}
+              aria-current={isCurrent ? 'page' : undefined}
+              onClick={() => navigate(item.id)}
+            >
+              <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </nav>
     </div>
   );

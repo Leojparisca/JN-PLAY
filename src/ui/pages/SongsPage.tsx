@@ -16,6 +16,19 @@ import { ArrangementEditor } from '../components/ArrangementEditor';
 import { ChordTextView } from '../components/ChordTextView';
 import { SongForm } from '../components/SongForm';
 import { SongResourcesPanel } from '../components/SongResourcesPanel';
+import {
+  AppIcon,
+  Button,
+  Chip,
+  EmptyState,
+  InlineNotice,
+  LoadingState,
+  PageHeader,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  SwitchControl,
+} from '../design-system';
 
 type SongService = ReturnType<typeof createSongService>;
 
@@ -246,311 +259,351 @@ export const SongsPage = ({
       details.arreglos.find((a) => a.id === selectedArrangementId) ?? details.arreglos[0];
     const hasPendingSongOp = pendingOps.some((op) => op.entidad_id === details.song.id);
 
+    const keyLabel = details.song.tonalidad_original_raiz
+      ? `${details.song.tonalidad_original_raiz}${
+          details.song.tonalidad_original_modo === 'menor' ? 'm' : ''
+        }`
+      : '—';
+
     return (
       <div className="page-stack">
-        <div className="detail-topbar">
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => setView({ mode: 'list' })}
-          >
-            ← Volver a la biblioteca
-          </button>
+        <div className="st-sticky-detail-bar">
           <div className="detail-actions">
+            <button
+              type="button"
+              className="st-back-link"
+              onClick={() => setView({ mode: 'list' })}
+            >
+              <AppIcon name="arrow_back" size={18} />
+              <span>Volver a la biblioteca</span>
+            </button>
             {onReturnToSetlist && (
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={onReturnToSetlist}
-              >
+              <Button variant="secondary" size="sm" onClick={onReturnToSetlist}>
                 ← Volver al setlist
-              </button>
+              </Button>
             )}
+          </div>
+          <div className="detail-actions">
             {canWriteSongs && (
               <>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setView({ mode: 'edit', songId: details.song.id })}
                 >
                   Editar canción
-                </button>
-                <button
-                  type="button"
-                  className={details.song.activa ? 'btn-peligro btn-compact' : 'btn-primario btn-compact'}
+                </Button>
+                <Button
+                  variant={details.song.activa ? 'danger' : 'primary'}
+                  size="sm"
                   onClick={() => handleToggleArchive(details.song.id, details.song.activa)}
                 >
                   {details.song.activa ? 'Archivar' : 'Restaurar'}
-                </button>
+                </Button>
               </>
             )}
           </div>
         </div>
 
         {error && (
-          <div className="alert-rojo form-alert" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h1>{details.song.titulo}</h1>
-              {details.song.artista && <p className="page-subtitle">{details.song.artista}</p>}
-            </div>
-            <div className="badge-row">
-              {!details.song.activa && <span className="badge-rojo">Archivada</span>}
-              <span className="badge-local">
-                {hasPendingSongOp ? 'Guardada local · pendiente sync' : 'Guardada localmente'}
-              </span>
-            </div>
-          </div>
-
-          <dl className="meta-strip">
-            {details.song.autores && (
-              <div>
-                <dt>Autores</dt>
-                <dd>{details.song.autores}</dd>
+        <div className="st-master-detail">
+          {/* Columna izquierda en escritorio: lista rápida de canciones */}
+          {items.length > 0 && (
+            <aside className="st-desktop-sidebar-list" aria-label="Canciones del equipo">
+              <div className="panel-header" style={{ marginBottom: 'var(--space-3)' }}>
+                <strong>Biblioteca ({items.length})</strong>
               </div>
-            )}
-            {details.song.tonalidad_original_raiz && (
-              <div>
-                <dt>Tonalidad original</dt>
-                <dd>
-                  {details.song.tonalidad_original_raiz} {details.song.tonalidad_original_modo}
-                </dd>
-              </div>
-            )}
-            {details.song.bpm_original !== undefined && (
-              <div>
-                <dt>BPM</dt>
-                <dd>{details.song.bpm_original}</dd>
-              </div>
-            )}
-            {details.song.compas_original && (
-              <div>
-                <dt>Compás</dt>
-                <dd>{details.song.compas_original}</dd>
-              </div>
-            )}
-            <div>
-              <dt>Revisión local</dt>
-              <dd>v{details.song.revision}</dd>
-            </div>
-          </dl>
-
-          {details.tags.length > 0 && (
-            <div className="tag-list">
-              {details.tags.map((t) => (
-                <span key={t.id} className="tag-pill">
-                  {t.nombre}
-                </span>
-              ))}
-            </div>
+              <ul className="mmw-list">
+                {items.map(({ song }) => {
+                  const isSel = song.id === details.song.id;
+                  return (
+                    <li
+                      key={song.id}
+                      className={`mmw-list-row ${isSel ? 'mmw-list-row--selected' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="mmw-list-row-trigger"
+                        onClick={() => void loadSongDetails(song.id)}
+                      >
+                        <div className="mmw-list-row-main">
+                          <span className="mmw-list-row-title">{song.titulo}</span>
+                          {song.artista && (
+                            <span className="mmw-list-row-sub">{song.artista}</span>
+                          )}
+                        </div>
+                        <span className="st-mono" style={{ fontSize: 'var(--text-xs)', color: isSel ? 'var(--accent-primary)' : 'var(--text-secondary)', fontWeight: 600 }}>
+                          {song.tonalidad_original_raiz ?? '—'}
+                          {song.bpm_original ? ` · ${song.bpm_original}` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </aside>
           )}
 
-          {details.song.notas_generales && (
-            <p className="arrangement-notes">{details.song.notas_generales}</p>
-          )}
-        </section>
+          {/* Columna principal (Stitch Screen 4: Canción y arreglo musical) */}
+          <div className="page-stack">
+            <header className="mmw-page-header-copy" style={{ gap: 'var(--space-2)' }}>
+              <div className="panel-header">
+                <div>
+                  <h2>{details.song.titulo}</h2>
+                  {details.song.artista && (
+                    <p className="page-subtitle">{details.song.artista}</p>
+                  )}
+                </div>
+                <div className="badge-row">
+                  {!details.song.activa && <Chip tone="danger">Archivada</Chip>}
+                  <Chip tone="accent">
+                    {hasPendingSongOp ? 'Guardada local · pendiente sync' : 'Guardada localmente'}
+                  </Chip>
+                </div>
+              </div>
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <h2>Arreglos ({details.arreglos.length})</h2>
-            <div className="detail-actions">
-              {activeArrangement && (
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
-                  onClick={() =>
-                    setView({
-                      mode: 'edit-arrangement',
-                      songId: details.song.id,
-                      arrangement: activeArrangement,
-                    })
-                  }
-                >
-                  Editar arreglo
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-primario btn-compact"
-                onClick={() =>
-                  setView({
-                    mode: 'edit-arrangement',
-                    songId: details.song.id,
-                  })
-                }
-              >
-                + Nuevo arreglo
-              </button>
-            </div>
-          </div>
+              <dl className="st-meta-bar-3">
+                <div>
+                  <dt>Tonalidad</dt>
+                  <dd style={{ color: 'var(--accent-primary)' }}>{keyLabel}</dd>
+                </div>
+                <div>
+                  <dt>Tempo</dt>
+                  <dd>{details.song.bpm_original !== undefined ? `${details.song.bpm_original} BPM` : '—'}</dd>
+                </div>
+                <div>
+                  <dt>Compás</dt>
+                  <dd>{details.song.compas_original || '—'}</dd>
+                </div>
+              </dl>
 
-          {details.arreglos.length === 0 ? (
-            <p className="empty-hint">
-              Esta canción aún no tiene arreglos. Crea un arreglo para registrar secciones, letras y
-              acordes transponibles.
-            </p>
-          ) : (
-            <>
-              <div className="arrangement-tabs" role="tablist" aria-label="Arreglos de la canción">
-                {details.arreglos.map((arr) => (
-                  <button
-                    key={arr.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={arr.id === activeArrangement?.id}
-                    className={
-                      arr.id === activeArrangement?.id ? 'tab-btn tab-btn-active' : 'tab-btn'
-                    }
-                    onClick={() => setSelectedArrangementId(arr.id)}
-                  >
-                    {arr.nombre_arreglo} ({arr.tonalidad_base_raiz})
-                  </button>
+              <div className="badge-row">
+                {details.song.autores && (
+                  <span className="mmw-field-hint">Autores: {details.song.autores}</span>
+                )}
+                <span className="mmw-field-hint st-mono">v{details.song.revision}</span>
+                {details.tags.map((t) => (
+                  <Chip key={t.id}>{t.nombre}</Chip>
                 ))}
               </div>
-              {activeArrangement && (
-                <ChordTextView key={activeArrangement.id} arrangement={activeArrangement} />
-              )}
-            </>
-          )}
-        </section>
 
-        {resourceService && (
-          <SongResourcesPanel
-            songId={details.song.id}
-            teamId={activeTeam.id}
-            gateway={gateway}
-            isOnline={isOnline}
-            actorMembershipId={actorMembershipId}
-            resourceService={resourceService}
-          />
-        )}
+              {details.song.notas_generales && (
+                <p className="arrangement-notes">{details.song.notas_generales}</p>
+              )}
+            </header>
+
+            <section className="field-band">
+              <SectionHeader
+                title={`Arreglos (${details.arreglos.length})`}
+                action={
+                  canWriteSongs ? (
+                    <>
+                      {activeArrangement && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            setView({
+                              mode: 'edit-arrangement',
+                              songId: details.song.id,
+                              arrangement: activeArrangement,
+                            })
+                          }
+                        >
+                          Editar arreglo
+                        </Button>
+                      )}
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() =>
+                          setView({
+                            mode: 'edit-arrangement',
+                            songId: details.song.id,
+                          })
+                        }
+                      >
+                        + Nuevo arreglo
+                      </Button>
+                    </>
+                  ) : undefined
+                }
+              />
+
+              {details.arreglos.length === 0 ? (
+                <EmptyState
+                  title="Sin arreglos registrados"
+                  description="Crea un arreglo para registrar secciones, letras y acordes transponibles."
+                />
+              ) : (
+                <div className="form-stack">
+                  <SegmentedControl
+                    asTabs
+                    label="Arreglos de la canción"
+                    value={activeArrangement?.id ?? ''}
+                    onChange={(id) => setSelectedArrangementId(id)}
+                    options={details.arreglos.map((arr) => ({
+                      value: arr.id,
+                      label: `${arr.nombre_arreglo} (${arr.tonalidad_base_raiz})`,
+                    }))}
+                  />
+                  {activeArrangement && (
+                    <ChordTextView key={activeArrangement.id} arrangement={activeArrangement} />
+                  )}
+                </div>
+              )}
+            </section>
+
+            {resourceService && (
+              <SongResourcesPanel
+                songId={details.song.id}
+                teamId={activeTeam.id}
+                gateway={gateway}
+                isOnline={isOnline}
+                actorMembershipId={actorMembershipId}
+                resourceService={resourceService}
+              />
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div className="page-stack">
-      <header className="page-header">
-        <div>
-          <h1>Canciones</h1>
-          <p className="page-subtitle">Biblioteca de {activeTeam.nombre}</p>
-        </div>
-        {canWriteSongs ? (
-          <button
-            type="button"
-            className="btn-primario"
-            onClick={() => setView({ mode: 'create' })}
-          >
-            + Nueva canción
-          </button>
-        ) : (
-          <span className="meta-pill">Modo lectura ({activeRemoteMembership?.rol})</span>
-        )}
-      </header>
+      <PageHeader
+        title="Canciones"
+        subtitle={`${items.length} ${items.length === 1 ? 'canción' : 'canciones'} · ${activeTeam.nombre}`}
+        action={
+          canWriteSongs ? (
+            <Button variant="primary" onClick={() => setView({ mode: 'create' })}>
+              + Nueva canción
+            </Button>
+          ) : (
+            <Chip>Modo lectura ({activeRemoteMembership?.rol})</Chip>
+          )
+        }
+      />
 
-      <section className="panel-card search-bar-card">
-        <div className="search-controls">
-          <div className="form-field search-input-wrap">
-            <label htmlFor="song-search">Buscar por título, artista o etiqueta</label>
-            <input
-              id="song-search"
-              type="search"
-              className="input-control"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar canción…"
-            />
+      <div className="form-stack">
+        <SearchField
+          id="song-search"
+          label="Buscar por título, artista o etiqueta"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery('')}
+          placeholder="Buscar por título, autor o tono…"
+        />
+
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 'var(--space-3)',
+          }}
+        >
+          <div className="st-filter-strip" role="group" aria-label="Filtrar por etiqueta">
+            <button
+              type="button"
+              className={`st-filter-chip ${selectedTagId === '' ? 'st-filter-chip--active' : ''}`}
+              onClick={() => setSelectedTagId('')}
+            >
+              Todas
+            </button>
+            {teamTags.map((tag) => (
+              <button
+                key={tag.id}
+                type="button"
+                className={`st-filter-chip ${selectedTagId === tag.id ? 'st-filter-chip--active' : ''}`}
+                onClick={() => setSelectedTagId(tag.id)}
+              >
+                {tag.nombre}
+              </button>
+            ))}
           </div>
 
-          {teamTags.length > 0 && (
-            <div className="form-field">
-              <label htmlFor="tag-filter">Etiqueta</label>
-              <select
-                id="tag-filter"
-                className="input-control"
-                value={selectedTagId}
-                onChange={(e) => setSelectedTagId(e.target.value)}
-              >
-                <option value="">Todas</option>
-                {teamTags.map((tag) => (
-                  <option key={tag.id} value={tag.id}>
-                    {tag.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-            />
-            Mostrar archivadas
-          </label>
+          <SwitchControl
+            id="songs-include-archived"
+            label="Mostrar archivadas"
+            checked={includeArchived}
+            onChange={setIncludeArchived}
+          />
         </div>
-      </section>
+      </div>
 
       {error && (
-        <div className="alert-rojo form-alert" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {loading ? (
-        <div className="panel-card" role="status">
-          Cargando canciones desde IndexedDB…
-        </div>
+        <LoadingState label="Cargando canciones desde IndexedDB…" />
       ) : items.length === 0 ? (
-        <div className="panel-card empty-state">
-          <h2>No hay canciones registradas</h2>
-          <p className="empty-hint">
-            {query || selectedTagId
+        <EmptyState
+          title="No hay canciones registradas"
+          description={
+            query || selectedTagId
               ? 'No se encontraron canciones con los filtros aplicados.'
-              : 'Agrega la primera canción del equipo para empezar a organizar arreglos y acordes.'}
-          </p>
-        </div>
+              : 'Agrega la primera canción del equipo para empezar a organizar arreglos y acordes.'
+          }
+        />
       ) : (
-        <ul className="song-list" aria-label="Listado de canciones">
+        <ul className="mmw-list" aria-label="Listado de canciones">
           {items.map(({ song, tags }) => (
-            <li key={song.id} className="song-card">
+            <li key={song.id} className="mmw-list-row">
               <button
                 type="button"
-                className="song-card-trigger"
+                className="mmw-list-row-trigger"
                 onClick={async () => {
                   await loadSongDetails(song.id);
                   setView({ mode: 'detail', songId: song.id });
                 }}
               >
-                <div className="song-card-main">
-                  <h3>{song.titulo}</h3>
-                  {song.artista && <p className="song-artist">{song.artista}</p>}
-                  {tags.length > 0 && (
-                    <div className="tag-list">
-                      {tags.map((t) => (
-                        <span key={t.id} className="tag-pill">
-                          {t.nombre}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                <div className="song-card-meta">
-                  {!song.activa && <span className="badge-rojo">Archivada</span>}
-                  {song.tonalidad_original_raiz && (
-                    <span className="meta-pill">
-                      {song.tonalidad_original_raiz} {song.tonalidad_original_modo}
+                <div className="mmw-list-row-main">
+                  <span className="mmw-list-row-title">{song.titulo}</span>
+                  {(song.artista || tags.length > 0) && (
+                    <span className="mmw-list-row-sub">
+                      {song.artista || ''}
+                      {song.artista && tags.length > 0 ? ' · ' : ''}
+                      {tags.map((t) => t.nombre).join(', ')}
                     </span>
                   )}
-                  {song.bpm_original !== undefined && (
-                    <span className="meta-pill">{song.bpm_original} BPM</span>
-                  )}
+                </div>
+                <div className="mmw-list-row-trailing">
+                  {!song.activa && <Chip tone="danger">Archivada</Chip>}
+                  <div style={{ textAlign: 'right' }}>
+                    {song.tonalidad_original_raiz && (
+                      <div
+                        className="st-mono"
+                        style={{
+                          fontSize: 'var(--text-xs)',
+                          fontWeight: 600,
+                          color: 'var(--accent-primary)',
+                        }}
+                      >
+                        {song.tonalidad_original_raiz}{' '}
+                        {song.tonalidad_original_modo === 'menor' ? 'menor' : ''}
+                      </div>
+                    )}
+                    {song.bpm_original !== undefined && (
+                      <div
+                        className="st-mono"
+                        style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}
+                      >
+                        {song.bpm_original} BPM
+                      </div>
+                    )}
+                  </div>
+                  <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
                 </div>
               </button>
             </li>

@@ -8,7 +8,6 @@ import {
   KEY_MODES,
   KeyMode,
   Membership,
-  NOTE_ROOTS,
   NoteRoot,
   SetlistDraftItem,
   SetlistVersion,
@@ -26,9 +25,33 @@ import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway
 import { ChordTextView } from '../components/ChordTextView';
 import { SetlistGovernancePanel } from '../components/SetlistGovernancePanel';
 import { SetlistSongPicker } from '../components/SetlistSongPicker';
+import {
+  AppIcon,
+  Button,
+  Chip,
+  EmptyState,
+  FormField,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  MusicalKeyPicker,
+  OverlayDialog,
+  PageHeader,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  SelectField,
+  StepperNumber,
+  Surface,
+  SwitchControl,
+  TextAreaField,
+  TextField,
+  UnderlineTabs,
+} from '../design-system';
 
 type SetlistService = ReturnType<typeof createSetlistService>;
 type SongService = ReturnType<typeof createSongService>;
+type SetlistLibraryTab = 'todos' | 'con_version' | 'borradores' | 'archivados';
 
 type SetlistViewMode =
   | { mode: 'list' }
@@ -90,6 +113,7 @@ export const SetlistsPage = ({
   const [summaries, setSummaries] = useState<SetlistListSummary[]>([]);
   const [teamMembers, setTeamMembers] = useState<TeamMemberDetails[]>([]);
   const [query, setQuery] = useState('');
+  const [libraryTab, setLibraryTab] = useState<SetlistLibraryTab>('todos');
   const [includeArchived, setIncludeArchived] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -136,7 +160,7 @@ export const SetlistsPage = ({
       setError(null);
       const data = await setlistService.listSetlists(activeTeam.id, {
         query,
-        includeArchived,
+        includeArchived: includeArchived || libraryTab === 'archivados',
       });
       setSummaries(data);
     } catch (err) {
@@ -144,7 +168,7 @@ export const SetlistsPage = ({
     } finally {
       setLoading(false);
     }
-  }, [activeTeam, includeArchived, query, setlistService]);
+  }, [activeTeam, includeArchived, libraryTab, query, setlistService]);
 
   const loadEditor = useCallback(
     async (setlistId: string) => {
@@ -455,58 +479,54 @@ export const SetlistsPage = ({
   if (view.mode === 'create') {
     return (
       <div className="page-stack">
-        <form className="panel-card form-stack" onSubmit={handleCreateSetlist} noValidate>
-          <div className="panel-header">
-            <h2>Nuevo setlist</h2>
-          </div>
+        <Surface variant="elevated" className="mmw-form-surface">
+          <form className="form-stack" onSubmit={handleCreateSetlist} noValidate>
+            <SectionHeader
+              title="Nuevo setlist"
+              subtitle="Crea una planificación musical de borrador aislada para el equipo."
+            />
 
-          {error && (
-            <div className="alert-rojo form-alert" role="alert">
-              {error}
-            </div>
-          )}
+            {error && (
+              <InlineNotice tone="danger" role="alert">
+                {error}
+              </InlineNotice>
+            )}
 
-          <div className="form-field">
-            <label htmlFor="setlist-name">Nombre del setlist *</label>
-            <input
+            <TextField
               id="setlist-name"
+              label="Nombre del setlist"
+              required
               type="text"
-              className="input-control"
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Ej. Domingo 20 - Diciembre"
-              required
             />
-          </div>
 
-          <div className="form-field">
-            <label htmlFor="setlist-desc">Descripción</label>
-            <textarea
+            <TextAreaField
               id="setlist-desc"
-              className="input-control"
+              label="Descripción"
               rows={3}
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
               placeholder="Notas o enfoque del servicio..."
             />
-          </div>
 
-          <div className="form-actions">
-            <button type="submit" className="btn-primario">
-              Crear setlist
-            </button>
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => {
-                setError(null);
-                setView({ mode: 'list' });
-              }}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
+            <div className="form-actions">
+              <Button type="submit" variant="primary">
+                Crear setlist
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  setView({ mode: 'list' });
+                }}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </Surface>
       </div>
     );
   }
@@ -515,48 +535,49 @@ export const SetlistsPage = ({
     return (
       <div className="page-stack">
         <div className="detail-topbar">
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setView({ mode: 'versions', setlistId: view.setlistId })}
           >
             ← Volver al historial
-          </button>
+          </Button>
           <div className="detail-actions">
-            <button
-              type="button"
-              className="btn-primario btn-compact"
+            <Button
+              variant="primary"
+              size="sm"
               onClick={() => onOpenStageMode(activeVersion.version.id)}
             >
               Modo escenario
-            </button>
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void handleCreateDraftFromVersion(activeVersion.version.id)}
             >
               Crear nuevo borrador desde esta versión
-            </button>
+            </Button>
           </div>
         </div>
 
         {error && (
-          <div className="alert-rojo form-alert" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h1>
-                {activeVersion.version.snapshot_completo.nombre} (v
-                {activeVersion.version.numero_version})
-              </h1>
-              <p className="page-subtitle">Instantánea local inmutable de solo lectura</p>
-            </div>
-            <span className="badge-local">Pendiente de publicación oficial</span>
-          </div>
+        <Surface variant="spotlight">
+          <SectionHeader
+            title={`${activeVersion.version.snapshot_completo.nombre} (v${activeVersion.version.numero_version})`}
+            subtitle="Instantánea local inmutable de solo lectura"
+            action={
+              <Chip tone="accent">
+                {activeVersion.version.estado_publicacion === 'publicada_oficial'
+                  ? 'Publicada oficialmente'
+                  : 'Pendiente de publicación oficial'}
+              </Chip>
+            }
+          />
 
           {activeVersion.version.snapshot_completo.descripcion && (
             <p className="page-subtitle">{activeVersion.version.snapshot_completo.descripcion}</p>
@@ -565,26 +586,26 @@ export const SetlistsPage = ({
           <dl className="meta-strip">
             <div>
               <dt>Congelada el</dt>
-              <dd>{formatDateShort(activeVersion.version.created_at)}</dd>
+              <dd className="num">{formatDateShort(activeVersion.version.created_at)}</dd>
             </div>
             <div>
               <dt>Revisión de borrador origen</dt>
-              <dd>r{activeVersion.version.snapshot_completo.revision_borrador_origen}</dd>
+              <dd className="num">r{activeVersion.version.snapshot_completo.revision_borrador_origen}</dd>
             </div>
             <div>
               <dt>Canciones congeladas</dt>
-              <dd>{activeVersion.items.length}</dd>
+              <dd className="num">{activeVersion.items.length}</dd>
             </div>
           </dl>
 
           {activeVersion.version.notas_publicacion && (
             <p className="arrangement-notes">{activeVersion.version.notas_publicacion}</p>
           )}
-        </section>
+        </Surface>
 
-        <section className="panel-card">
-          <h2>Contenido musical congelado</h2>
-          <ol className="song-list" aria-label="Canciones de la instantánea">
+        <section className="field-band">
+          <SectionHeader title="Contenido musical congelado" />
+          <ol className="mmw-list" aria-label="Canciones de la instantánea">
             {activeVersion.items.map((item, idx) => {
               const snap = item.snapshot_contenido_musical;
               const isExpanded = expandedSnapshotItemId === item.id;
@@ -608,39 +629,43 @@ export const SetlistsPage = ({
               };
 
               return (
-                <li key={item.id} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>
+                <li key={item.id} className="mmw-list-row">
+                  <div className="mmw-list-row-static">
+                    <div className="mmw-list-row-main">
+                      <div className="mmw-list-row-title num">
                         {idx + 1}. {snap.song_titulo}
-                      </strong>
-                      {snap.song_artista && <p className="song-artist">{snap.song_artista}</p>}
-                      <p className="field-help">
+                      </div>
+                      {snap.song_artista && <div className="mmw-list-row-sub">{snap.song_artista}</div>}
+                      <div className="mmw-list-row-meta num">
                         Arreglo: {snap.arrangement_nombre} · Tonalidad:{' '}
                         <strong>
                           {item.tonalidad_raiz} {item.tonalidad_modo}
                         </strong>
                         {item.bpm !== undefined ? ` · ${item.bpm} BPM` : ''}
-                      </p>
+                      </div>
                       {item.notas_interpretacion && (
                         <p className="arrangement-notes">{item.notas_interpretacion}</p>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      className="btn-secundario btn-compact"
-                      onClick={() => setExpandedSnapshotItemId(isExpanded ? null : item.id)}
-                    >
-                      {isExpanded ? 'Ocultar cifrado' : 'Ver cifrado congelado'}
-                    </button>
+                    <div className="mmw-list-row-trailing">
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setExpandedSnapshotItemId(isExpanded ? null : item.id)}
+                      >
+                        {isExpanded ? 'Ocultar cifrado' : 'Ver cifrado congelado'}
+                      </Button>
+                    </div>
                   </div>
 
                   {isExpanded && (
-                    <ChordTextView
-                      key={`${item.id}-${item.tonalidad_raiz}`}
-                      arrangement={frozenArrangement}
-                      initialTargetRoot={item.tonalidad_raiz}
-                    />
+                    <div className="mmw-row-expand">
+                      <ChordTextView
+                        key={`${item.id}-${item.tonalidad_raiz}`}
+                        arrangement={frozenArrangement}
+                        initialTargetRoot={item.tonalidad_raiz}
+                      />
+                    </div>
                   )}
                 </li>
               );
@@ -655,75 +680,68 @@ export const SetlistsPage = ({
     return (
       <div className="page-stack">
         <div className="detail-topbar">
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => openEditor(view.setlistId)}
           >
             ← Volver al setlist
-          </button>
+          </Button>
         </div>
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h1>
-                Instantáneas locales{' '}
-                {activeDetails ? `de ${activeDetails.setlist.nombre}` : ''}
-              </h1>
-              <p className="page-subtitle">Historial inmutable de versiones guardadas</p>
-            </div>
-          </div>
+        <Surface variant="elevated" className="form-stack">
+          <PageHeader
+            title={`Instantáneas locales ${activeDetails ? `de ${activeDetails.setlist.nombre}` : ''}`}
+            subtitle="Historial inmutable de versiones guardadas"
+          />
 
           <p className="field-help">
             Las instantáneas locales conservan una copia completa e inmutable de canciones,
-            arreglos, letras y acordes. La publicación oficial compartida estará disponible cuando
-            exista backend y autorización (Fase 4).
+            arreglos, letras y acordes. La publicación oficial compartida requiere backend y autorización.
           </p>
 
           {error && (
-            <div className="alert-rojo form-alert" role="alert">
+            <InlineNotice tone="danger" role="alert">
               {error}
-            </div>
+            </InlineNotice>
           )}
 
           {versions.length === 0 ? (
-            <p className="empty-hint">
-              Este setlist aún no tiene instantáneas congeladas.
-            </p>
+            <EmptyState
+              title="Sin instantáneas congeladas"
+              description="Este setlist aún no tiene instantáneas congeladas."
+            />
           ) : (
-            <ul className="song-list" aria-label="Historial de versiones">
+            <ul className="mmw-list" aria-label="Historial de versiones">
               {versions.map((ver) => (
-                <li key={ver.id} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>
-                        Versión v{ver.numero_version} · {ver.snapshot_completo.nombre}
-                      </strong>
-                      <p className="field-help">
-                        {formatDateShort(ver.created_at)} · {ver.snapshot_completo.items_count}{' '}
-                        canciones · Borrador r{ver.snapshot_completo.revision_borrador_origen}
-                      </p>
-                      {ver.notas_publicacion && (
-                        <p className="arrangement-notes">{ver.notas_publicacion}</p>
-                      )}
-                    </div>
+                <ListRow
+                  key={ver.id}
+                  title={`Versión v${ver.numero_version} · ${ver.snapshot_completo.nombre}`}
+                  subtitle={`${formatDateShort(ver.created_at)} · ${ver.snapshot_completo.items_count} ${
+                    ver.snapshot_completo.items_count === 1 ? 'canción' : 'canciones'
+                  } · Borrador r${ver.snapshot_completo.revision_borrador_origen}`}
+                  meta={
+                    ver.notas_publicacion ? (
+                      <p className="arrangement-notes">{ver.notas_publicacion}</p>
+                    ) : undefined
+                  }
+                  trailing={
                     <div className="detail-actions">
-                      <span className="badge-local">
+                      <Chip tone={ver.estado_publicacion === 'publicada_oficial' ? 'success' : 'accent'}>
                         {ver.estado_publicacion === 'instantanea_local'
                           ? 'Instantánea local'
                           : 'Publicada oficialmente'}
-                      </span>
-                      <button
-                        type="button"
-                        className="btn-primario btn-compact"
+                      </Chip>
+                      <Button
+                        variant="primary"
+                        size="sm"
                         onClick={() => onOpenStageMode(ver.id)}
                       >
                         Modo escenario
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secundario btn-compact"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={async () => {
                           const loaded = await setlistService.getVersionDetails(
                             ver.id,
@@ -741,21 +759,21 @@ export const SetlistsPage = ({
                         }}
                       >
                         Abrir instantánea
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secundario btn-compact"
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => void handleCreateDraftFromVersion(ver.id)}
                       >
                         Nuevo borrador
-                      </button>
+                      </Button>
                     </div>
-                  </div>
-                </li>
+                  }
+                />
               ))}
             </ul>
           )}
-        </section>
+        </Surface>
       </div>
     );
   }
@@ -764,9 +782,7 @@ export const SetlistsPage = ({
     if (!activeDetails || activeDetails.setlist.id !== view.setlistId) {
       return (
         <div className="page-stack">
-          <div className="panel-card" role="status">
-            Cargando editor del setlist…
-          </div>
+          <LoadingState label="Cargando editor del setlist…" />
         </div>
       );
     }
@@ -774,60 +790,65 @@ export const SetlistsPage = ({
 
     return (
       <div className="page-stack">
-        <div className="detail-topbar">
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => {
-              onSelectSetlistId(null);
-              setView({ mode: 'list' });
-            }}
-          >
-            ← Volver a setlists
-          </button>
-
+        <div className="st-sticky-detail-bar">
           <div className="detail-actions">
             <button
               type="button"
-              className="btn-secundario btn-compact"
+              className="st-back-link"
+              onClick={() => {
+                onSelectSetlistId(null);
+                setView({ mode: 'list' });
+              }}
+            >
+              <AppIcon name="arrow_back" size={18} />
+              <span>Volver a setlists</span>
+            </button>
+            <Chip tone={isEditable ? 'warning' : 'danger'}>
+              {isEditable ? 'Borrador local' : 'Archivado'}
+            </Chip>
+          </div>
+
+          <div className="detail-actions">
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void openVersions(activeDetails.setlist.id)}
             >
               Historial ({activeDetails.versionsCount})
-            </button>
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => void handleDuplicate(activeDetails.setlist.id)}
             >
               Duplicar
-            </button>
+            </Button>
             {isEditable && (
-              <button
-                type="button"
-                className="btn-peligro btn-compact"
+              <Button
+                variant="danger"
+                size="sm"
                 onClick={() => setConfirmArchive(true)}
               >
                 Archivar
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         {error && (
-          <div className="alert-rojo form-alert" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
 
         {statusMessage && (
-          <div className="alert-azul form-alert" role="status">
+          <InlineNotice tone="info" role="status">
             {statusMessage}
-          </div>
+          </InlineNotice>
         )}
 
         {!isEditable && (
-          <div className="alert-rojo form-alert" role="status">
-            <strong>Setlist archivado (solo lectura)</strong>
+          <InlineNotice tone="danger" title="Setlist archivado (solo lectura)" role="status">
             <p>
               No puede modificarse sin conexión. Puedes consultar su historial o duplicarlo para
               crear un nuevo borrador.
@@ -839,9 +860,9 @@ export const SetlistsPage = ({
                 membership: activeRemoteMembership,
               }) && (
                 <div className="form-actions">
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={!isOnline}
                     onClick={async () => {
                       setError(null);
@@ -866,503 +887,576 @@ export const SetlistsPage = ({
                     }}
                   >
                     Restaurar setlist (requiere conexión)
-                  </button>
+                  </Button>
                 </div>
               )}
-          </div>
+          </InlineNotice>
         )}
 
-        {confirmArchive && (
-          <div className="panel-card" role="dialog" aria-label="Confirmar archivado">
+        <OverlayDialog
+          open={confirmArchive}
+          title="Confirmar archivado"
+          onClose={() => setConfirmArchive(false)}
+        >
+          <div className="form-stack">
             <p>
               <strong>¿Archivar "{activeDetails.setlist.nombre}"?</strong> Pasará a modo solo
               lectura conservando sus elementos e instantáneas.
             </p>
             <div className="form-actions">
-              <button type="button" className="btn-peligro" onClick={() => void handleArchive()}>
+              <Button variant="danger" onClick={() => void handleArchive()}>
                 Confirmar archivado
-              </button>
-              <button
-                type="button"
-                className="btn-secundario"
-                onClick={() => setConfirmArchive(false)}
-              >
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmArchive(false)}>
                 Cancelar
-              </button>
+              </Button>
             </div>
           </div>
-        )}
+        </OverlayDialog>
 
-        <section className="panel-card">
+        <Surface variant="spotlight">
           {!editingMeta ? (
             <>
-              <div className="panel-header">
-                <div>
-                  <h1>{activeDetails.setlist.nombre}</h1>
-                  <p className="page-subtitle">
-                    {activeDetails.setlist.estado === 'borrador' ? 'Borrador local' : 'Archivado'} (revisión r{activeDetails.setlist.revision_borrador})
-                  </p>
-                  {activeDetails.setlist.descripcion && (
-                    <p className="label-muted">{activeDetails.setlist.descripcion}</p>
-                  )}
-                </div>
-                {isEditable && (
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
-                    onClick={() => setEditingMeta(true)}
-                  >
-                    Editar nombre
-                  </button>
-                )}
-              </div>
+              <SectionHeader
+                title={activeDetails.setlist.nombre}
+                subtitle={`${
+                  activeDetails.setlist.estado === 'borrador' ? 'Borrador local' : 'Archivado'
+                } (revisión r${activeDetails.setlist.revision_borrador})${
+                  activeDetails.setlist.descripcion ? ` · ${activeDetails.setlist.descripcion}` : ''
+                }`}
+                action={
+                  isEditable ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setEditingMeta(true)}
+                    >
+                      Editar nombre
+                    </Button>
+                  ) : undefined
+                }
+              />
 
-            <div className="badge-row">
-              <span className="badge-local">Guardado en IndexedDB</span>
-              <span className="meta-pill">
-                {activeRemoteMembership
-                  ? `Equipo conectado · Rol: ${activeRemoteMembership.rol ?? 'sin rol'}`
-                  : 'Espacio local en dispositivo'}
-              </span>
-            </div>
+              <div className="badge-row">
+                <Chip tone="accent">Guardado en IndexedDB</Chip>
+                <Chip>
+                  {activeRemoteMembership
+                    ? `Equipo conectado · Rol: ${activeRemoteMembership.rol ?? 'sin rol'}`
+                    : 'Espacio local en dispositivo'}
+                </Chip>
+              </div>
             </>
           ) : (
             <form className="form-stack" onSubmit={handleSaveMeta} noValidate>
-              <div className="form-field">
-                <label htmlFor="edit-setlist-name">Nombre del setlist *</label>
-                <input
-                  id="edit-setlist-name"
-                  type="text"
-                  className="input-control"
-                  value={metaName}
-                  onChange={(e) => setMetaName(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="form-field">
-                <label htmlFor="edit-setlist-desc">Descripción</label>
-                <textarea
-                  id="edit-setlist-desc"
-                  className="input-control"
-                  rows={2}
-                  value={metaDesc}
-                  onChange={(e) => setMetaDesc(e.target.value)}
-                />
-              </div>
+              <TextField
+                id="edit-setlist-name"
+                label="Nombre del setlist"
+                required
+                type="text"
+                value={metaName}
+                onChange={(e) => setMetaName(e.target.value)}
+              />
+              <TextAreaField
+                id="edit-setlist-desc"
+                label="Descripción"
+                rows={2}
+                value={metaDesc}
+                onChange={(e) => setMetaDesc(e.target.value)}
+              />
               <div className="form-actions">
-                <button type="submit" className="btn-primario btn-compact">
+                <Button type="submit" variant="primary" size="sm">
                   Guardar metadatos
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setEditingMeta(false)}
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
             </form>
           )}
-        </section>
+        </Surface>
 
-        {isEditable && (
-          <section className="panel-card">
-            <div className="panel-header">
-              <h2>Planificación ({activeDetails.items.length} canciones)</h2>
-              <div className="detail-actions">
-                <button
-                  type="button"
-                  className="btn-primario btn-compact"
-                  onClick={() => setShowSongPicker((v) => !v)}
-                >
-                  + Añadir canción
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
-                  disabled={activeDetails.items.length === 0}
-                  onClick={() => setShowFreezeForm((v) => !v)}
-                >
-                  Congelar instantánea local
-                </button>
-              </div>
-            </div>
-
-            {showFreezeForm && (
-              <form className="form-stack sub-form" onSubmit={handleFreezeSnapshot}>
-                <p className="field-help">
-                  Crea una instantánea local inmutable con todas las canciones, arreglos, letras y
-                  acordes actuales. No equivale a publicación oficial compartida.
-                </p>
-                <div className="form-field">
-                  <label htmlFor="freeze-notes">Notas de la instantánea (opcional)</label>
-                  <input
-                    id="freeze-notes"
-                    type="text"
-                    className="input-control"
-                    value={freezeNotes}
-                    onChange={(e) => setFreezeNotes(e.target.value)}
-                    placeholder="Ej. Ensayo jueves · tonos confirmados"
-                  />
+        <div className={isEditable ? 'st-editor-split' : 'page-stack'}>
+          <div className="page-stack">
+            <section className="field-band" aria-label="Canciones del setlist">
+              <div className="panel-header">
+                <div>
+                  <h3>Secuencia musical</h3>
+                  <span className="mmw-field-hint st-mono">
+                    {activeDetails.items.length}{' '}
+                    {activeDetails.items.length === 1 ? 'canción' : 'canciones'}
+                  </span>
                 </div>
-                <div className="form-actions">
-                  <button type="submit" className="btn-primario btn-compact">
-                    Confirmar instantánea local
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
-                    onClick={() => setShowFreezeForm(false)}
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
-        )}
-
-        {isEditable && showSongPicker && (
-          <SetlistSongPicker
-            teamId={activeTeam.id}
-            songService={songService}
-            onAdd={handleAddItem}
-            onOpenSongInLibrary={onOpenSongInLibrary}
-            onClose={() => setShowSongPicker(false)}
-          />
-        )}
-
-        <section className="page-stack" aria-label="Canciones del setlist">
-          {activeDetails.items.length === 0 ? (
-            <div className="panel-card empty-state">
-              <h3>Sin canciones en este setlist</h3>
-              <p className="empty-hint">
-                Añade canciones de la biblioteca del equipo para definir orden, arreglo, tonalidad y
-                BPM.
-              </p>
-            </div>
-          ) : (
-            activeDetails.items.map((item, idx) => {
-              const sDetails = songDetailsMap[item.song_id];
-              const selectedArr = sDetails?.arreglos.find((a) => a.id === item.arrangement_id);
-              const isEditingThis = editingItemId === item.id;
-              const isPreviewingThis = previewItemId === item.id;
-
-              return (
-                <article key={item.id} className="panel-card">
-                  <div className="panel-header">
-                    <div>
-                      <h3>
-                        {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
-                      </h3>
-                      {sDetails?.song.artista && (
-                        <p className="song-artist">{sDetails.song.artista}</p>
-                      )}
-                      <p className="field-help">
-                        Arreglo: <strong>{selectedArr?.nombre_arreglo ?? 'No encontrado'}</strong> ·
-                        Tonalidad:{' '}
-                        <strong>
-                          {item.tonalidad_raiz} {item.tonalidad_modo}
-                        </strong>
-                        {item.bpm !== undefined ? ` · ${item.bpm} BPM` : ''}
-                      </p>
-                      {sDetails && !sDetails.song.activa && (
-                        <span className="badge-rojo">Canción archivada en biblioteca</span>
-                      )}
-                      {item.notas && <p className="arrangement-notes">{item.notas}</p>}
-                    </div>
-
-                    <div className="detail-actions">
-                      {selectedArr && (
-                        <button
-                          type="button"
-                          className="btn-secundario btn-compact"
-                          onClick={() => setPreviewItemId(isPreviewingThis ? null : item.id)}
-                        >
-                          {isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
-                        </button>
-                      )}
-                      {isEditable && (
-                        <>
-                          <button
-                            type="button"
-                            className="btn-secundario btn-compact"
-                            disabled={idx === 0}
-                            onClick={() => void handleMoveItem(item.id, -1)}
-                            aria-label={`Subir ${sDetails?.song.titulo ?? 'canción'}`}
-                          >
-                            Subir
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-secundario btn-compact"
-                            disabled={idx === activeDetails.items.length - 1}
-                            onClick={() => void handleMoveItem(item.id, 1)}
-                            aria-label={`Bajar ${sDetails?.song.titulo ?? 'canción'}`}
-                          >
-                            Bajar
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-secundario btn-compact"
-                            onClick={() =>
-                              isEditingThis ? setEditingItemId(null) : beginEditItem(item)
-                            }
-                          >
-                            {isEditingThis ? 'Cerrar' : 'Configurar'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-peligro btn-compact"
-                            onClick={() => void handleRemoveItem(item.id)}
-                          >
-                            Quitar
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {isEditingThis && sDetails && (
-                    <form
-                      className="form-stack sub-form"
-                      onSubmit={(e) => void handleSaveItem(e, item)}
+                {isEditable && (
+                  <div className="detail-actions">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => setShowSongPicker((v) => !v)}
                     >
-                      <div className="form-field">
-                        <label htmlFor={`item-arr-${item.id}`}>Arreglo</label>
-                        <select
-                          id={`item-arr-${item.id}`}
-                          className="input-control"
-                          value={itemArrId}
-                          onChange={(e) => setItemArrId(e.target.value)}
-                        >
-                          {sDetails.arreglos.map((arr) => (
-                            <option key={arr.id} value={arr.id}>
-                              {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      + Añadir canción
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={activeDetails.items.length === 0}
+                      onClick={() => setShowFreezeForm((v) => !v)}
+                    >
+                      Congelar instantánea local
+                    </Button>
+                  </div>
+                )}
+              </div>
 
-                      <div className="form-grid-3">
-                        <div className="form-field">
-                          <label htmlFor={`item-key-${item.id}`}>Tonalidad</label>
-                          <select
-                            id={`item-key-${item.id}`}
-                            className="input-control"
-                            value={itemKeyRoot}
-                            onChange={(e) => setItemKeyRoot(e.target.value as NoteRoot)}
-                          >
-                            {NOTE_ROOTS.map((r) => (
-                              <option key={r} value={r}>
-                                {r}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="form-field">
-                          <label htmlFor={`item-mode-${item.id}`}>Modo</label>
-                          <select
-                            id={`item-mode-${item.id}`}
-                            className="input-control"
-                            value={itemKeyMode}
-                            onChange={(e) => setItemKeyMode(e.target.value as KeyMode)}
-                          >
-                            {KEY_MODES.map((m) => (
-                              <option key={m} value={m}>
-                                {m}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div className="form-field">
-                          <label htmlFor={`item-bpm-${item.id}`}>BPM</label>
-                          <input
-                            id={`item-bpm-${item.id}`}
-                            type="number"
-                            min={20}
-                            max={350}
-                            className="input-control"
-                            value={itemBpmText}
-                            onChange={(e) => setItemBpmText(e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="form-field">
-                        <label htmlFor={`item-notes-${item.id}`}>Notas e indicaciones</label>
-                        <input
-                          id={`item-notes-${item.id}`}
-                          type="text"
-                          className="input-control"
-                          value={itemNotes}
-                          onChange={(e) => setItemNotes(e.target.value)}
-                        />
-                      </div>
-
-                      <div className="form-actions">
-                        <button type="submit" className="btn-primario btn-compact">
-                          Guardar cambios
-                        </button>
-                      </div>
-                    </form>
-                  )}
-
-                  {isPreviewingThis && selectedArr && (
-                    <div className="sub-form">
-                      <ChordTextView
-                        key={`${selectedArr.id}-${item.tonalidad_raiz}-${item.id}`}
-                        arrangement={selectedArr}
-                        initialTargetRoot={item.tonalidad_raiz}
-                      />
+              {isEditable && showFreezeForm && (
+                <Surface variant="subtle">
+                  <form className="form-stack" onSubmit={handleFreezeSnapshot}>
+                    <p className="field-help">
+                      Crea una instantánea local inmutable con todas las canciones, arreglos, letras y
+                      acordes actuales. No equivale a publicación oficial compartida.
+                    </p>
+                    <TextField
+                      id="freeze-notes"
+                      label="Notas de la instantánea (opcional)"
+                      type="text"
+                      value={freezeNotes}
+                      onChange={(e) => setFreezeNotes(e.target.value)}
+                      placeholder="Ej. Ensayo jueves · tonos confirmados"
+                    />
+                    <div className="form-actions">
+                      <Button type="submit" variant="primary" size="sm">
+                        Confirmar instantánea local
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowFreezeForm(false)}
+                      >
+                        Cancelar
+                      </Button>
                     </div>
-                  )}
-                </article>
-              );
-            })
-          )}
-        </section>
+                  </form>
+                </Surface>
+              )}
 
-        {authService && syncRepo && activeRemoteMembership && (
-          <SetlistGovernancePanel
-            teamId={activeTeam.id}
-            setlist={activeDetails.setlist}
-            versions={versions}
-            members={teamMembers}
-            activeMembership={activeRemoteMembership}
-            gateway={gateway}
-            isOnline={isOnline}
-            authService={authService}
-            syncRepo={syncRepo}
-            onUpdated={async () => {
-              const vers = await setlistService.listVersions(activeDetails.setlist.id, activeTeam.id);
-              setVersions(vers);
-              await loadEditor(activeDetails.setlist.id);
-              await loadList();
-              await onPendingChange();
-            }}
-          />
-        )}
+              {activeDetails.items.length === 0 ? (
+                <EmptyState
+                  title="Sin canciones en este setlist"
+                  description="Añade canciones de la biblioteca del equipo para definir orden, arreglo, tonalidad y BPM."
+                />
+              ) : (
+                <ol className="mmw-list">
+                  {activeDetails.items.map((item, idx) => {
+                    const sDetails = songDetailsMap[item.song_id];
+                    const selectedArr = sDetails?.arreglos.find((a) => a.id === item.arrangement_id);
+                    const isEditingThis = editingItemId === item.id;
+                    const isPreviewingThis = previewItemId === item.id;
+
+                    return (
+                      <li key={item.id} className="mmw-list-row">
+                        <div className="mmw-list-row-static">
+                          <div className="mmw-list-row-main">
+                            <div
+                              className="mmw-list-row-title num"
+                              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+                            >
+                              <AppIcon
+                                name="drag_indicator"
+                                size={16}
+                                style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                              />
+                              <span>
+                                {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
+                              </span>
+                            </div>
+                            {sDetails?.song.artista && (
+                              <div className="mmw-list-row-sub">{sDetails.song.artista}</div>
+                            )}
+                            <div
+                              className="mmw-list-row-meta num"
+                              style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--space-3)', rowGap: '2px' }}
+                            >
+                              <span>
+                                Arreglo: <strong>{selectedArr?.nombre_arreglo ?? 'No encontrado'}</strong>
+                              </span>
+                              <span>
+                                Tonalidad:{' '}
+                                <strong style={{ color: 'var(--accent-primary)' }}>
+                                  {item.tonalidad_raiz} {item.tonalidad_modo}
+                                </strong>
+                              </span>
+                              {item.bpm !== undefined && <span>{item.bpm} BPM</span>}
+                            </div>
+                            {sDetails && !sDetails.song.activa && (
+                              <Chip tone="danger">Canción archivada en biblioteca</Chip>
+                            )}
+                            {item.notas && <p className="arrangement-notes">{item.notas}</p>}
+                          </div>
+
+                          <div className="mmw-list-row-trailing detail-actions">
+                            {selectedArr && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setPreviewItemId(isPreviewingThis ? null : item.id)}
+                              >
+                                {isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
+                              </Button>
+                            )}
+                            {isEditable && (
+                              <>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={idx === 0}
+                                  onClick={() => void handleMoveItem(item.id, -1)}
+                                  aria-label={`Subir ${sDetails?.song.titulo ?? 'canción'}`}
+                                >
+                                  Subir
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  disabled={idx === activeDetails.items.length - 1}
+                                  onClick={() => void handleMoveItem(item.id, 1)}
+                                  aria-label={`Bajar ${sDetails?.song.titulo ?? 'canción'}`}
+                                >
+                                  Bajar
+                                </Button>
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() =>
+                                    isEditingThis ? setEditingItemId(null) : beginEditItem(item)
+                                  }
+                                >
+                                  {isEditingThis ? 'Cerrar' : 'Configurar'}
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  onClick={() => void handleRemoveItem(item.id)}
+                                >
+                                  Quitar
+                                </Button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+
+                        {isEditingThis && sDetails && (
+                          <form
+                            className="form-stack sub-form mmw-row-expand"
+                            onSubmit={(e) => void handleSaveItem(e, item)}
+                          >
+                            <SelectField
+                              id={`item-arr-${item.id}`}
+                              label="Arreglo"
+                              value={itemArrId}
+                              onChange={(e) => setItemArrId(e.target.value)}
+                            >
+                              {sDetails.arreglos.map((arr) => (
+                                <option key={arr.id} value={arr.id}>
+                                  {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
+                                </option>
+                              ))}
+                            </SelectField>
+
+                            <div className="mmw-key-mode-grid">
+                              <MusicalKeyPicker
+                                selectId={`item-key-${item.id}`}
+                                label="Tonalidad"
+                                value={itemKeyRoot}
+                                onChange={(next) => setItemKeyRoot((next || 'C') as NoteRoot)}
+                              />
+
+                              <div className="mmw-side-stack">
+                                <FormField label="Modo">
+                                  <SegmentedControl<KeyMode>
+                                    label="Modo"
+                                    value={itemKeyMode}
+                                    onChange={setItemKeyMode}
+                                    options={KEY_MODES.map((m) => ({
+                                      value: m,
+                                      label: m === 'mayor' ? 'Mayor' : 'Menor',
+                                    }))}
+                                  />
+                                </FormField>
+
+                                <StepperNumber
+                                  id={`item-bpm-${item.id}`}
+                                  label="BPM"
+                                  valueText={itemBpmText}
+                                  onChangeText={setItemBpmText}
+                                  min={20}
+                                  max={350}
+                                  unit="BPM"
+                                />
+                              </div>
+                            </div>
+
+                            <TextField
+                              id={`item-notes-${item.id}`}
+                              label="Notas e indicaciones"
+                              type="text"
+                              value={itemNotes}
+                              onChange={(e) => setItemNotes(e.target.value)}
+                            />
+
+                            <div className="form-actions">
+                              <Button type="submit" variant="primary" size="sm">
+                                Guardar cambios
+                              </Button>
+                            </div>
+                          </form>
+                        )}
+
+                        {isPreviewingThis && selectedArr && (
+                          <div className="sub-form mmw-row-expand">
+                            <ChordTextView
+                              key={`${selectedArr.id}-${item.tonalidad_raiz}-${item.id}`}
+                              arrangement={selectedArr}
+                              initialTargetRoot={item.tonalidad_raiz}
+                            />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </section>
+          </div>
+
+          <div className="page-stack">
+            {isEditable && showSongPicker && (
+              <SetlistSongPicker
+                teamId={activeTeam.id}
+                songService={songService}
+                onAdd={handleAddItem}
+                onOpenSongInLibrary={onOpenSongInLibrary}
+                onClose={() => setShowSongPicker(false)}
+              />
+            )}
+
+            {authService && syncRepo && activeRemoteMembership && (
+              <SetlistGovernancePanel
+                teamId={activeTeam.id}
+                setlist={activeDetails.setlist}
+                versions={versions}
+                members={teamMembers}
+                activeMembership={activeRemoteMembership}
+                gateway={gateway}
+                isOnline={isOnline}
+                authService={authService}
+                syncRepo={syncRepo}
+                onUpdated={async () => {
+                  const vers = await setlistService.listVersions(
+                    activeDetails.setlist.id,
+                    activeTeam.id,
+                  );
+                  setVersions(vers);
+                  await loadEditor(activeDetails.setlist.id);
+                  await loadList();
+                  await onPendingChange();
+                }}
+              />
+            )}
+          </div>
+        </div>
       </div>
     );
   }
 
+  const filteredSummaries = summaries.filter(({ setlist, versionsCount }) => {
+    if (libraryTab === 'archivados') return setlist.estado === 'archivado';
+    if (libraryTab === 'con_version') {
+      return setlist.estado !== 'archivado' && (versionsCount > 0 || Boolean(setlist.version_vigente_id));
+    }
+    if (libraryTab === 'borradores') return setlist.estado === 'borrador';
+    return true;
+  });
+  const featuredSetlist =
+    filteredSummaries.find(({ setlist, versionsCount }) => setlist.estado !== 'archivado' && (Boolean(setlist.version_vigente_id) || versionsCount > 0)) ??
+    null;
+
   return (
     <div className="page-stack">
-      <header className="page-header">
-        <div>
-          <h1>Setlists</h1>
-          <p className="page-subtitle">Planificación de {activeTeam.nombre}</p>
-        </div>
-        <button
-          type="button"
-          className="btn-primario"
-          onClick={() => {
-            setError(null);
-            setStatusMessage(null);
-            setView({ mode: 'create' });
-          }}
-        >
-          + Nuevo setlist
-        </button>
-      </header>
+      <PageHeader
+        title="Setlists"
+        subtitle={`Planificación de ${activeTeam.nombre}`}
+        action={
+          <Button
+            variant="primary"
+            onClick={() => {
+              setError(null);
+              setStatusMessage(null);
+              setView({ mode: 'create' });
+            }}
+          >
+            + Nuevo setlist
+          </Button>
+        }
+      />
 
-      <section className="panel-card search-bar-card">
-        <div className="search-controls">
-          <div className="form-field search-input-wrap">
-            <label htmlFor="setlist-search">Buscar setlist por nombre</label>
-            <input
-              id="setlist-search"
-              type="search"
-              className="input-control"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar setlist..."
-            />
-          </div>
+      <UnderlineTabs<SetlistLibraryTab>
+        label="Filtrar setlists por estado"
+        value={libraryTab}
+        onChange={setLibraryTab}
+        items={[
+          { id: 'todos', label: 'Todos' },
+          { id: 'con_version', label: 'Publicados' },
+          { id: 'borradores', label: 'Borradores' },
+          { id: 'archivados', label: 'Archivados' },
+        ]}
+      />
 
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-            />
-            Mostrar archivados
-          </label>
-        </div>
-      </section>
+      <div className="search-controls">
+        <SearchField
+          id="setlist-search"
+          label="Buscar setlist por nombre"
+          className="search-input-wrap"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onClear={() => setQuery('')}
+          placeholder="Buscar setlist..."
+        />
+
+        <SwitchControl
+          id="setlists-include-archived"
+          label="Mostrar archivados"
+          checked={includeArchived}
+          onChange={setIncludeArchived}
+        />
+      </div>
 
       {error && (
-        <div className="alert-rojo form-alert" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {statusMessage && (
-        <div className="alert-azul form-alert" role="status">
+        <InlineNotice tone="info" role="status">
           {statusMessage}
-        </div>
+        </InlineNotice>
+      )}
+
+      {featuredSetlist && !query && libraryTab === 'todos' && (
+        <Surface variant="spotlight">
+          <div className="panel-header">
+            <div>
+              <span
+                style={{
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 600,
+                  color: 'var(--accent-primary)',
+                }}
+              >
+                {featuredSetlist.setlist.version_vigente_id
+                  ? 'Setlist publicado vigente'
+                  : 'Con instantánea guardada'}
+              </span>
+              <h2 style={{ marginTop: 2 }}>{featuredSetlist.setlist.nombre}</h2>
+              <p className="mmw-section-sub st-mono">
+                {featuredSetlist.itemsCount}{' '}
+                {featuredSetlist.itemsCount === 1 ? 'canción' : 'canciones'} ·{' '}
+                {featuredSetlist.versionsCount}{' '}
+                {featuredSetlist.versionsCount === 1 ? 'versión' : 'versiones'}
+              </p>
+            </div>
+            <div className="detail-actions">
+              {featuredSetlist.setlist.version_vigente_id && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onOpenStageMode(featuredSetlist.setlist.version_vigente_id!)}
+                >
+                  Modo escenario
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => openEditor(featuredSetlist.setlist.id)}
+              >
+                Abrir editor
+              </Button>
+            </div>
+          </div>
+        </Surface>
       )}
 
       {loading ? (
-        <div className="panel-card" role="status">
-          Cargando setlists desde IndexedDB…
-        </div>
-      ) : summaries.length === 0 ? (
-        <div className="panel-card empty-state">
-          <h2>No hay setlists registrados</h2>
-          <p className="empty-hint">
-            {query
-              ? 'No se encontraron setlists con ese nombre.'
-              : 'Crea el primer setlist del equipo para ordenar canciones, arreglos y tonalidades.'}
-          </p>
-        </div>
+        <LoadingState label="Cargando setlists desde IndexedDB…" />
+      ) : filteredSummaries.length === 0 ? (
+        <EmptyState
+          title="No hay setlists registrados"
+          description={
+            query || libraryTab !== 'todos'
+              ? 'No se encontraron setlists con los filtros aplicados.'
+              : 'Crea el primer setlist del equipo para ordenar canciones, arreglos y tonalidades.'
+          }
+        />
       ) : (
-        <ul className="song-list" aria-label="Listado de setlists">
-          {summaries.map(({ setlist, itemsCount, versionsCount }) => (
-            <li key={setlist.id} className="panel-card">
-              <div className="panel-header">
-                <div>
-                  <h3>{setlist.nombre}</h3>
-                  {setlist.descripcion && <p className="song-artist">{setlist.descripcion}</p>}
-                  <p className="field-help">
-                    {itemsCount} {itemsCount === 1 ? 'canción' : 'canciones'} · Actualizado{' '}
-                    {formatDateShort(setlist.updated_at)}
-                  </p>
-                </div>
-
+        <ul className="mmw-list" aria-label="Listado de setlists">
+          {filteredSummaries.map(({ setlist, itemsCount, versionsCount }) => (
+            <ListRow
+              key={setlist.id}
+              title={setlist.nombre}
+              subtitle={setlist.descripcion || undefined}
+              meta={
+                <span className="num">
+                  {itemsCount} {itemsCount === 1 ? 'canción' : 'canciones'} · Actualizado{' '}
+                  {formatDateShort(setlist.updated_at)}
+                </span>
+              }
+              trailing={
                 <div className="detail-actions">
-                  <span className={setlist.estado === 'archivado' ? 'badge-rojo' : 'badge-local'}>
-                    {setlist.estado === 'archivado' ? 'Archivado' : 'Borrador'}
-                  </span>
+                  <Chip
+                    tone={
+                      setlist.estado === 'archivado'
+                        ? 'danger'
+                        : setlist.version_vigente_id
+                          ? 'success'
+                          : 'warning'
+                    }
+                  >
+                    {setlist.estado === 'archivado'
+                      ? 'Archivado'
+                      : setlist.version_vigente_id
+                        ? 'Publicado'
+                        : 'Borrador'}
+                  </Chip>
                   {versionsCount > 0 && (
-                    <button
-                      type="button"
-                      className="btn-secundario btn-compact"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => void openVersions(setlist.id)}
                     >
                       Historial ({versionsCount})
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => void handleDuplicate(setlist.id)}
                   >
                     Duplicar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-primario btn-compact"
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
                     onClick={() => openEditor(setlist.id)}
                   >
                     Abrir
-                  </button>
+                  </Button>
                 </div>
-              </div>
-            </li>
+              }
+            />
           ))}
         </ul>
       )}

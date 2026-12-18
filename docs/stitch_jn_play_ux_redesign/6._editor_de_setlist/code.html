@@ -1,0 +1,406 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Setlist — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="px-page-x pt-lg pb-md flex items-center justify-between border-b border-light-outline-variant sticky top-0 z-20 bg-light-surface">
+      <a href="../setlists/Setlists.html" class="inline-flex items-center gap-xs min-h-[40px] text-light-on-surface hover:text-light-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span>Setlists</span>
+      </a>
+      <span id="status-badge" class="px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-label-md">
+        Borrador en edición
+      </span>
+    </header>
+
+    <!-- Main Setlist Sequence -->
+    <main class="flex-1 px-page-x py-xl pb-[148px] flex flex-col gap-xl">
+
+      <!-- Setlist Metadata -->
+      <section class="flex flex-col gap-sm">
+        <input id="setlist-title-input" type="text" value="Servicio dominical · 27 dic" aria-label="Título del setlist" class="font-display text-display-lg-mobile text-light-on-surface bg-transparent border-0 border-b border-transparent focus:border-light-primary focus:ring-0 p-0">
+        <div class="flex items-center justify-between text-light-on-surface-variant font-mono text-mono-md tabular-nums">
+          <span>Domingo · 10:00 a. m.</span>
+          <span id="setlist-summary">4 canciones · 19 min</span>
+        </div>
+      </section>
+
+      <!-- Song Sequence List -->
+      <section aria-label="Secuencia musical" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-md text-light-on-surface">Orden del repertorio</h2>
+          <button type="button" id="btn-open-picker" class="inline-flex items-center gap-xs font-label text-label-lg text-light-primary min-h-[36px]">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Agregar canción</span>
+          </button>
+        </div>
+
+        <ul id="setlist-songs" data-component-id="list-trailing-action" data-component-type="list" data-component-variant="with-trailing-action" class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li class="setlist-item py-md flex items-center justify-between gap-sm" data-duration="5">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-light-outline cursor-grab" aria-hidden="true">drag_indicator</span>
+              <span class="order-num font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[24px]">01</span>
+              <a href="../cancion-detalle/CancionDetalle.html?song=bueno-es-dios" class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">Bueno es Dios</span>
+                <span class="font-mono text-mono-md tabular-nums text-light-primary">La (A) · 5 min</span>
+              </a>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" class="move-up w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Subir canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+              </button>
+              <button type="button" class="move-down w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Bajar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+              <button type="button" class="remove-item w-[36px] h-[36px] rounded hover:bg-light-error-container flex items-center justify-center text-light-on-surface-variant hover:text-light-error" aria-label="Quitar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </li>
+
+          <li class="setlist-item py-md flex items-center justify-between gap-sm" data-duration="5">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-light-outline cursor-grab" aria-hidden="true">drag_indicator</span>
+              <span class="order-num font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[24px]">02</span>
+              <a href="../cancion-detalle/CancionDetalle.html?song=tu-fidelidad" class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">Tu fidelidad</span>
+                <span class="font-mono text-mono-md tabular-nums text-light-primary">Sol (G) · 5 min</span>
+              </a>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" class="move-up w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Subir canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+              </button>
+              <button type="button" class="move-down w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Bajar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+              <button type="button" class="remove-item w-[36px] h-[36px] rounded hover:bg-light-error-container flex items-center justify-center text-light-on-surface-variant hover:text-light-error" aria-label="Quitar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </li>
+
+          <li class="setlist-item py-md flex items-center justify-between gap-sm" data-duration="5">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-light-outline cursor-grab" aria-hidden="true">drag_indicator</span>
+              <span class="order-num font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[24px]">03</span>
+              <a href="../cancion-detalle/CancionDetalle.html?song=digno-y-santo" class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">Digno y Santo</span>
+                <span class="font-mono text-mono-md tabular-nums text-light-primary">Re (D) · 5 min</span>
+              </a>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" class="move-up w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Subir canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+              </button>
+              <button type="button" class="move-down w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Bajar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+              <button type="button" class="remove-item w-[36px] h-[36px] rounded hover:bg-light-error-container flex items-center justify-center text-light-on-surface-variant hover:text-light-error" aria-label="Quitar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </li>
+
+          <li class="setlist-item py-md flex items-center justify-between gap-sm" data-duration="4">
+            <div class="flex items-center gap-sm min-w-0">
+              <span class="material-symbols-outlined text-[18px] text-light-outline cursor-grab" aria-hidden="true">drag_indicator</span>
+              <span class="order-num font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[24px]">04</span>
+              <a href="../cancion-detalle/CancionDetalle.html?song=aqui-estoy" class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate">Aquí estoy</span>
+                <span class="font-mono text-mono-md tabular-nums text-light-primary">La (A) · 4 min</span>
+              </a>
+            </div>
+            <div class="flex items-center gap-xs shrink-0">
+              <button type="button" class="move-up w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Subir canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+              </button>
+              <button type="button" class="move-down w-[36px] h-[36px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Bajar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+              </button>
+              <button type="button" class="remove-item w-[36px] h-[36px] rounded hover:bg-light-error-container flex items-center justify-center text-light-on-surface-variant hover:text-light-error" aria-label="Quitar canción">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Feedback Toast Banner -->
+      <div id="editor-feedback" hidden class="p-md rounded bg-success-container text-on-success-container font-body text-body-md flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span id="editor-feedback-text">Cambios guardados en borrador.</span>
+      </div>
+
+    </main>
+
+    <!-- Bottom Action Bar (Clear separation: Save Draft / Review / Publish Official) -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant px-page-x py-md">
+      <div class="max-w-md mx-auto flex flex-col gap-sm">
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" id="btn-save-draft" class="min-h-[44px] px-md rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container">
+            Guardar borrador
+          </button>
+          <button type="button" id="btn-submit-review" class="min-h-[44px] px-md rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-high">
+            Enviar a revisión
+          </button>
+        </div>
+        <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" id="btn-publish-official" class="w-full min-h-[48px] px-lg rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
+          <span data-design-text-token="label-lg">Publicar versión oficial</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Searchable Song Picker Bottom Sheet -->
+  <div id="sheet-picker" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant max-h-[707px]" data-stitch-vh="max-h-[707px]===max-h-[80vh]">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Agregar canción al setlist</h2>
+        <button type="button" id="close-picker" aria-label="Cerrar" class="w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <div class="relative flex items-center">
+        <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-md pointer-events-none" aria-hidden="true">search</span>
+        <input id="picker-search" type="search" placeholder="Buscar en biblioteca..." class="w-full min-h-[44px] pl-[40px] pr-md rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+      </div>
+
+      <ul id="picker-list" class="divide-y divide-light-outline-variant overflow-y-auto">
+        <li class="picker-option py-md flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Eres mi respirar</div>
+            <div class="font-mono text-mono-md text-light-on-surface-variant">Sol (G) · 4 min</div>
+          </div>
+          <button type="button" data-title="Eres mi respirar" data-key="Sol (G)" data-dur="4" class="add-song-btn px-md py-xs min-h-[36px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+            Agregar
+          </button>
+        </li>
+        <li class="picker-option py-md flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Cuán grande es Dios</div>
+            <div class="font-mono text-mono-md text-light-on-surface-variant">Do (C) · 5 min</div>
+          </div>
+          <button type="button" data-title="Cuán grande es Dios" data-key="Do (C)" data-dur="5" class="add-song-btn px-md py-xs min-h-[36px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+            Agregar
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const list = document.getElementById('setlist-songs');
+      const summary = document.getElementById('setlist-summary');
+      const badge = document.getElementById('status-badge');
+      const feedback = document.getElementById('editor-feedback');
+      const feedbackText = document.getElementById('editor-feedback-text');
+
+      function updateOrderAndSummary() {
+        const items = Array.from(list.querySelectorAll('.setlist-item'));
+        let totalMin = 0;
+        items.forEach((item, i) => {
+          item.querySelector('.order-num').textContent = String(i + 1).padStart(2, '0');
+          totalMin += parseInt(item.getAttribute('data-duration') || '4', 10);
+        });
+        summary.textContent = `${items.length} canciones · ${totalMin} min`;
+      }
+
+      list.addEventListener('click', (e) => {
+        const item = e.target.closest('.setlist-item');
+        if (!item) return;
+        if (e.target.closest('.move-up') && item.previousElementSibling) {
+          list.insertBefore(item, item.previousElementSibling);
+          updateOrderAndSummary();
+        } else if (e.target.closest('.move-down') && item.nextElementSibling) {
+          list.insertBefore(item.nextElementSibling, item);
+          updateOrderAndSummary();
+        } else if (e.target.closest('.remove-item')) {
+          item.remove();
+          updateOrderAndSummary();
+        }
+      });
+
+      const sheetPicker = document.getElementById('sheet-picker');
+      document.getElementById('btn-open-picker').addEventListener('click', () => { sheetPicker.hidden = false; });
+      document.getElementById('close-picker').addEventListener('click', () => { sheetPicker.hidden = true; });
+
+      document.getElementById('picker-search').addEventListener('input', (e) => {
+        const q = e.target.value.trim().toLowerCase();
+        document.querySelectorAll('.picker-option').forEach((opt) => {
+          opt.hidden = !opt.textContent.toLowerCase().includes(q);
+        });
+      });
+
+      document.querySelectorAll('.add-song-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const title = btn.getAttribute('data-title');
+          const key = btn.getAttribute('data-key');
+          const dur = btn.getAttribute('data-dur');
+          const li = document.createElement('li');
+          li.className = 'setlist-item py-md flex items-center justify-between gap-sm';
+          li.setAttribute('data-duration', dur);
+          li.innerHTML = `<div class="flex items-center gap-sm min-w-0"><span class="material-symbols-outlined text-[18px] text-light-outline cursor-grab" aria-hidden="true">drag_indicator</span><span class="order-num font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[22px]">00</span><a href="../cancion-detalle/CancionDetalle.html" class="flex flex-col min-w-0"><span class="font-title text-title-md text-light-on-surface truncate">${title}</span><span class="font-mono text-mono-md tabular-nums text-light-primary">${key} · ${dur} min</span></a></div><div class="flex items-center gap-xs shrink-0"><button type="button" class="move-up w-[34px] h-[34px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Subir canción"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span></button><button type="button" class="move-down w-[34px] h-[34px] rounded hover:bg-light-surface-container flex items-center justify-center text-light-on-surface-variant" aria-label="Bajar canción"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span></button><button type="button" class="remove-item w-[34px] h-[34px] rounded hover:bg-light-error-container flex items-center justify-center text-light-on-surface-variant hover:text-light-error" aria-label="Quitar canción"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button></div>`;
+          list.appendChild(li);
+          updateOrderAndSummary();
+          sheetPicker.hidden = true;
+        });
+      });
+
+      function showStatus(badgeText, badgeCls, msg) {
+        badge.textContent = badgeText;
+        badge.className = `px-sm py-xs rounded font-label text-label-md ${badgeCls}`;
+        feedbackText.textContent = msg;
+        feedback.hidden = false;
+      }
+
+      document.getElementById('btn-save-draft').addEventListener('click', () => {
+        showStatus('Borrador guardado', 'bg-light-surface-container text-light-on-surface-variant', 'Borrador guardado localmente.');
+      });
+      document.getElementById('btn-submit-review').addEventListener('click', () => {
+        showStatus('En revisión', 'bg-warning-container text-on-warning-container', 'Enviado al equipo pastoral y directores para revisión.');
+      });
+      document.getElementById('btn-publish-official').addEventListener('click', () => {
+        showStatus('Publicado oficial', 'bg-success-container text-on-success-container', 'Versión oficial publicada para todo el equipo.');
+      });
+    })();
+  </script>
+
+
+</body></html>

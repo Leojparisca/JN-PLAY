@@ -13,6 +13,17 @@ import {
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { createSyncAndResourceRepositories } from '../../infrastructure/idb/syncAndResourceRepository';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import {
+  Button,
+  Chip,
+  FormSection,
+  InlineNotice,
+  ListRow,
+  SectionHeader,
+  SelectField,
+  Surface,
+  TextField,
+} from '../design-system';
 
 interface SetlistGovernancePanelProps {
   teamId: string;
@@ -240,46 +251,43 @@ export function SetlistGovernancePanel({
   }
 
   return (
-    <section className="panel-card form-stack">
-      <div className="panel-header">
-        <div>
-          <h2>Publicación oficial, colaboración y propuestas</h2>
-          <p className="label-muted">
-            Tu rol en equipo: <strong>{activeMembership?.rol ?? 'sin membresía activa'}</strong>
-            {myCollab ? ` · Acceso setlist: ${myCollab.nivel_acceso}` : ''}
-          </p>
-        </div>
-        {setlist.estado === 'publicado' && (
-          <span className="badge-local">Publicado oficialmente</span>
-        )}
-      </div>
+    <Surface variant="elevated" className="form-stack">
+      <SectionHeader
+        title="Publicación oficial, colaboración y propuestas"
+        subtitle={`Tu rol en equipo: ${activeMembership?.rol ?? 'sin membresía activa'}${
+          myCollab ? ` · Acceso setlist: ${myCollab.nivel_acceso}` : ''
+        }`}
+        action={
+          setlist.estado === 'publicado' ? (
+            <Chip tone="success">Publicado oficialmente</Chip>
+          ) : undefined
+        }
+      />
 
       {error && (
-        <div className="alert-rojo form-alert" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
       {message && (
-        <div className="alert-azul form-alert" role="status">
+        <InlineNotice tone="info" role="status">
           {message}
-        </div>
+        </InlineNotice>
       )}
 
       {canPublishOfficial && setlist.estado !== 'archivado' && (
-        <form className="sub-form form-stack" onSubmit={handlePublishOfficial}>
-          <h3>Publicar versión oficial (Director musical · en línea)</h3>
-          {versions.length === 0 ? (
-            <p className="empty-hint">
-              Congela primero una instantánea local desde la planificación para publicarla oficialmente.
-            </p>
-          ) : (
-            <>
-              <div className="form-grid-2">
-                <div className="form-field">
-                  <label htmlFor="pub-ver-select">Instantánea base</label>
-                  <select
+        <FormSection title="Publicar versión oficial (Director musical · en línea)">
+          <form className="form-stack" onSubmit={handlePublishOfficial}>
+            {versions.length === 0 ? (
+              <p className="empty-hint">
+                Congela primero una instantánea local desde la planificación para publicarla oficialmente.
+              </p>
+            ) : (
+              <>
+                <div className="form-grid-2">
+                  <SelectField
                     id="pub-ver-select"
-                    className="input-control"
+                    label="Instantánea base"
                     value={publishVersionId}
                     onChange={(e) => setPublishVersionId(e.target.value)}
                   >
@@ -288,152 +296,136 @@ export function SetlistGovernancePanel({
                         v{v.numero_version} · {v.estado_publicacion}
                       </option>
                     ))}
-                  </select>
-                </div>
-                <div className="form-field">
-                  <label htmlFor="pub-notes">Notas de publicación oficial</label>
-                  <input
+                  </SelectField>
+                  <TextField
                     id="pub-notes"
-                    className="input-control"
+                    label="Notas de publicación oficial"
                     value={publishNotes}
                     onChange={(e) => setPublishNotes(e.target.value)}
                     placeholder="Ej. Aprobada para culto dominical"
                   />
                 </div>
-              </div>
-              <div className="form-actions">
-                <button
-                  type="submit"
-                  className="btn-primario btn-compact"
-                  disabled={busy || !gateway || !isOnline}
-                >
-                  Publicar versión oficial
-                </button>
-              </div>
-            </>
-          )}
-        </form>
+                <div className="form-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={busy || !gateway || !isOnline}
+                  >
+                    Publicar versión oficial
+                  </Button>
+                </div>
+              </>
+            )}
+          </form>
+        </FormSection>
       )}
 
-      <div className="sub-form form-stack">
-        <h3>Colaboradores autorizados ({collaborators.filter((c) => c.estado === 'activo').length})</h3>
+      <FormSection
+        title={`Colaboradores autorizados (${collaborators.filter((c) => c.estado === 'activo').length})`}
+      >
         {collaborators.filter((c) => c.estado === 'activo').length === 0 ? (
           <p className="empty-hint">Sin colaboradores delegados en este setlist.</p>
         ) : (
-          <ul className="song-list">
+          <ul className="mmw-list">
             {collaborators
               .filter((c) => c.estado === 'activo')
               .map((col) => (
-                <li key={col.id} className="surface-well">
-                  <div className="panel-header">
-                    <span>
-                      <strong>{memberNameById.get(col.membership_id) ?? col.membership_id}</strong> ·{' '}
-                      {col.nivel_acceso}
-                    </span>
-                    {canManageCollabs && (
-                      <button
-                        type="button"
-                        className="btn-peligro btn-compact"
+                <ListRow
+                  key={col.id}
+                  title={memberNameById.get(col.membership_id) ?? col.membership_id}
+                  subtitle={col.nivel_acceso}
+                  trailing={
+                    canManageCollabs ? (
+                      <Button
+                        variant="danger"
+                        size="sm"
                         disabled={busy || !isOnline || !gateway}
                         onClick={() => void handleRevokeCollaborator(col.id)}
                       >
                         Revocar
-                      </button>
-                    )}
-                  </div>
-                </li>
+                      </Button>
+                    ) : undefined
+                  }
+                />
               ))}
           </ul>
         )}
 
         {canManageCollabs && setlist.estado !== 'archivado' && (
           <form className="form-grid-3" onSubmit={handleGrantCollaborator}>
-            <div className="form-field">
-              <label htmlFor="collab-mem">Integrante</label>
-              <select
-                id="collab-mem"
-                className="input-control"
-                value={collabMemId}
-                onChange={(e) => setCollabMemId(e.target.value)}
-              >
-                {members.map((m) => (
-                  <option key={m.membership.id} value={m.membership.id}>
-                    {m.user.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="form-field">
-              <label htmlFor="collab-level">Nivel</label>
-              <select
-                id="collab-level"
-                className="input-control"
-                value={collabAccess}
-                onChange={(e) =>
-                  setCollabAccess(e.target.value as 'proponer_cambios' | 'editar_borrador')
-                }
-              >
-                <option value="proponer_cambios">Proponer cambios</option>
-                <option value="editar_borrador">Editar borrador</option>
-              </select>
-            </div>
-            <div className="form-actions">
-              <button
+            <SelectField
+              id="collab-mem"
+              label="Integrante"
+              value={collabMemId}
+              onChange={(e) => setCollabMemId(e.target.value)}
+            >
+              {members.map((m) => (
+                <option key={m.membership.id} value={m.membership.id}>
+                  {m.user.nombre}
+                </option>
+              ))}
+            </SelectField>
+            <SelectField
+              id="collab-level"
+              label="Nivel"
+              value={collabAccess}
+              onChange={(e) =>
+                setCollabAccess(e.target.value as 'proponer_cambios' | 'editar_borrador')
+              }
+            >
+              <option value="proponer_cambios">Proponer cambios</option>
+              <option value="editar_borrador">Editar borrador</option>
+            </SelectField>
+            <div className="form-actions mmw-field-align-end">
+              <Button
                 type="submit"
-                className="btn-secundario btn-compact"
+                variant="secondary"
+                size="sm"
                 disabled={busy || !gateway || !isOnline || !collabMemId}
               >
                 Autorizar colaborador
-              </button>
+              </Button>
             </div>
           </form>
         )}
-      </div>
+      </FormSection>
 
-      <div className="sub-form form-stack">
-        <h3>Propuestas de cambio ({proposals.length})</h3>
+      <FormSection title={`Propuestas de cambio (${proposals.length})`}>
         {canPropose && setlist.estado !== 'archivado' && (
           <form className="form-stack" onSubmit={handleCreateProposal}>
             <div className="form-grid-2">
-              <div className="form-field">
-                <label htmlFor="prop-type">Tipo de cambio</label>
-                <select
-                  id="prop-type"
-                  className="input-control"
-                  value={propType}
-                  onChange={(e) => setPropType(e.target.value as ProposalChangeType)}
-                >
-                  {PROPOSAL_CHANGE_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {CHANGE_TYPE_LABELS[t]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="form-field">
-                <label htmlFor="prop-detail">Cambio sugerido *</label>
-                <input
-                  id="prop-detail"
-                  className="input-control"
-                  value={propDetail}
-                  onChange={(e) => setPropDetail(e.target.value)}
-                  placeholder="Ej. Subir tono a G para el coro final"
-                />
-              </div>
-            </div>
-            <div className="form-field">
-              <label htmlFor="prop-comment">Justificación (opcional)</label>
-              <input
-                id="prop-comment"
-                className="input-control"
-                value={propComment}
-                onChange={(e) => setPropComment(e.target.value)}
+              <SelectField
+                id="prop-type"
+                label="Tipo de cambio"
+                value={propType}
+                onChange={(e) => setPropType(e.target.value as ProposalChangeType)}
+              >
+                {PROPOSAL_CHANGE_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {CHANGE_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                id="prop-detail"
+                label="Cambio sugerido"
+                required
+                value={propDetail}
+                onChange={(e) => setPropDetail(e.target.value)}
+                placeholder="Ej. Subir tono a G para el coro final"
               />
             </div>
+            <TextField
+              id="prop-comment"
+              label="Justificación (opcional)"
+              value={propComment}
+              onChange={(e) => setPropComment(e.target.value)}
+            />
             <div className="form-actions">
-              <button type="submit" className="btn-secundario btn-compact" disabled={busy}>
+              <Button type="submit" variant="secondary" size="sm" disabled={busy}>
                 Enviar propuesta
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -441,7 +433,7 @@ export function SetlistGovernancePanel({
         {proposals.length === 0 ? (
           <p className="empty-hint">No hay propuestas registradas en este setlist.</p>
         ) : (
-          <ul className="song-list">
+          <ul className="mmw-list">
             {proposals.map((prop) => {
               const isOwn = activeMembership?.id === prop.autor_membership_id;
               const canApproveThis = canPerformPermissionAction('setlist:approve_proposal', {
@@ -451,51 +443,52 @@ export function SetlistGovernancePanel({
               });
               const canRejectThis = activeMembership?.rol === 'director_musical';
               return (
-                <li key={prop.id} className="surface-well">
-                  <div className="panel-header">
-                    <strong>
-                      {CHANGE_TYPE_LABELS[prop.tipo_cambio]} ·{' '}
-                      {memberNameById.get(prop.autor_membership_id) ?? prop.autor_membership_id}
-                    </strong>
-                    <span className={prop.estado === 'aprobada' ? 'badge-local' : 'meta-pill'}>
-                      {prop.estado}
-                    </span>
-                  </div>
-                  <p className="field-help">
-                    {JSON.stringify(prop.valor_propuesto)}
-                    {prop.comentario_autor ? ` — ${prop.comentario_autor}` : ''}
-                  </p>
-                  {prop.estado === 'pendiente' && canRejectThis && (
+                <ListRow
+                  key={prop.id}
+                  title={`${CHANGE_TYPE_LABELS[prop.tipo_cambio]} · ${
+                    memberNameById.get(prop.autor_membership_id) ?? prop.autor_membership_id
+                  }`}
+                  subtitle={`${JSON.stringify(prop.valor_propuesto)}${
+                    prop.comentario_autor ? ` — ${prop.comentario_autor}` : ''
+                  }`}
+                  trailing={
                     <div className="detail-actions">
-                      <button
-                        type="button"
-                        className="btn-primario btn-compact"
-                        disabled={busy || !isOnline || !gateway || !canApproveThis}
-                        title={
-                          isOwn
-                            ? 'La autoaprobación del Director musical está deshabilitada por seguridad.'
-                            : undefined
-                        }
-                        onClick={() => void handleReviewProposal(prop, true)}
-                      >
-                        Aprobar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-peligro btn-compact"
-                        disabled={busy || !isOnline || !gateway}
-                        onClick={() => void handleReviewProposal(prop, false)}
-                      >
-                        Rechazar
-                      </button>
+                      <Chip tone={prop.estado === 'aprobada' ? 'success' : 'neutral'}>
+                        {prop.estado}
+                      </Chip>
+                      {prop.estado === 'pendiente' && canRejectThis && (
+                        <>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={busy || !isOnline || !gateway || !canApproveThis}
+                            title={
+                              isOwn
+                                ? 'La autoaprobación del Director musical está deshabilitada por seguridad.'
+                                : undefined
+                            }
+                            onClick={() => void handleReviewProposal(prop, true)}
+                          >
+                            Aprobar
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            disabled={busy || !isOnline || !gateway}
+                            onClick={() => void handleReviewProposal(prop, false)}
+                          >
+                            Rechazar
+                          </Button>
+                        </>
+                      )}
                     </div>
-                  )}
-                </li>
+                  }
+                />
               );
             })}
           </ul>
         )}
-      </div>
-    </section>
+      </FormSection>
+    </Surface>
   );
 }

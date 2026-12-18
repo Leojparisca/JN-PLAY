@@ -32,6 +32,22 @@ import {
 import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { ServiceForm } from '../components/ServiceForm';
+import {
+  AppIcon,
+  Button,
+  Chip,
+  EmptyState,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  OverlayDialog,
+  PageHeader,
+  SectionHeader,
+  SelectField,
+  Surface,
+  TextField,
+  UnderlineTabs,
+} from '../design-system';
 
 type AgendaService = ReturnType<typeof createAgendaService>;
 type TeamService = ReturnType<typeof createTeamService>;
@@ -416,26 +432,28 @@ export const AgendaPage = ({
 
     return (
       <div className="page-stack">
-        <div className="detail-topbar">
+        <div className="st-sticky-detail-bar">
           <button
             type="button"
-            className="btn-secundario btn-compact"
+            className="st-back-link"
+            aria-label="← Volver a la agenda"
             onClick={() => setView({ mode: 'agenda' })}
           >
-            ← Volver a la agenda
+            <AppIcon name="arrow_back" size={18} />
+            <span>Volver a la agenda</span>
           </button>
           {!isCanceled && canManageServices && (
             <div className="detail-actions">
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => setView({ mode: 'edit', serviceId: svc.id })}
               >
                 Editar servicio
-              </button>
-              <button
-                type="button"
-                className="btn-peligro btn-compact"
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
                 disabled={Boolean(activeRemoteMembership && !isOnline)}
                 title={
                   activeRemoteMembership && !isOnline
@@ -445,88 +463,80 @@ export const AgendaPage = ({
                 onClick={() => setConfirmCancel(true)}
               >
                 {activeRemoteMembership ? 'Cancelar servicio (en línea)' : 'Cancelar servicio'}
-              </button>
+              </Button>
             </div>
           )}
         </div>
 
         {error && (
-          <div className="alert-rojo form-alert" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
 
         {statusMessage && (
-          <div className="alert-azul form-alert" role="status">
+          <InlineNotice tone="info" role="status">
             {statusMessage}
-          </div>
+          </InlineNotice>
         )}
 
         {isCanceled && (
-          <div className="alert-rojo form-alert" role="status">
-            <strong>Servicio cancelado · Historial conservado</strong>
+          <InlineNotice tone="danger" title="Servicio cancelado · Historial conservado" role="status">
             <p>
               Las convocatorias y respuestas permanecen visibles como registro histórico, pero ya no
               constituyen compromisos vigentes. El setlist y su versión asociada no fueron alterados.
             </p>
             {svc.motivo_cancelacion && <p>Motivo: {svc.motivo_cancelacion}</p>}
-          </div>
+          </InlineNotice>
         )}
 
-        {confirmCancel && (
-          <div className="panel-card" role="dialog" aria-label="Confirmar cancelación">
+        <OverlayDialog
+          open={confirmCancel}
+          title="Confirmar cancelación"
+          onClose={() => setConfirmCancel(false)}
+        >
+          <div className="form-stack">
             <p>
               <strong>¿Cancelar "{svc.titulo}"?</strong> Se conservarán sus asignaciones y
               respuestas y no se modificará el setlist asociado.
             </p>
-            <div className="form-field">
-              <label htmlFor="cancel-reason">Motivo de cancelación (opcional)</label>
-              <input
-                id="cancel-reason"
-                type="text"
-                className="input-control"
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-              />
-            </div>
+            <TextField
+              id="cancel-reason"
+              label="Motivo de cancelación (opcional)"
+              type="text"
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+            />
             <div className="form-actions">
-              <button
-                type="button"
-                className="btn-peligro"
-                onClick={() => void handleCancelService()}
-              >
+              <Button variant="danger" onClick={() => void handleCancelService()}>
                 Confirmar cancelación
-              </button>
-              <button
-                type="button"
-                className="btn-secundario"
-                onClick={() => setConfirmCancel(false)}
-              >
+              </Button>
+              <Button variant="secondary" onClick={() => setConfirmCancel(false)}>
                 Volver
-              </button>
+              </Button>
             </div>
           </div>
-        )}
+        </OverlayDialog>
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h1>{svc.titulo}</h1>
-              <p className="page-subtitle">{EVENT_LABELS[svc.tipo_evento]} · Registro local</p>
-            </div>
-            <span className={isCanceled ? 'badge-rojo' : 'badge-local'}>
-              {SERVICE_STATUS_LABELS[svc.estado]}
-            </span>
-          </div>
+        <Surface variant="spotlight">
+          <SectionHeader
+            title={svc.titulo}
+            subtitle={`${EVENT_LABELS[svc.tipo_evento]} · Registro local`}
+            action={
+              <Chip tone={isCanceled ? 'danger' : 'accent'}>
+                {SERVICE_STATUS_LABELS[svc.estado]}
+              </Chip>
+            }
+          />
 
           <dl className="meta-strip">
             <div>
               <dt>Fecha</dt>
-              <dd>{formatDisplayDate(svc.fecha)}</dd>
+              <dd className="num">{formatDisplayDate(svc.fecha)}</dd>
             </div>
             <div>
               <dt>Horario</dt>
-              <dd>
+              <dd className="num">
                 {svc.hora_inicio}
                 {svc.hora_fin ? ` – ${svc.hora_fin}` : ''}
               </dd>
@@ -545,7 +555,7 @@ export const AgendaPage = ({
             </div>
             <div>
               <dt>Versión concreta</dt>
-              <dd>
+              <dd className="num">
                 {linkedVersion
                   ? `v${linkedVersion.numero_version} (${
                       linkedVersion.estado_publicacion === 'instantanea_local'
@@ -559,51 +569,52 @@ export const AgendaPage = ({
 
           {linkedVersion && (
             <div className="form-actions">
-              <button
-                type="button"
-                className="btn-primario btn-compact"
+              <Button
+                variant="primary"
+                size="sm"
                 onClick={() => onOpenStageMode(linkedVersion.id)}
               >
                 Abrir versión v{linkedVersion.numero_version} en Modo escenario
-              </button>
+              </Button>
             </div>
           )}
 
           {svc.descripcion && <p>{svc.descripcion}</p>}
           {svc.notas && <p className="arrangement-notes">{svc.notas}</p>}
-        </section>
+        </Surface>
 
-        <section className="panel-card">
-          <h2>Funciones requeridas y cobertura</h2>
+        <section className="field-band">
+          <SectionHeader title="Funciones requeridas y cobertura" />
           {coverage.length === 0 ? (
             <p className="empty-hint">
               No hay funciones requeridas definidas para este servicio. Edita el servicio para
               agregar puestos necesarios.
             </p>
           ) : (
-            <ul className="song-list" aria-label="Cobertura de funciones requeridas">
+            <ul className="mmw-list" aria-label="Cobertura de funciones requeridas">
               {coverage.map((c) => (
-                <li key={c.slotId} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>{c.funcion}</strong>
-                      <div className="badge-row">
-                        <span className="label-muted">
-                          Confirmados: {c.confirmados} / {c.requeridos}
-                        </span>
-                        <span className="label-muted">
-                          Pendientes/tentativos: {c.pendientesOTentativos}
-                        </span>
-                        <span className="label-muted">Sin asignar: {c.sinAsignar}</span>
-                      </div>
+                <ListRow
+                  key={c.slotId}
+                  title={c.funcion}
+                  meta={
+                    <div className="badge-row num">
+                      <span className="label-muted">
+                        Confirmados: {c.confirmados} / {c.requeridos}
+                      </span>
+                      <span className="label-muted">
+                        Pendientes/tentativos: {c.pendientesOTentativos}
+                      </span>
+                      <span className="label-muted">Sin asignar: {c.sinAsignar}</span>
                     </div>
-                    <span
-                      className={
+                  }
+                  trailing={
+                    <Chip
+                      tone={
                         c.sinConfirmar === 0 && !isCanceled
-                          ? 'badge-local'
+                          ? 'success'
                           : c.sinAsignar > 0 || isCanceled
-                            ? 'badge-rojo'
-                            : 'meta-pill'
+                            ? 'danger'
+                            : 'neutral'
                       }
                     >
                       {isCanceled
@@ -613,16 +624,18 @@ export const AgendaPage = ({
                           : c.sinAsignar > 0
                             ? `Faltan ${c.sinAsignar} por asignar`
                             : `Faltan ${c.sinConfirmar} por confirmar`}
-                    </span>
-                  </div>
-                </li>
+                    </Chip>
+                  }
+                />
               ))}
             </ul>
           )}
         </section>
 
-        <section className="panel-card">
-          <h2>Asignaciones y participación ({activeService.assignments.length})</h2>
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title={`Asignaciones y participación (${activeService.assignments.length})`}
+          />
 
           {!isCanceled && canAssignServices && (
             <form
@@ -638,32 +651,32 @@ export const AgendaPage = ({
               ) : (
                 <>
                   <div className="form-grid-3">
-                    <div className="form-field">
-                      <label htmlFor="assign-member">Integrante *</label>
-                      <select
-                        id="assign-member"
-                        className="input-control"
-                        value={assignMemberId}
-                        onChange={(e) => setAssignMemberId(e.target.value)}
-                      >
-                        {members.map((m) => (
-                          <option key={m.membership.id} value={m.membership.id}>
-                            {m.user.nombre}
-                            {m.perfiles.length > 0
-                              ? ` (${m.perfiles.map((p) => p.instrumento).join(', ')})`
-                              : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                    <SelectField
+                      id="assign-member"
+                      label="Integrante"
+                      required
+                      value={assignMemberId}
+                      onChange={(e) => setAssignMemberId(e.target.value)}
+                    >
+                      {members.map((m) => (
+                        <option key={m.membership.id} value={m.membership.id}>
+                          {m.user.nombre}
+                          {m.perfiles.length > 0
+                            ? ` (${m.perfiles.map((p) => p.instrumento).join(', ')})`
+                            : ''}
+                        </option>
+                      ))}
+                    </SelectField>
 
-                    <div className="form-field">
-                      <label htmlFor="assign-function">Función musical *</label>
+                    <div className="mmw-field">
+                      <label htmlFor="assign-function" className="mmw-label">
+                        Función musical *
+                      </label>
                       <input
                         id="assign-function"
                         type="text"
                         list="required-functions-list"
-                        className="input-control"
+                        className="mmw-input"
                         value={assignFunction}
                         onChange={(e) => setAssignFunction(e.target.value)}
                         placeholder="Ej. Piano, Voz principal"
@@ -676,22 +689,19 @@ export const AgendaPage = ({
                       </datalist>
                     </div>
 
-                    <div className="form-field">
-                      <label htmlFor="assign-notes">Notas</label>
-                      <input
-                        id="assign-notes"
-                        type="text"
-                        className="input-control"
-                        value={assignNotes}
-                        onChange={(e) => setAssignNotes(e.target.value)}
-                        placeholder="Indicaciones..."
-                      />
-                    </div>
+                    <TextField
+                      id="assign-notes"
+                      label="Notas"
+                      type="text"
+                      value={assignNotes}
+                      onChange={(e) => setAssignNotes(e.target.value)}
+                      placeholder="Indicaciones..."
+                    />
                   </div>
                   <div className="form-actions">
-                    <button type="submit" className="btn-primario btn-compact">
+                    <Button type="submit" variant="primary" size="sm">
                       Asignar integrante
-                    </button>
+                    </Button>
                   </div>
                 </>
               )}
@@ -706,17 +716,17 @@ export const AgendaPage = ({
                 Modo local sin cuentas autenticadas: las respuestas se registran localmente a
                 nombre de la membresía asignada conservando el historial completo.
               </p>
-              <ul className="song-list" aria-label="Listado de asignaciones">
+              <ul className="mmw-list" aria-label="Listado de asignaciones">
                 {activeService.assignments.map(({ assignment, member, participations, vigente }) => {
                   const historyOpen = expandedHistoryId === assignment.id;
                   return (
-                    <li key={assignment.id} className="surface-well">
-                      <div className="panel-header">
-                        <div>
-                          <strong>
+                    <li key={assignment.id} className="mmw-list-row">
+                      <div className="mmw-list-row-static">
+                        <div className="mmw-list-row-main">
+                          <div className="mmw-list-row-title">
                             {member.user.nombre} · {assignment.funcion_musical}
-                          </strong>
-                          <p className="field-help">
+                          </div>
+                          <div className="mmw-list-row-meta">
                             Estado:{' '}
                             <strong>
                               {isCanceled
@@ -724,48 +734,45 @@ export const AgendaPage = ({
                                 : ASSIGNMENT_STATUS_LABELS[assignment.estado]}
                             </strong>
                             {vigente ? ` · Respuesta actual: ${RESPONSE_LABELS[vigente.respuesta]}` : ''}
-                          </p>
+                          </div>
                           {assignment.notas && <p className="arrangement-notes">{assignment.notas}</p>}
                         </div>
 
-                        <span
-                          className={
-                            isCanceled || assignment.estado === 'rechazada'
-                              ? 'badge-rojo'
-                              : 'badge-local'
-                          }
-                        >
-                          {isCanceled ? 'No vigente' : ASSIGNMENT_STATUS_LABELS[assignment.estado]}
-                        </span>
+                        <div className="mmw-list-row-trailing">
+                          <Chip
+                            tone={
+                              isCanceled || assignment.estado === 'rechazada'
+                                ? 'danger'
+                                : 'accent'
+                            }
+                          >
+                            {isCanceled ? 'No vigente' : ASSIGNMENT_STATUS_LABELS[assignment.estado]}
+                          </Chip>
+                        </div>
                       </div>
 
                       {!isCanceled &&
                         assignment.estado !== 'cancelada_admin' &&
                         (!activeRemoteMembership ||
                           assignment.membership_id === activeRemoteMembership.id) && (
-                        <div className="sub-form form-stack">
-                          <div className="form-field">
-                            <label htmlFor={`resp-comment-${assignment.id}`}>
-                              Comentario de respuesta (opcional)
-                            </label>
-                            <input
-                              id={`resp-comment-${assignment.id}`}
-                              type="text"
-                              className="input-control"
-                              value={responseCommentByAssignment[assignment.id] ?? ''}
-                              onChange={(e) =>
-                                setResponseCommentByAssignment((prev) => ({
-                                  ...prev,
-                                  [assignment.id]: e.target.value,
-                                }))
-                              }
-                              placeholder="Ej. Llego 15 min antes"
-                            />
-                          </div>
+                        <div className="sub-form form-stack mmw-row-expand">
+                          <TextField
+                            id={`resp-comment-${assignment.id}`}
+                            label="Comentario de respuesta (opcional)"
+                            type="text"
+                            value={responseCommentByAssignment[assignment.id] ?? ''}
+                            onChange={(e) =>
+                              setResponseCommentByAssignment((prev) => ({
+                                ...prev,
+                                [assignment.id]: e.target.value,
+                              }))
+                            }
+                            placeholder="Ej. Llego 15 min antes"
+                          />
                           <div className="detail-actions">
-                            <button
-                              type="button"
-                              className="btn-primario btn-compact"
+                            <Button
+                              variant="primary"
+                              size="sm"
                               onClick={() =>
                                 void handleRegisterParticipation(
                                   assignment.id,
@@ -775,10 +782,10 @@ export const AgendaPage = ({
                               }
                             >
                               Aceptar
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secundario btn-compact"
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
                               onClick={() =>
                                 void handleRegisterParticipation(
                                   assignment.id,
@@ -788,10 +795,10 @@ export const AgendaPage = ({
                               }
                             >
                               Tentativa
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-peligro btn-compact"
+                            </Button>
+                            <Button
+                              variant="danger"
+                              size="sm"
                               onClick={() =>
                                 void handleRegisterParticipation(
                                   assignment.id,
@@ -801,16 +808,16 @@ export const AgendaPage = ({
                               }
                             >
                               Rechazar
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       )}
 
                       {participations.length > 0 && (
-                        <div>
-                          <button
-                            type="button"
-                            className="btn-secundario btn-compact"
+                        <div className="mmw-row-expand">
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() =>
                               setExpandedHistoryId(historyOpen ? null : assignment.id)
                             }
@@ -818,15 +825,17 @@ export const AgendaPage = ({
                             {historyOpen
                               ? 'Ocultar historial'
                               : `Historial de respuestas (${participations.length})`}
-                          </button>
+                          </Button>
 
                           {historyOpen && (
-                            <ul className="song-list" style={{ marginTop: '0.5rem' }}>
+                            <ul className="tag-list">
                               {participations.map((p) => (
-                                <li key={p.id} className="meta-pill">
-                                  {RESPONSE_LABELS[p.respuesta]}
-                                  {p.comentario ? ` — ${p.comentario}` : ''} (
-                                  {p.es_respuesta_vigente ? 'Vigente' : 'Histórica'})
+                                <li key={p.id}>
+                                  <Chip>
+                                    {RESPONSE_LABELS[p.respuesta]}
+                                    {p.comentario ? ` — ${p.comentario}` : ''} (
+                                    {p.es_respuesta_vigente ? 'Vigente' : 'Histórica'})
+                                  </Chip>
                                 </li>
                               ))}
                             </ul>
@@ -839,75 +848,111 @@ export const AgendaPage = ({
               </ul>
             </>
           )}
-        </section>
+        </Surface>
       </div>
     );
   }
 
   const selectedDayServices = servicesByDate.get(selectedDate) ?? [];
+  const todayIso = formatLocalIsoDate(today);
+  const featuredUpcoming =
+    services
+      .filter((s) => s.estado !== 'cancelado' && s.estado !== 'finalizado')
+      .sort((a, b) => `${a.fecha} ${a.hora_inicio}`.localeCompare(`${b.fecha} ${b.hora_inicio}`))
+      .find((s) => s.fecha >= todayIso) ?? null;
 
   return (
     <div className="page-stack">
-      <header className="page-header">
-        <div>
-          <h1>Agenda</h1>
-          <p className="page-subtitle">Agenda local de {activeTeam.nombre}</p>
-        </div>
-        {canManageServices && (
-          <button
-            type="button"
-            className="btn-primario"
-            onClick={() => {
-              setError(null);
-              setStatusMessage(null);
-              setView({ mode: 'create' });
-            }}
-          >
-            + Nuevo servicio
-          </button>
-        )}
-      </header>
+      <PageHeader
+        title="Agenda"
+        subtitle={`Agenda de ${activeTeam.nombre}`}
+        action={
+          canManageServices ? (
+            <Button
+              variant="primary"
+              onClick={() => {
+                setError(null);
+                setStatusMessage(null);
+                setView({ mode: 'create' });
+              }}
+            >
+              + Nuevo servicio
+            </Button>
+          ) : undefined
+        }
+      />
 
-      <div className="arrangement-tabs" role="tablist" aria-label="Vistas de agenda">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={agendaTab === 'calendario'}
-          className={agendaTab === 'calendario' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setAgendaTab('calendario')}
-        >
-          Calendario mensual
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={agendaTab === 'cronologica'}
-          className={agendaTab === 'cronologica' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setAgendaTab('cronologica')}
-        >
-          Vista cronológica ({services.length})
-        </button>
-      </div>
+      {featuredUpcoming && (
+        <Surface variant="spotlight">
+          <div className="panel-header">
+            <div>
+              <span
+                style={{
+                  fontSize: 'var(--text-xs)',
+                  fontWeight: 600,
+                  color: 'var(--accent-primary)',
+                }}
+              >
+                Próxima actividad programada
+              </span>
+              <h2 style={{ marginTop: 2 }}>{featuredUpcoming.titulo}</h2>
+              <p className="mmw-section-sub st-mono">
+                {formatDisplayDate(featuredUpcoming.fecha)} · {featuredUpcoming.hora_inicio}
+                {featuredUpcoming.ubicacion ? ` · ${featuredUpcoming.ubicacion}` : ''}
+              </p>
+            </div>
+            <div className="detail-actions">
+              <Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>
+              {featuredUpcoming.setlist_version_id && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onOpenStageMode(featuredUpcoming.setlist_version_id!)}
+                >
+                  Modo escenario
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void openDetail(featuredUpcoming.id)}
+              >
+                Ver servicio
+              </Button>
+            </div>
+          </div>
+        </Surface>
+      )}
+
+      <UnderlineTabs<'calendario' | 'cronologica'>
+        label="Vistas de agenda"
+        value={agendaTab}
+        onChange={setAgendaTab}
+        items={[
+          { id: 'calendario', label: 'Calendario mensual' },
+          { id: 'cronologica', label: 'Vista cronológica', count: services.length },
+        ]}
+      />
 
       {error && (
-        <div className="alert-rojo form-alert" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {statusMessage && (
-        <div className="alert-azul form-alert" role="status">
+        <InlineNotice tone="info" role="status">
           {statusMessage}
-        </div>
+        </InlineNotice>
       )}
 
       {agendaTab === 'calendario' ? (
         <div className="page-stack">
-          <section className="panel-card">
-            <div className="panel-header">
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
+          <Surface variant="elevated">
+            <div className="mmw-calendar-nav">
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   const next = shiftMonth(calYear, calMonth0, -1);
                   setCalYear(next.year);
@@ -915,21 +960,21 @@ export const AgendaPage = ({
                 }}
               >
                 ← Mes anterior
-              </button>
-              <h2 style={{ textTransform: 'capitalize' }}>
+              </Button>
+              <h2 className="mmw-capitalize">
                 {getMonthLabel(calYear, calMonth0)}
               </h2>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   const next = shiftMonth(calYear, calMonth0, 1);
                   setCalYear(next.year);
                   setCalMonth0(next.monthIndex0);
                 }}
               >
-                Mes siguiente
-              </button>
+                Mes siguiente →
+              </Button>
             </div>
 
             <div className="calendar-weekdays" aria-hidden="true">
@@ -950,10 +995,11 @@ export const AgendaPage = ({
                   <button
                     key={cell.isoDate}
                     type="button"
-                    aria-label={`${cell.isoDate} (${count} eventos)`}
+                    aria-label={`${cell.isoDate} (${count} ${count === 1 ? 'evento' : 'eventos'})`}
                     aria-pressed={isSelected}
                     className={[
                       'calendar-day-btn',
+                      'num',
                       cell.inCurrentMonth ? '' : 'calendar-day-muted',
                       isSelected ? 'calendar-day-selected' : '',
                     ]
@@ -967,33 +1013,31 @@ export const AgendaPage = ({
                 );
               })}
             </div>
-          </section>
+          </Surface>
 
-          <section className="panel-card">
-            <h3>Eventos del {formatDisplayDate(selectedDate)}</h3>
+          <section className="field-band">
+            <SectionHeader title={`Eventos del ${formatDisplayDate(selectedDate)}`} level="h3" />
             {selectedDayServices.length === 0 ? (
               <p className="empty-hint">No hay servicios ni ensayos programados en esta fecha.</p>
             ) : (
-              <ul className="song-list" aria-label="Servicios de la fecha seleccionada">
+              <ul className="mmw-list" aria-label="Servicios de la fecha seleccionada">
                 {selectedDayServices.map((svc) => (
-                  <li key={svc.id} className="surface-well">
-                    <button
-                      type="button"
-                      className="song-card-trigger"
-                      onClick={() => void openDetail(svc.id)}
-                    >
-                      <div>
-                        <strong>{svc.titulo}</strong>
-                        <p className="field-help">
-                          {EVENT_LABELS[svc.tipo_evento]}, {svc.hora_inicio}
-                          {svc.ubicacion ? `, ${svc.ubicacion}` : ''}
-                        </p>
-                      </div>
-                      <span className={svc.estado === 'cancelado' ? 'badge-rojo' : 'badge-local'}>
-                        {SERVICE_STATUS_LABELS[svc.estado]}
+                  <ListRow
+                    key={svc.id}
+                    title={svc.titulo}
+                    meta={
+                      <span className="num">
+                        {EVENT_LABELS[svc.tipo_evento]}, {svc.hora_inicio}
+                        {svc.ubicacion ? `, ${svc.ubicacion}` : ''}
                       </span>
-                    </button>
-                  </li>
+                    }
+                    trailing={
+                      <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
+                        {SERVICE_STATUS_LABELS[svc.estado]}
+                      </Chip>
+                    }
+                    onClick={() => void openDetail(svc.id)}
+                  />
                 ))}
               </ul>
             )}
@@ -1001,84 +1045,70 @@ export const AgendaPage = ({
         </div>
       ) : (
         <div className="page-stack">
-          <section className="panel-card search-bar-card">
+          <Surface variant="subtle" className="search-bar-card">
             <div className="form-grid-2">
-              <div className="form-field">
-                <label htmlFor="agenda-filter-type">Tipo de evento</label>
-                <select
-                  id="agenda-filter-type"
-                  className="input-control"
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
-                >
-                  <option value="">Todos</option>
-                  {SERVICE_EVENT_TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {EVENT_LABELS[t]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                id="agenda-filter-type"
+                label="Tipo de evento"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+              >
+                <option value="">Todos</option>
+                {SERVICE_EVENT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {EVENT_LABELS[t]}
+                  </option>
+                ))}
+              </SelectField>
 
-              <div className="form-field">
-                <label htmlFor="agenda-filter-status">Estado</label>
-                <select
-                  id="agenda-filter-status"
-                  className="input-control"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                >
-                  <option value="">Todos</option>
-                  {SERVICE_STATUSES.map((st) => (
-                    <option key={st} value={st}>
-                      {SERVICE_STATUS_LABELS[st]}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SelectField
+                id="agenda-filter-status"
+                label="Estado"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="">Todos</option>
+                {SERVICE_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {SERVICE_STATUS_LABELS[st]}
+                  </option>
+                ))}
+              </SelectField>
             </div>
-          </section>
+          </Surface>
 
           {loading ? (
-            <div className="panel-card" role="status">
-              Cargando servicios desde IndexedDB…
-            </div>
+            <LoadingState label="Cargando servicios desde IndexedDB…" />
           ) : services.length === 0 ? (
-            <div className="panel-card empty-state">
-              <h2>No hay servicios ni eventos registrados</h2>
-              <p className="empty-hint">
-                Crea el primer servicio o ensayo para asignar funciones y asociar una versión de
-                setlist.
-              </p>
-            </div>
+            <EmptyState
+              title="No hay servicios ni eventos registrados"
+              description="Crea el primer servicio o ensayo para asignar funciones y asociar una versión de setlist."
+            />
           ) : (
-            <ul className="song-list" aria-label="Vista cronológica de servicios">
+            <ul className="mmw-list" aria-label="Vista cronológica de servicios">
               {services.map((svc) => (
-                <li key={svc.id} className="song-card">
-                  <button
-                    type="button"
-                    className="song-card-trigger"
-                    onClick={() => void openDetail(svc.id)}
-                  >
-                    <div>
-                      <strong>{svc.titulo}</strong>
-                      <p className="field-help">
-                        {EVENT_LABELS[svc.tipo_evento]} · {formatDisplayDate(svc.fecha)} ·{' '}
-                        {svc.hora_inicio}
-                        {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
-                      </p>
-                      {svc.responsable_membership_id && (
-                        <p className="field-help">
-                          Responsable:{' '}
-                          {memberNameById.get(svc.responsable_membership_id) ?? 'Integrante local'}
-                        </p>
-                      )}
-                    </div>
-                    <span className={svc.estado === 'cancelado' ? 'badge-rojo' : 'badge-local'}>
-                      {SERVICE_STATUS_LABELS[svc.estado]}
+                <ListRow
+                  key={svc.id}
+                  title={svc.titulo}
+                  subtitle={
+                    svc.responsable_membership_id
+                      ? `Responsable: ${memberNameById.get(svc.responsable_membership_id) ?? 'Integrante local'}`
+                      : undefined
+                  }
+                  meta={
+                    <span className="num">
+                      {EVENT_LABELS[svc.tipo_evento]} · {formatDisplayDate(svc.fecha)} ·{' '}
+                      {svc.hora_inicio}
+                      {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
                     </span>
-                  </button>
-                </li>
+                  }
+                  trailing={
+                    <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
+                      {SERVICE_STATUS_LABELS[svc.estado]}
+                    </Chip>
+                  }
+                  onClick={() => void openDetail(svc.id)}
+                />
               ))}
             </ul>
           )}

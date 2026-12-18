@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setlists — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-page-x pt-xl pb-md flex items-center justify-between">
+      <div class="flex flex-col">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface">Setlists</h1>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Repertorios de servicio y ensayo</span>
+      </div>
+      <a id="btn-new-setlist" hidden href="../setlist-editor/SetlistEditor.html?mode=new" class="inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span>Nuevo</span>
+      </a>
+    </header>
+
+    <!-- Status Tabs -->
+    <div class="px-page-x border-b border-light-outline-variant overflow-x-auto">
+      <div role="tablist" aria-label="Estados de setlist" class="flex gap-lg">
+        <button role="tab" aria-selected="true" data-status="publicados" class="setlist-tab pb-md border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap">
+          Publicados
+        </button>
+        <button role="tab" aria-selected="false" data-status="revision" class="setlist-tab pb-md border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg whitespace-nowrap">
+          En revisión
+        </button>
+        <button role="tab" aria-selected="false" data-status="borradores" class="setlist-tab pb-md border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg whitespace-nowrap">
+          Borradores
+        </button>
+        <button role="tab" aria-selected="false" data-status="archivados" class="setlist-tab pb-md border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg whitespace-nowrap">
+          Archivados
+        </button>
+      </div>
+    </div>
+
+    <!-- Setlists Content -->
+    <main class="flex-1 px-page-x py-xl pb-[96px] flex flex-col gap-xl">
+
+      <!-- Tab: Publicados -->
+      <section id="panel-publicados" class="setlist-panel flex flex-col gap-lg">
+        <div class="p-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-md">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <span class="font-label text-label-md text-light-primary">Próximo servicio</span>
+              <h2 class="font-headline text-headline-md text-light-on-surface">Servicio dominical</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant">Domingo 20 dic · 10:00 a. m.</p>
+            </div>
+            <span class="px-sm py-xs rounded bg-success-container text-on-success-container font-label text-label-md">Oficial</span>
+          </div>
+          <div class="flex items-center justify-between pt-sm border-t border-light-outline-variant">
+            <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant">8 canciones · 38 min</span>
+            <a href="../setlist-editor/SetlistEditor.html?status=publicado" class="font-label text-label-lg text-light-primary hover:underline">
+              Abrir repertorio
+            </a>
+          </div>
+        </div>
+
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../setlist-editor/SetlistEditor.html?status=publicado" class="py-md flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span class="font-title text-title-md text-light-on-surface">Noche de adoración</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Viernes 18 dic · 6 canciones</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Tab: En revisión -->
+      <section id="panel-revision" hidden class="setlist-panel flex flex-col gap-md">
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../setlist-editor/SetlistEditor.html?status=revision" class="py-md flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span class="font-title text-title-md text-light-on-surface">Servicio de Navidad</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Por Camila Rojas · 7 canciones · Pendiente de aprobar</span>
+              </div>
+              <span class="px-sm py-xs rounded bg-warning-container text-on-warning-container font-label text-label-md shrink-0">En revisión</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Tab: Borradores -->
+      <section id="panel-borradores" hidden class="setlist-panel flex flex-col gap-md">
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../setlist-editor/SetlistEditor.html?status=borrador" class="py-md flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span class="font-title text-title-md text-light-on-surface">Domingo 27 dic</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Editado hace 2 h · 4 canciones</span>
+              </div>
+              <span class="px-sm py-xs rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-md shrink-0">Borrador</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Tab: Archivados -->
+      <section id="panel-archivados" hidden class="setlist-panel flex flex-col gap-md">
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../setlist-editor/SetlistEditor.html?status=publicado" class="py-md flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <span class="font-title text-title-md text-light-on-surface">Servicio dominical · 6 dic</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">7 canciones · 34 min</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant">
+      <ul class="max-w-md mx-auto grid grid-cols-5">
+        <li>
+          <a href="../inicio/Inicio.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Inicio</span>
+          </a>
+        </li>
+        <li>
+          <a href="../canciones/Canciones.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">library_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Canciones</span>
+          </a>
+        </li>
+        <li>
+          <a href="../setlists/Setlists.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-primary border-t-2 border-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">queue_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Setlists</span>
+          </a>
+        </li>
+        <li>
+          <a href="../agenda/Agenda.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Agenda</span>
+          </a>
+        </li>
+        <li>
+          <a href="../equipo/Equipo.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Equipo</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      try {
+        const role = localStorage.getItem('jnplay_role') || 'integrante';
+        if (role === 'director' || role === 'admin') {
+          document.getElementById('btn-new-setlist').hidden = false;
+        }
+      } catch (e) {}
+
+      const tabs = document.querySelectorAll('.setlist-tab');
+      const panels = document.querySelectorAll('.setlist-panel');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.getAttribute('data-status');
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.className = active
+              ? 'setlist-tab pb-md border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap'
+              : 'setlist-tab pb-md border-b-2 border-transparent text-light-on-surface-variant font-label text-label-lg whitespace-nowrap';
+          });
+          panels.forEach((p) => {
+            p.hidden = p.id !== `panel-${target}`;
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

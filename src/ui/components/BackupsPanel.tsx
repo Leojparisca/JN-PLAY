@@ -2,6 +2,7 @@ import { ChangeEvent, useState } from 'react';
 import { createAdminAndBackupService } from '../../application/adminAndBackupService';
 import { BackupValidationResult, JnPlayBackupFile } from '../../domain/backup';
 import { LastBackupMeta } from '../../infrastructure/idb/communicationsAndAuditRepository';
+import { Button, InlineNotice, SectionHeader, Surface } from '../design-system';
 
 interface BackupsPanelProps {
   activeTeamId: string | null;
@@ -124,50 +125,45 @@ export function BackupsPanel({
 
   if (!canFullBackup) {
     return (
-      <section className="panel-card">
-        <h2>Respaldos y restauración completa</h2>
-        <div className="form-alert alert-error" role="alert">
+      <Surface variant="elevated">
+        <SectionHeader title="Respaldos y restauración completa" />
+        <InlineNotice tone="danger" role="alert">
           La exportación y restauración completa del equipo está restringida al rol de{' '}
           <strong>Administrador activo</strong> para proteger la privacidad de los datos y los
           registros de auditoría del equipo.
-        </div>
-      </section>
+        </InlineNotice>
+      </Surface>
     );
   }
 
   return (
     <div className="page-stack">
-      <section className="panel-card">
-        <div className="panel-header">
-          <div>
-            <h2>Exportar respaldo completo</h2>
-            <p className="label-muted">
-              Descarga un archivo JSON versionado con todos los datos locales de JN PLAY en este
-              navegador.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn-primario"
-            disabled={exporting}
-            onClick={() => void handleExportBackup(false)}
-          >
-            {exporting ? 'Generando archivo…' : 'Descargar respaldo JSON'}
-          </button>
-        </div>
+      <Surface variant="elevated" className="form-stack">
+        <SectionHeader
+          title="Exportar respaldo completo"
+          subtitle="Descarga un archivo JSON versionado con todos los datos locales de JN PLAY en este navegador."
+          action={
+            <Button
+              variant="primary"
+              loading={exporting}
+              onClick={() => void handleExportBackup(false)}
+            >
+              {exporting ? 'Generando archivo…' : 'Descargar respaldo JSON'}
+            </Button>
+          }
+        />
 
-        <div className="form-alert alert-warning">
-          <strong>Advertencia de privacidad y almacenamiento:</strong> El archivo de respaldo incluye
-          datos privados del equipo (como nombres, teléfonos o correos de integrantes locales y
-          registros de actividad). No incluye credenciales de servidor (no hay cuentas remotas en
-          esta fase) ni la caché estática del Service Worker. Guárdalo en un lugar seguro: el
+        <InlineNotice tone="warning" title="Advertencia de privacidad y almacenamiento:" role="status">
+          El archivo de respaldo incluye datos privados del equipo (como nombres, teléfonos o
+          correos de integrantes locales y registros de actividad). No incluye credenciales de
+          servidor ni la caché estática del Service Worker. Guárdalo en un lugar seguro: el
           navegador puede liberar almacenamiento local si falta espacio o si borras datos del sitio.
-        </div>
+        </InlineNotice>
 
         <dl className="status-grid">
           <div className="status-metric">
             <dt>Último respaldo exportado</dt>
-            <dd>
+            <dd className="num">
               {lastBackup
                 ? `${new Date(lastBackup.generated_at).toLocaleString('es')} (${lastBackup.filename})`
                 : 'Todavía no se ha exportado ninguno en este dispositivo'}
@@ -184,110 +180,113 @@ export function BackupsPanel({
         </dl>
 
         {exportMessage && (
-          <div className="form-alert alert-info" role="status">
+          <InlineNotice tone="info" role="status">
             {exportMessage}
-          </div>
+          </InlineNotice>
         )}
         {error && (
-          <div className="form-alert alert-error" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
-      </section>
+      </Surface>
 
-      <section className="panel-card">
-        <h2>Restaurar desde un archivo de respaldo</h2>
-        <p className="label-muted">
-          La restauración se valida antes de tocar IndexedDB. Al confirmar, reemplaza atómicamente
-          el almacenamiento local actual con el contenido del respaldo.
-        </p>
+      <Surface variant="elevated" className="form-stack">
+        <SectionHeader
+          title="Restaurar desde un archivo de respaldo"
+          subtitle="La restauración se valida antes de tocar IndexedDB. Al confirmar, reemplaza atómicamente el almacenamiento local actual con el contenido del respaldo."
+        />
 
-        <div className="form-field">
-          <label htmlFor="backup-file-input">Seleccionar archivo JSON de respaldo</label>
+        <div className="mmw-field">
+          <label htmlFor="backup-file-input" className="mmw-label">
+            Seleccionar archivo JSON de respaldo
+          </label>
           <input
             id="backup-file-input"
             type="file"
             accept=".json,application/json"
-            className="input-control"
+            className="mmw-input"
             onChange={(e) => void handleFileSelected(e)}
           />
         </div>
 
         {selectedFilename && validationResult && !validationResult.ok && (
-          <div className="form-alert alert-error" role="alert">
-            <strong>El archivo «{selectedFilename}» no puede restaurarse:</strong>
-            <ul>
+          <InlineNotice
+            tone="danger"
+            title={`El archivo «${selectedFilename}» no puede restaurarse:`}
+            role="alert"
+          >
+            <ul className="mmw-error-list">
               {validationResult.errors.map((err) => (
                 <li key={err}>{err}</li>
               ))}
             </ul>
-          </div>
+          </InlineNotice>
         )}
 
         {selectedFilename && validationResult && validationResult.ok && (
           <div className="sub-form form-stack">
-            <div className="form-alert alert-info">
+            <InlineNotice tone="info" role="status">
               <strong>Respaldo válido ({selectedFilename}):</strong> formato v
               {validationResult.preview.formatVersion}, esquema v
               {validationResult.preview.schemaVersion}, exportado el{' '}
               {new Date(validationResult.preview.exportedAt).toLocaleString('es')}.
-            </div>
+            </InlineNotice>
 
             <dl className="status-grid">
               <div className="status-metric">
                 <dt>Equipos</dt>
-                <dd>{validationResult.preview.teamsCount}</dd>
+                <dd className="num">{validationResult.preview.teamsCount}</dd>
               </div>
               <div className="status-metric">
                 <dt>Canciones / Arreglos</dt>
-                <dd>
+                <dd className="num">
                   {validationResult.preview.songsCount} /{' '}
                   {validationResult.preview.arrangementsCount}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Setlists / Versiones</dt>
-                <dd>
+                <dd className="num">
                   {validationResult.preview.setlistsCount} /{' '}
                   {validationResult.preview.setlistVersionsCount}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Integrantes / Servicios</dt>
-                <dd>
+                <dd className="num">
                   {validationResult.preview.membersCount} /{' '}
                   {validationResult.preview.servicesCount}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Anuncios / Auditoría</dt>
-                <dd>
+                <dd className="num">
                   {validationResult.preview.announcementsCount} /{' '}
                   {validationResult.preview.auditLogsCount}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Cola pendiente</dt>
-                <dd>{validationResult.preview.pendingOpsCount}</dd>
+                <dd className="num">{validationResult.preview.pendingOpsCount}</dd>
               </div>
             </dl>
 
-            <div className="form-alert alert-warning">
-              <strong>Paso obligatorio antes de restaurar:</strong> genera primero un respaldo de
-              seguridad de tus datos actuales para evitar pérdidas accidentales.
-            </div>
+            <InlineNotice tone="warning" title="Paso obligatorio antes de restaurar:" role="status">
+              Genera primero un respaldo de seguridad de tus datos actuales para evitar pérdidas
+              accidentales.
+            </InlineNotice>
 
             <div className="form-actions">
-              <button
-                type="button"
-                className="btn-secundario"
+              <Button
+                variant="secondary"
                 disabled={exporting}
                 onClick={() => void handleExportBackup(true)}
               >
                 {safetyBackupGenerated
                   ? 'Respaldo de seguridad generado ✓'
                   : '1. Descargar respaldo de seguridad actual'}
-              </button>
+              </Button>
             </div>
 
             <label className="checkbox-inline">
@@ -302,38 +301,29 @@ export function BackupsPanel({
 
             {ackReplaceRisk && !confirmStepTwo && (
               <div>
-                <button
-                  type="button"
-                  className="btn-peligro"
-                  onClick={() => setConfirmStepTwo(true)}
-                >
+                <Button variant="danger" onClick={() => setConfirmStepTwo(true)}>
                   2. Continuar con confirmación final
-                </button>
+                </Button>
               </div>
             )}
 
             {confirmStepTwo && (
               <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-peligro"
+                <Button
+                  variant="danger"
                   disabled={restoring || exporting}
                   onClick={() => void handleConfirmRestore(validationResult.normalized)}
                 >
                   {restoring ? 'Restaurando datos…' : 'Confirmar restauración definitiva'}
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario"
-                  onClick={() => setConfirmStepTwo(false)}
-                >
+                </Button>
+                <Button variant="secondary" onClick={() => setConfirmStepTwo(false)}>
                   Cancelar
-                </button>
+                </Button>
               </div>
             )}
           </div>
         )}
-      </section>
+      </Surface>
     </div>
   );
 }

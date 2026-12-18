@@ -1,46 +1,184 @@
+/* ==========================================================================
+   JN PLAY — Stitch Design System v2.0 Tokens
+   Paleta oficial Stitch: #050505 · #FFFFFF · #004DA8 · #AA0E1B
+   Tipografía: Red Hat Text (Display/Headline) · Instrument Sans (Body/UI) · Red Hat Mono (Datos musicales)
+   ========================================================================== */
+
 :root {
   color-scheme: light;
 
-  /* Espaciado Hallmark */
-  --space-3xs: 2px;
-  --space-2xs: 4px;
-  --space-xs: 8px;
-  --space-sm: 12px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 40px;
-  --space-2xl: 64px;
-  --space-3xl: 96px;
-  --space-4xl: 144px;
+  /* Identidad y paleta primaria Stitch */
+  --brand-ink: #050505;
+  --brand-white: #FFFFFF;
+  --brand-blue: #004DA8;
+  --brand-red: #AA0E1B;
 
-  /* Escala tipográfica app-scope (1.2) */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.1875rem;
-  --text-xl: 1.44rem;
-  --text-2xl: 1.728rem;
-  --text-3xl: 2.074rem;
-  --text-display-s: clamp(1.375rem, 1.4vw + 0.9rem, 1.75rem);
-  --text-display: clamp(1.625rem, 2.2vw + 0.95rem, 2.25rem);
-  --text-section: clamp(1.1875rem, 0.9vw + 0.9rem, 1.44rem);
-  --text-title: clamp(1.0625rem, 0.4vw + 0.92rem, 1.2rem);
+  /* Superficies y fondos (Light editorial canvas puro) */
+  --surface-canvas: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: #F7F8FA;
+  --surface-sunken: #F0F0F6;
+  --surface-ink: #0D0E12;
+  --surface-ink-2: #1A1C20;
+
+  /* Texto y jerarquía */
+  --text-primary: #050505;
+  --text-secondary: #45474B;
+  --text-muted: #76777C;
+  --text-on-ink: #FFFFFF;
+  --text-on-ink-muted: #C6C6CB;
+
+  /* Azul principal (JN Blue #004DA8) */
+  --accent-primary: #004DA8;
+  --accent-primary-hover: #050505;
+  --accent-primary-active: #002E6A;
+  --accent-primary-ink: #FFFFFF;
+  --accent-soft: #EDF0FF;
+  --accent-on-soft: #002E6A;
+  --accent-border: #C4D2F7;
+
+  /* Rojo (JN Red #AA0E1B) */
+  --danger: #AA0E1B;
+  --danger-hover: #820813;
+  --danger-soft: #FFEDEB;
+  --danger-on-soft: #68000A;
+  --danger-border: #F5BDB8;
+  --danger-ink: #FFFFFF;
+
+  /* Estados semánticos Stitch */
+  --success: #136F3A;
+  --success-soft: #E6F4EC;
+  --success-on-soft: #0B3D20;
+  --success-border: #B5DFC6;
+
+  --warning: #9A5B00;
+  --warning-bg: #FEF3DC;
+  --warning-on-soft: #4D2C00;
+  --warning-border: #F2D79B;
+
+  /* Bordes y separadores (hairline 1px) */
+  --border-subtle: #E2E2E7;
+  --border-strong: #C9CAD2;
+  --border-focus: #004DA8;
+
+  /* Tokens compatibles de capa anterior */
+  --color-paper: var(--surface-elevated);
+  --color-paper-2: var(--surface-subtle);
+  --color-paper-3: var(--surface-sunken);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-rule: var(--border-subtle);
+  --color-rule-strong: var(--border-strong);
+  --color-accent: var(--accent-primary);
+  --color-accent-hi: var(--accent-primary-hover);
+  --color-accent-ink: var(--accent-primary-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-focus: var(--border-focus);
+  --color-field: var(--accent-primary);
+  --color-field-hi: var(--accent-primary-hover);
+  --color-field-ink: var(--accent-primary-ink);
+  --color-mark: var(--danger);
+  --color-mark-ink: var(--danger-ink);
+  --color-mark-soft: var(--danger-soft);
+  --color-error: var(--danger);
+  --color-error-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+
+  /* Modo Escenario alto contraste (Stitch Dark Tokens) */
+  --color-stage-bg: #0D0E12;
+  --color-stage-surface: #15171C;
+  --color-stage-surface-2: #1A1C20;
+  --color-stage-ink: #FFFFFF;
+  --color-stage-muted: #C6C6CB;
+  --color-stage-rule: #2E3035;
+  --color-stage-chord: #81AAFF;
+  --color-stage-chord-ink: #001A42;
+  --color-stage-mark: #FF8981;
+
+  /* Tipografía Stitch con fallbacks locales inmediatos */
+  --font-display: "Red Hat Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-headline: "Red Hat Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Instrument Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-outlier: "Red Hat Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: var(--font-outlier);
+  --tracking-display: -0.025em;
+  --display-weight: 700;
+
+  /* Escala tipográfica Stitch */
+  --text-xs: 0.75rem;      /* 12px · label-md */
+  --text-sm: 0.875rem;     /* 14px · body-md / label-lg */
+  --text-md: 1rem;         /* 16px · body-lg / title-md */
+  --text-lg: 1.25rem;      /* 20px · headline-md */
+  --text-xl: 1.5rem;       /* 24px · headline-lg */
+  --text-2xl: 1.75rem;     /* 28px · display-lg-mobile */
+  --text-3xl: 2.25rem;     /* 36px · display-lg */
+  --text-display-s: clamp(1.5rem, 1.3vw + 0.9rem, 1.75rem);
+  --text-display: clamp(1.75rem, 1.5vw + 1.1rem, 2.25rem);
+  --text-section: clamp(1.25rem, 0.7vw + 0.95rem, 1.5rem);
+  --text-title: 1rem;
   --text-lead: 1rem;
 
-  /* Movimiento */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms;
-  --dur-short: 220ms;
-  --dur-long: 420ms;
+  /* Escala de espaciado (múltiplos de 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
 
-  /* Layout y capas */
-  --container: 1440px;
-  --app-shell-max: 1080px;
-  --gutter: 16px;
-  --gap-columns: 24px;
-  --topbar-height: 60px;
+  --space-3xs: 2px;
+  --space-2xs: var(--space-1);
+  --space-xs: var(--space-2);
+  --space-sm: var(--space-3);
+  --space-md: var(--space-4);
+  --space-lg: var(--space-6);
+  --space-xl: var(--space-8);
+  --space-2xl: var(--space-12);
+  --space-3xl: 64px;
+  --page-x: 20px;
+  --section-y: 28px;
+
+  /* Radios Stitch */
+  --radius-sm: 6px;
+  --radius-default: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+  --radius-card: var(--radius-default);
+  --radius-inner: var(--radius-sm);
+  --rule-hair: 1px;
+
+  /* Elevación mínima editorial */
+  --shadow-xs: 0 1px 2px rgba(5, 5, 5, 0.03);
+  --shadow-sm: 0 2px 6px rgba(5, 5, 5, 0.05);
+  --shadow-md: 0 12px 28px rgba(5, 5, 5, 0.14);
+  --shadow-card: none;
+  --shadow-sheet: 0 -6px 24px rgba(5, 5, 5, 0.08);
+
+  /* Movimiento Stitch */
+  --ease-out: ease-out;
+  --ease-sheet-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sheet-exit: cubic-bezier(0.3, 0, 1, 1);
+  --dur-micro: 100ms;
+  --dur-short: 150ms;
+  --dur-sheet: 220ms;
+  --dur-long: 220ms;
+
+  /* Capas y contenedores */
+  --container: 1280px;
+  --app-shell-max: 1024px;
+  --sidebar-width: 240px;
+  --gutter: var(--space-4);
+  --gap-columns: var(--space-6);
+  --topbar-height: 56px;
   --z-base: 1;
   --z-raised: 10;
   --z-dropdown: 100;
@@ -49,59 +187,4 @@
   --z-modal: 400;
   --z-toast: 500;
   --z-tooltip: 600;
-
-  /* Paleta Grid (OKLCH, sin absolutos #000/#fff) */
-  --color-paper: oklch(97.5% 0.005 90);
-  --color-paper-2: oklch(94.2% 0.006 90);
-  --color-paper-3: oklch(90.5% 0.008 90);
-  --color-ink: oklch(19% 0.022 266);
-  --color-ink-2: oklch(31% 0.02 266);
-  --color-muted: oklch(45% 0.016 266);
-  --color-rule: oklch(85.5% 0.008 90);
-  --color-rule-strong: oklch(72% 0.014 266);
-
-  /* Campos y señal Grid */
-  --color-accent: oklch(44% 0.2 266);
-  --color-accent-hi: oklch(37% 0.2 266);
-  --color-accent-ink: oklch(97.5% 0.005 90);
-  --color-accent-soft: oklch(93% 0.035 266);
-  --color-focus: oklch(46% 0.2 266);
-
-  --color-field: oklch(44% 0.2 266);
-  --color-field-hi: oklch(37% 0.2 266);
-  --color-field-ink: oklch(97.5% 0.005 90);
-
-  --color-mark: oklch(53% 0.21 29);
-  --color-mark-ink: oklch(97.5% 0.005 90);
-  --color-mark-soft: oklch(94% 0.035 29);
-
-  --color-error: oklch(50% 0.2 27);
-  --color-error-soft: oklch(94% 0.035 27);
-  --color-success: oklch(44% 0.13 152);
-  --color-success-soft: oklch(94% 0.03 152);
-
-  /* Escenario alto contraste (derivado en matiz 266) */
-  --color-stage-bg: oklch(12% 0.024 266);
-  --color-stage-surface: oklch(18% 0.024 266);
-  --color-stage-surface-2: oklch(24% 0.024 266);
-  --color-stage-ink: oklch(97.5% 0.005 90);
-  --color-stage-muted: oklch(79% 0.014 266);
-  --color-stage-rule: oklch(33% 0.024 266);
-  --color-stage-chord: oklch(81% 0.13 245);
-  --color-stage-mark: oklch(68% 0.2 29);
-
-  /* Tipografía Refract */
-  --font-display: "Funnel Display", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Funnel Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-outlier: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --tracking-display: -0.032em;
-  --display-weight: 500;
-
-  /* Geometría híbrida Grid + Refract */
-  --radius-card: 4px;
-  --radius-inner: 4px;
-  --radius-pill: 999px;
-  --rule-hair: 1px;
-  --shadow-card: none;
-  --shadow-sheet: 0 -4px 20px oklch(19% 0.022 266 / 0.1);
 }

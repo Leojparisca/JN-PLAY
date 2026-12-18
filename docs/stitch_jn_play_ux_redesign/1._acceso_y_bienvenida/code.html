@@ -1,0 +1,357 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acceso y Bienvenida — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-page-x py-xl max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Brand & Value Proposition -->
+    <header class="flex flex-col gap-lg pt-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-sm">
+          <div class="w-[32px] h-[32px] rounded bg-near-black text-pure-white flex items-center justify-center font-mono text-mono-md">
+            JN
+          </div>
+          <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tracking-tight">JN PLAY</span>
+        </div>
+        <button type="button" id="btn-invite-entry" class="font-label text-label-md text-light-primary hover:underline min-h-[36px] px-sm">
+          Tengo una invitación
+        </button>
+      </div>
+
+      <div class="flex flex-col gap-xs pt-sm">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">
+          Tu música, ensayos y servicios en un solo lugar.
+        </h1>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Consulta tonalidades, letras, repertorios publicados y tu participación en el equipo sin distracciones.
+        </p>
+      </div>
+    </header>
+
+    <!-- Main Auth & Team Entry Workspace -->
+    <main class="flex flex-col gap-xl my-xl">
+      <!-- Segmented Mode Switcher -->
+      <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+        <div role="tablist" aria-label="Opciones de acceso" class="flex border-b border-light-outline-variant gap-xl">
+          <button role="tab" id="tab-login" aria-selected="true" aria-controls="panel-login" tabindex="0" class="pb-md border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap">
+            <span data-design-text-token="label-lg">Iniciar sesión</span>
+          </button>
+          <button role="tab" id="tab-register" aria-selected="false" aria-controls="panel-register" tabindex="-1" class="pb-md border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap">
+            <span data-design-text-token="label-lg">Crear cuenta</span>
+          </button>
+        </div>
+
+        <!-- Panel: Iniciar Sesión -->
+        <div role="tabpanel" id="panel-login" aria-labelledby="tab-login" tabindex="0" class="pt-xl flex flex-col gap-lg">
+          <form id="login-form" class="flex flex-col gap-lg">
+            <div class="flex flex-col gap-xs">
+              <label for="login-email" class="font-label text-label-md text-light-on-surface">Correo electrónico</label>
+              <input id="login-email" type="email" value="mateo.vargas@iglesiacentral.org" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <label for="login-password" class="font-label text-label-md text-light-on-surface">Contraseña</label>
+                <button type="button" id="btn-forgot" class="font-label text-label-md text-light-primary hover:underline">
+                  ¿Olvidaste tu contraseña?
+                </button>
+              </div>
+              <div class="relative flex items-center">
+                <input id="login-password" type="password" value="••••••••••••" required class="w-full min-h-[44px] pl-md pr-[44px] py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" id="toggle-pass" aria-label="Mostrar contraseña" class="absolute right-xs w-[36px] h-[36px] flex items-center justify-center text-light-on-surface-variant">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="../inicio/Inicio.html" class="w-full inline-flex items-center justify-center gap-sm px-lg py-md min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-near-black">
+              <span data-design-text-token="label-lg">Entrar a mi equipo</span>
+            </a>
+          </form>
+        </div>
+
+        <!-- Panel: Crear Cuenta -->
+        <div role="tabpanel" id="panel-register" aria-labelledby="tab-register" tabindex="0" hidden class="pt-xl flex flex-col gap-lg">
+          <form id="register-form" class="flex flex-col gap-lg">
+            <div class="flex flex-col gap-xs">
+              <label for="reg-name" class="font-label text-label-md text-light-on-surface">Nombre completo</label>
+              <input id="reg-name" type="text" placeholder="Ej. Sofía Mendoza" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="reg-email" class="font-label text-label-md text-light-on-surface">Correo electrónico</label>
+              <input id="reg-email" type="email" placeholder="nombre@correo.com" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="reg-instrument" class="font-label text-label-md text-light-on-surface">Instrumento o voz principal</label>
+              <select id="reg-instrument" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option>Voz principal</option>
+                <option>Coros</option>
+                <option selected>Teclado</option>
+                <option>Guitarra</option>
+                <option>Bajo</option>
+                <option>Batería</option>
+              </select>
+            </div>
+            <a href="../inicio/Inicio.html" class="w-full inline-flex items-center justify-center gap-sm px-lg py-md min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-near-black">
+              <span>Crear cuenta y continuar</span>
+            </a>
+          </form>
+        </div>
+      </div>
+
+      <!-- Team Selection Quick Entry (First-time friendly) -->
+      <section aria-label="Tus equipos" class="flex flex-col gap-sm pt-md border-t border-light-outline-variant">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">
+          Acceso directo a equipo reciente
+        </span>
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../inicio/Inicio.html" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+              <div class="flex items-center gap-md">
+                <div class="w-[36px] h-[36px] rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-label text-label-md">
+                  AC
+                </div>
+                <div class="flex flex-col">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Alabanza Central</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Teclado · Servicio dominical</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="pt-md text-center">
+      <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">
+        JN PLAY · Espacio de trabajo para equipos de alabanza
+      </p>
+    </footer>
+  </div>
+
+  <!-- Bottom Sheet: Password Recovery -->
+  <div id="sheet-recovery" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Recuperar contraseña</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Ingresa tu correo y te enviaremos un enlace directo para restablecer tu acceso.
+      </p>
+      <input type="email" value="mateo.vargas@iglesiacentral.org" aria-label="Correo de recuperación" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      <button type="button" id="btn-send-recovery" class="w-full min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        Enviar enlace de recuperación
+      </button>
+      <p id="recovery-feedback" hidden class="font-body text-body-md text-success">
+        Enlace enviado. Revisa tu bandeja de entrada.
+      </p>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Invitation Code -->
+  <div id="sheet-invite" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Unirse con invitación</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Escribe el código que compartió el administrador de tu equipo.
+      </p>
+      <input type="text" placeholder="Ej. JN-4829" aria-label="Código de invitación" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-lg uppercase text-light-on-surface">
+      <a href="../inicio/Inicio.html" class="w-full min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg flex items-center justify-center">
+        Unirme a Alabanza Central
+      </a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const panelLogin = document.getElementById('panel-login');
+      const panelRegister = document.getElementById('panel-register');
+
+      function selectTab(isLogin) {
+        tabLogin.setAttribute('aria-selected', isLogin ? 'true' : 'false');
+        tabRegister.setAttribute('aria-selected', isLogin ? 'false' : 'true');
+        tabLogin.className = isLogin
+          ? 'pb-md border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap'
+          : 'pb-md border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap';
+        tabRegister.className = !isLogin
+          ? 'pb-md border-b-2 border-light-primary text-light-primary font-label text-label-lg whitespace-nowrap'
+          : 'pb-md border-b-2 border-transparent text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg whitespace-nowrap';
+        panelLogin.hidden = !isLogin;
+        panelRegister.hidden = isLogin;
+      }
+
+      tabLogin.addEventListener('click', () => selectTab(true));
+      tabRegister.addEventListener('click', () => selectTab(false));
+
+      document.getElementById('toggle-pass').addEventListener('click', () => {
+        const input = document.getElementById('login-password');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      });
+
+      const sheetRecovery = document.getElementById('sheet-recovery');
+      const sheetInvite = document.getElementById('sheet-invite');
+
+      document.getElementById('btn-forgot').addEventListener('click', () => {
+        sheetRecovery.hidden = false;
+      });
+      document.getElementById('btn-invite-entry').addEventListener('click', () => {
+        sheetInvite.hidden = false;
+      });
+      document.querySelectorAll('.close-sheet').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          sheetRecovery.hidden = true;
+          sheetInvite.hidden = true;
+        });
+      });
+      document.getElementById('btn-send-recovery').addEventListener('click', () => {
+        document.getElementById('recovery-feedback').hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

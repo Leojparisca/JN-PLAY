@@ -1,6 +1,19 @@
 import { FormEvent, useState } from 'react';
-import { KEY_MODES, KeyMode, NOTE_ROOTS, NoteRoot, Song } from '../../domain/models';
+import { KEY_MODES, KeyMode, NoteRoot, Song } from '../../domain/models';
 import { SongInput, validateSongInput } from '../../domain/songValidation';
+import {
+  Button,
+  FormField,
+  FormSection,
+  InlineNotice,
+  MusicalKeyPicker,
+  SectionHeader,
+  SegmentedControl,
+  StepperNumber,
+  Surface,
+  TextAreaField,
+  TextField,
+} from '../design-system';
 
 interface SongFormProps {
   teamId: string;
@@ -83,156 +96,132 @@ export const SongForm = ({
   };
 
   return (
-    <form className="panel-card form-stack" onSubmit={handleSubmit} noValidate>
-      <div className="panel-header">
-        <h2>{initialSong ? 'Editar canción' : 'Nueva canción'}</h2>
-      </div>
-
-      {errors.length > 0 && (
-        <div className="alert-rojo form-alert" role="alert">
-          <ul>
-            {errors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="form-field">
-        <label htmlFor="song-titulo">Título *</label>
-        <input
-          id="song-titulo"
-          type="text"
-          className="input-control"
-          value={titulo}
-          onChange={(e) => setTitulo(e.target.value)}
-          placeholder="Ej. Sublime Gracia"
-          required
+    <Surface variant="elevated" className="mmw-form-surface">
+      <form className="form-stack" onSubmit={handleSubmit} noValidate>
+        <SectionHeader
+          title={initialSong ? 'Editar canción' : 'Nueva canción'}
+          subtitle="Registra identidad musical, tonalidad base y etiquetas de repertorio."
         />
-      </div>
 
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="song-artista">Artista / Intérprete</label>
-          <input
-            id="song-artista"
+        {errors.length > 0 && (
+          <InlineNotice tone="danger" role="alert">
+            <ul className="mmw-error-list">
+              {errors.map((err) => (
+                <li key={err}>{err}</li>
+              ))}
+            </ul>
+          </InlineNotice>
+        )}
+
+        <FormSection title="Identidad de la canción">
+          <TextField
+            id="song-titulo"
+            label="Título"
+            required
             type="text"
-            className="input-control"
-            value={artista}
-            onChange={(e) => setArtista(e.target.value)}
-            placeholder="Ej. Tradicional / Banda"
+            value={titulo}
+            onChange={(e) => setTitulo(e.target.value)}
+            placeholder="Ej. Sublime Gracia"
           />
-        </div>
 
-        <div className="form-field">
-          <label htmlFor="song-autores">Autoría</label>
-          <input
-            id="song-autores"
-            type="text"
-            className="input-control"
-            value={autores}
-            onChange={(e) => setAutores(e.target.value)}
-            placeholder="Ej. John Newton"
+          <div className="form-grid-2">
+            <TextField
+              id="song-artista"
+              label="Artista / Intérprete"
+              type="text"
+              value={artista}
+              onChange={(e) => setArtista(e.target.value)}
+              placeholder="Ej. Tradicional / Banda"
+            />
+            <TextField
+              id="song-autores"
+              label="Autoría"
+              type="text"
+              value={autores}
+              onChange={(e) => setAutores(e.target.value)}
+              placeholder="Ej. John Newton"
+            />
+          </div>
+        </FormSection>
+
+        <FormSection
+          title="Referencia musical y clasificación"
+          description="El tono y BPM base sirven como punto de partida al crear arreglos o planificar setlists."
+        >
+          <div className="mmw-key-mode-grid">
+            <MusicalKeyPicker
+              selectId="song-key-root"
+              label="Tonalidad original"
+              value={tonalidadRaiz}
+              onChange={(next) => setTonalidadRaiz(next)}
+              allowEmpty
+            />
+
+            <div className="mmw-side-stack">
+              <FormField label="Modo">
+                <SegmentedControl
+                  label="Modo"
+                  value={tonalidadModo}
+                  onChange={(next) => setTonalidadModo(next)}
+                  options={KEY_MODES.map((mode) => ({
+                    value: mode,
+                    label: mode === 'mayor' ? 'Mayor' : 'Menor',
+                    disabled: !tonalidadRaiz,
+                  }))}
+                />
+              </FormField>
+
+              <StepperNumber
+                id="song-bpm"
+                label="BPM"
+                valueText={bpmText}
+                onChangeText={setBpmText}
+                min={20}
+                max={350}
+                placeholder="Ej. 72"
+                unit="BPM"
+              />
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <TextField
+              id="song-compas"
+              label="Compás"
+              type="text"
+              value={compas}
+              onChange={(e) => setCompas(e.target.value)}
+              placeholder="Ej. 4/4, 6/8"
+            />
+            <TextField
+              id="song-tags"
+              label="Etiquetas (separadas por coma)"
+              type="text"
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
+              placeholder="Ej. Adoración, Domingo, Lenta"
+            />
+          </div>
+
+          <TextAreaField
+            id="song-notas"
+            label="Notas generales"
+            rows={3}
+            value={notas}
+            onChange={(e) => setNotas(e.target.value)}
+            placeholder="Observaciones generales de la canción..."
           />
+        </FormSection>
+
+        <div className="form-actions">
+          <Button type="submit" variant="primary" loading={saving}>
+            {saving ? 'Guardando...' : 'Guardar canción'}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
+            Cancelar
+          </Button>
         </div>
-      </div>
-
-      <div className="form-grid-3">
-        <div className="form-field">
-          <label htmlFor="song-key-root">Tonalidad original</label>
-          <select
-            id="song-key-root"
-            className="input-control"
-            value={tonalidadRaiz}
-            onChange={(e) => setTonalidadRaiz(e.target.value)}
-          >
-            <option value="">Sin especificar</option>
-            {NOTE_ROOTS.map((root) => (
-              <option key={root} value={root}>
-                {root}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="song-key-mode">Modo</label>
-          <select
-            id="song-key-mode"
-            className="input-control"
-            value={tonalidadModo}
-            onChange={(e) => setTonalidadModo(e.target.value as KeyMode)}
-            disabled={!tonalidadRaiz}
-          >
-            {KEY_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {mode}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="song-bpm">BPM</label>
-          <input
-            id="song-bpm"
-            type="number"
-            min={20}
-            max={350}
-            className="input-control"
-            value={bpmText}
-            onChange={(e) => setBpmText(e.target.value)}
-            placeholder="Ej. 72"
-          />
-        </div>
-      </div>
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="song-compas">Compás</label>
-          <input
-            id="song-compas"
-            type="text"
-            className="input-control"
-            value={compas}
-            onChange={(e) => setCompas(e.target.value)}
-            placeholder="Ej. 4/4, 6/8"
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="song-tags">Etiquetas (separadas por coma)</label>
-          <input
-            id="song-tags"
-            type="text"
-            className="input-control"
-            value={tagsText}
-            onChange={(e) => setTagsText(e.target.value)}
-            placeholder="Ej. Adoración, Domingo, Lenta"
-          />
-        </div>
-      </div>
-
-      <div className="form-field">
-        <label htmlFor="song-notas">Notas generales</label>
-        <textarea
-          id="song-notas"
-          className="input-control"
-          rows={3}
-          value={notas}
-          onChange={(e) => setNotas(e.target.value)}
-          placeholder="Observaciones generales de la canción..."
-        />
-      </div>
-
-      <div className="form-actions">
-        <button type="submit" className="btn-primario" disabled={saving}>
-          {saving ? 'Guardando...' : 'Guardar canción'}
-        </button>
-        <button type="button" className="btn-secundario" onClick={onCancel} disabled={saving}>
-          Cancelar
-        </button>
-      </div>
-    </form>
+      </form>
+    </Surface>
   );
 };

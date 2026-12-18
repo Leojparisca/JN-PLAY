@@ -1,0 +1,290 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canciones (Escritorio) — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex bg-light-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Compact Left Sidebar (240px) -->
+    <aside class="w-[240px] shrink-0 min-h-[1024px] border-r border-light-outline-variant bg-light-surface-container-low flex flex-col justify-between p-lg" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-2xl">
+        <div class="flex items-center gap-sm px-sm">
+          <div class="w-[28px] h-[28px] rounded bg-near-black text-pure-white flex items-center justify-center font-mono text-mono-md">JN</div>
+          <span class="font-headline text-title-md text-light-on-surface">JN PLAY</span>
+        </div>
+
+        <nav aria-label="Navegación principal">
+          <ul data-component-id="list-interactive" data-component-type="list" data-component-variant="interactive" class="flex flex-col gap-xs">
+            <li>
+              <a href="../desktop-inicio/InicioDesktop.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">home</span>
+                <span>Inicio</span>
+              </a>
+            </li>
+            <li>
+              <a href="CancionesDesktop.html" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-light-primary-container text-light-on-primary-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">library_music</span>
+                <span>Canciones</span>
+              </a>
+            </li>
+            <li>
+              <a href="../desktop-setlist-editor/SetlistEditorDesktop.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">queue_music</span>
+                <span>Setlists</span>
+              </a>
+            </li>
+            <li>
+              <a href="../agenda/Agenda.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">calendar_month</span>
+                <span>Agenda</span>
+              </a>
+            </li>
+            <li>
+              <a href="../equipo/Equipo.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+                <span>Equipo</span>
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="pt-lg border-t border-light-outline-variant flex items-center gap-md px-sm">
+        <div class="w-[36px] h-[36px] rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-label text-label-md">CR</div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-title text-body-md text-light-on-surface truncate">Camila Rojas</span>
+          <span class="font-label text-label-md text-light-on-surface-variant">Director musical</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Two-Column Master-Detail Song Workspace -->
+    <main class="flex-1 grid grid-cols-12 min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Song List Column (5 cols) -->
+      <section class="col-span-5 border-r border-light-outline-variant p-xl flex flex-col gap-lg">
+        <div class="flex items-center justify-between">
+          <h1 class="font-display text-headline-lg text-light-on-surface">Canciones</h1>
+          <span class="font-label text-label-md text-light-on-surface-variant">6 canciones</span>
+        </div>
+
+        <div class="relative flex items-center">
+          <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-md pointer-events-none" aria-hidden="true">search</span>
+          <input type="search" placeholder="Buscar por título, autor o tono..." class="w-full min-h-[44px] pl-[40px] pr-md rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+        </div>
+
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li class="py-md px-sm bg-light-primary-container/50 rounded flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Tu fidelidad</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Marcos Witt · 2 arreglos</div>
+            </div>
+            <span class="font-mono text-mono-md text-light-primary">Sol · 72</span>
+          </li>
+          <li class="py-md px-sm flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Digno y Santo</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Kari Jobe · Acústico</div>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant">Re · 68</span>
+          </li>
+          <li class="py-md px-sm flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Aquí estoy</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Hillsong en Español</div>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant">La · 74</span>
+          </li>
+          <li class="py-md px-sm flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Eres mi respirar</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Michael W. Smith</div>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant">Sol · 70</span>
+          </li>
+          <li class="py-md px-sm flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Bueno es Dios</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Don Moen · Banda completa</div>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant">La · 118</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Song Detail Preview Column (7 cols) -->
+      <section class="col-span-7 p-2xl flex flex-col gap-xl max-w-2xl">
+        <div class="flex items-start justify-between border-b border-light-outline-variant pb-lg">
+          <div>
+            <h2 class="font-display text-display-lg text-light-on-surface">Tu fidelidad</h2>
+            <p class="font-body text-body-lg text-light-on-surface-variant">Marcos Witt · Arreglo congregacional</p>
+          </div>
+          <a href="../modo-escenario/ModoEscenario.html" class="inline-flex items-center gap-sm px-lg py-sm min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fullscreen</span>
+            <span>Modo Escenario</span>
+          </a>
+        </div>
+
+        <div class="flex items-center gap-2xl font-mono text-mono-md">
+          <span>Tonalidad: <strong class="text-light-primary">Sol (G)</strong></span>
+          <span>Tempo: <strong>72 BPM</strong></span>
+          <span>Compás: <strong>4/4</strong></span>
+        </div>
+
+        <div class="flex flex-col gap-lg">
+          <h3 class="font-label text-label-lg text-light-primary border-b border-light-outline-variant pb-xs">Verso</h3>
+          <div class="flex flex-col gap-md font-body text-body-lg">
+            <div>
+              <div class="font-mono text-mono-md text-light-primary">G               Em7</div>
+              <div>Tu fidelidad es grande,</div>
+            </div>
+            <div>
+              <div class="font-mono text-mono-md text-light-primary">C                D</div>
+              <div>tu fidelidad incomparable es.</div>
+            </div>
+            <div>
+              <div class="font-mono text-mono-md text-light-primary">Em7              Am7</div>
+              <div>Nadie como tú, bendito Dios,</div>
+            </div>
+            <div>
+              <div class="font-mono text-mono-md text-light-primary">D                G</div>
+              <div>grande es tu fidelidad.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+</body></html>

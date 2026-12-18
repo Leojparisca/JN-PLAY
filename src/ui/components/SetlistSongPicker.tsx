@@ -1,7 +1,24 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { SongListItem, createSongService } from '../../application/songService';
-import { KEY_MODES, KeyMode, NOTE_ROOTS, NoteRoot, SongWithDetails } from '../../domain/models';
+import { KEY_MODES, KeyMode, NoteRoot, SongWithDetails } from '../../domain/models';
 import { SetlistDraftItemInput, validateSetlistDraftItemInput } from '../../domain/setlistValidation';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  FormField,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  MusicalKeyPicker,
+  SearchField,
+  SectionHeader,
+  SegmentedControl,
+  SelectField,
+  StepperNumber,
+  Surface,
+  TextField,
+} from '../design-system';
 import { ChordTextView } from './ChordTextView';
 
 type SongService = ReturnType<typeof createSongService>;
@@ -128,110 +145,104 @@ export const SetlistSongPicker = ({
   };
 
   return (
-    <section className="panel-card" aria-label="Selector de canciones para setlist">
-      <div className="panel-header">
-        <h3>Añadir canción al setlist</h3>
-        <button type="button" className="btn-secundario btn-compact" onClick={onClose}>
-          Cerrar selector
-        </button>
-      </div>
+    <Surface variant="elevated" className="mmw-picker-surface">
+      <section aria-label="Selector de canciones para setlist" className="form-stack">
+        <SectionHeader
+          title="Añadir canción al setlist"
+          level="h3"
+          action={
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              Cerrar selector
+            </Button>
+          }
+        />
 
-      {error && (
-        <div className="alert-rojo form-alert" role="alert">
-          {error}
-        </div>
-      )}
+        {error && (
+          <InlineNotice tone="danger" role="alert">
+            {error}
+          </InlineNotice>
+        )}
 
-      {!selectedDetails ? (
-        <>
-          <div className="form-field">
-            <label htmlFor="picker-song-search">Buscar canción del equipo</label>
-            <input
+        {!selectedDetails ? (
+          <>
+            <SearchField
               id="picker-song-search"
-              type="search"
-              className="input-control"
+              label="Buscar canción del equipo"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              onClear={() => setQuery('')}
               placeholder="Buscar por título o artista…"
             />
-          </div>
 
-          {loading ? (
-            <p className="empty-hint">Cargando canciones desde IndexedDB…</p>
-          ) : songs.length === 0 ? (
-            <p className="empty-hint">
-              No hay canciones activas disponibles en la biblioteca de este equipo.
-            </p>
-          ) : (
-            <ul className="song-list" aria-label="Canciones disponibles">
-              {songs.map(({ song }) => (
-                <li key={song.id} className="surface-well">
-                  <button
-                    type="button"
-                    className="song-card-trigger"
+            {loading ? (
+              <LoadingState label="Cargando canciones desde IndexedDB…" />
+            ) : songs.length === 0 ? (
+              <EmptyState
+                title="Sin canciones disponibles"
+                description="No hay canciones activas disponibles en la biblioteca de este equipo."
+              />
+            ) : (
+              <ul className="mmw-list" aria-label="Canciones disponibles">
+                {songs.map(({ song }) => (
+                  <ListRow
+                    key={song.id}
+                    title={song.titulo}
+                    subtitle={song.artista || undefined}
+                    trailing={
+                      <div className="badge-row num">
+                        {song.tonalidad_original_raiz && (
+                          <Chip tone="accent">
+                            {song.tonalidad_original_raiz} {song.tonalidad_original_modo}
+                          </Chip>
+                        )}
+                        {song.bpm_original !== undefined && <Chip>{song.bpm_original} BPM</Chip>}
+                      </div>
+                    }
                     onClick={() => void handleSelectSong(song.id)}
-                  >
-                    <div>
-                      <strong>{song.titulo}</strong>
-                      {song.artista && <p className="song-artist">{song.artista}</p>}
-                    </div>
-                    <div className="song-card-meta">
-                      {song.tonalidad_original_raiz && (
-                        <span className="meta-pill">
-                          {song.tonalidad_original_raiz} {song.tonalidad_original_modo}
-                        </span>
-                      )}
-                      {song.bpm_original !== undefined && (
-                        <span className="meta-pill">{song.bpm_original} BPM</span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      ) : (
-        <form className="form-stack" onSubmit={handleSubmit} noValidate>
-          <div className="panel-header">
-            <div>
-              <strong>{selectedDetails.song.titulo}</strong>
-              {selectedDetails.song.artista && (
-                <p className="song-artist">{selectedDetails.song.artista}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
-              onClick={() => setSelectedDetails(null)}
-            >
-              Elegir otra canción
-            </button>
-          </div>
-
-          {selectedDetails.arreglos.length === 0 ? (
-            <div className="alert-rojo form-alert">
-              <p>
-                Esta canción aún no tiene arreglos registrados. Crea un arreglo primero para poder
-                añadirla al setlist.
-              </p>
-              <div className="form-actions" style={{ marginTop: '0.5rem' }}>
-                <button
-                  type="button"
-                  className="btn-primario btn-compact"
-                  onClick={() => onOpenSongInLibrary(selectedDetails.song.id)}
+                  />
+                ))}
+              </ul>
+            )}
+          </>
+        ) : (
+          <form className="form-stack" onSubmit={handleSubmit} noValidate>
+            <SectionHeader
+              title={selectedDetails.song.titulo}
+              subtitle={selectedDetails.song.artista || undefined}
+              level="h3"
+              action={
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setSelectedDetails(null)}
                 >
-                  Ir a editar arreglos en Canciones
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="form-field">
-                <label htmlFor="picker-arr-select">Arreglo *</label>
-                <select
+                  Elegir otra canción
+                </Button>
+              }
+            />
+
+            {selectedDetails.arreglos.length === 0 ? (
+              <InlineNotice tone="danger" role="alert">
+                <p>
+                  Esta canción aún no tiene arreglos registrados. Crea un arreglo primero para poder
+                  añadirla al setlist.
+                </p>
+                <div className="form-actions">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => onOpenSongInLibrary(selectedDetails.song.id)}
+                  >
+                    Ir a editar arreglos en Canciones
+                  </Button>
+                </div>
+              </InlineNotice>
+            ) : (
+              <>
+                <SelectField
                   id="picker-arr-select"
-                  className="input-control"
+                  label="Arreglo"
+                  required
                   value={arrangementId}
                   onChange={(e) => {
                     const nextId = e.target.value;
@@ -250,98 +261,81 @@ export const SetlistSongPicker = ({
                       {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz} {arr.tonalidad_base_modo})
                     </option>
                   ))}
-                </select>
-              </div>
+                </SelectField>
 
-              <div className="form-grid-3">
-                <div className="form-field">
-                  <label htmlFor="picker-key-root">Tonalidad setlist</label>
-                  <select
-                    id="picker-key-root"
-                    className="input-control"
+                <div className="mmw-key-mode-grid">
+                  <MusicalKeyPicker
+                    selectId="picker-key-root"
+                    label="Tonalidad setlist"
                     value={tonalidadRaiz}
-                    onChange={(e) => setTonalidadRaiz(e.target.value as NoteRoot)}
-                  >
-                    {NOTE_ROOTS.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-field">
-                  <label htmlFor="picker-key-mode">Modo</label>
-                  <select
-                    id="picker-key-mode"
-                    className="input-control"
-                    value={tonalidadModo}
-                    onChange={(e) => setTonalidadModo(e.target.value as KeyMode)}
-                  >
-                    {KEY_MODES.map((m) => (
-                      <option key={m} value={m}>
-                        {m}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-field">
-                  <label htmlFor="picker-bpm">BPM</label>
-                  <input
-                    id="picker-bpm"
-                    type="number"
-                    min={20}
-                    max={350}
-                    className="input-control"
-                    value={bpmText}
-                    onChange={(e) => setBpmText(e.target.value)}
+                    onChange={(next) => setTonalidadRaiz((next || 'C') as NoteRoot)}
                   />
-                </div>
-              </div>
 
-              <div className="form-field">
-                <label htmlFor="picker-notes">Notas e indicaciones de interpretación</label>
-                <input
+                  <div className="mmw-side-stack">
+                    <FormField label="Modo">
+                      <SegmentedControl<KeyMode>
+                        label="Modo"
+                        value={tonalidadModo}
+                        onChange={setTonalidadModo}
+                        options={KEY_MODES.map((m) => ({
+                          value: m,
+                          label: m === 'mayor' ? 'Mayor' : 'Menor',
+                        }))}
+                      />
+                    </FormField>
+
+                    <StepperNumber
+                      id="picker-bpm"
+                      label="BPM"
+                      valueText={bpmText}
+                      onChangeText={setBpmText}
+                      min={20}
+                      max={350}
+                      unit="BPM"
+                    />
+                  </div>
+                </div>
+
+                <TextField
                   id="picker-notes"
+                  label="Notas e indicaciones de interpretación"
                   type="text"
-                  className="input-control"
                   value={notas}
                   onChange={(e) => setNotas(e.target.value)}
                   placeholder="Ej. Entrar suave con piano, repetir coro 2 veces"
                 />
-              </div>
 
-              {selectedArrangement && (
-                <div>
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
-                    onClick={() => setShowPreview((v) => !v)}
-                  >
-                    {showPreview ? 'Ocultar vista previa' : 'Ver vista previa transpuesta'}
-                  </button>
-                  {showPreview && (
-                    <div style={{ marginTop: '0.75rem' }}>
+                {selectedArrangement && (
+                  <div className="form-stack">
+                    <div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setShowPreview((v) => !v)}
+                      >
+                        {showPreview ? 'Ocultar vista previa' : 'Ver vista previa transpuesta'}
+                      </Button>
+                    </div>
+                    {showPreview && (
                       <ChordTextView
                         key={`${selectedArrangement.id}-${tonalidadRaiz}`}
                         arrangement={selectedArrangement}
                         initialTargetRoot={tonalidadRaiz}
                       />
-                    </div>
-                  )}
-                </div>
-              )}
+                    )}
+                  </div>
+                )}
 
-              <div className="form-actions">
-                <button type="submit" className="btn-primario" disabled={saving}>
-                  {saving ? 'Añadiendo...' : 'Añadir al setlist'}
-                </button>
-              </div>
-            </>
-          )}
-        </form>
-      )}
-    </section>
+                <div className="form-actions">
+                  <Button type="submit" variant="primary" loading={saving}>
+                    {saving ? 'Añadiendo...' : 'Añadir al setlist'}
+                  </Button>
+                </div>
+              </>
+            )}
+          </form>
+        )}
+      </section>
+    </Surface>
   );
 };

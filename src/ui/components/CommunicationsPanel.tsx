@@ -12,6 +12,21 @@ import {
   Notification,
   Service,
 } from '../../domain/models';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  FormSection,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  SectionHeader,
+  SegmentedControl,
+  SelectField,
+  Surface,
+  TextAreaField,
+  TextField,
+} from '../design-system';
 
 interface CommunicationsPanelProps {
   teamId: string;
@@ -218,85 +233,70 @@ export function CommunicationsPanel({
   });
 
   if (loading) {
-    return (
-      <section className="panel-card" aria-busy="true">
-        <p className="empty-hint">Cargando comunicaciones locales…</p>
-      </section>
-    );
+    return <LoadingState label="Cargando comunicaciones locales…" />;
   }
 
   return (
     <div className="page-stack">
-      <section className="panel-card">
-        <div className="panel-header">
-          <div>
-            <h2>Anuncios locales del equipo</h2>
-            <p className="label-muted">
-              Alcance: dispositivo local. No se distribuye a cuentas externas ni push hasta Fase 4.
-            </p>
-          </div>
-          {!showForm && (
-            <button type="button" className="btn-primario" onClick={openNewForm}>
-              Nuevo anuncio
-            </button>
-          )}
-        </div>
+      <Surface variant="elevated" className="form-stack">
+        <SectionHeader
+          title="Anuncios locales del equipo"
+          subtitle="Alcance: dispositivo local. Al conectar cuenta remota se sincronizan los cambios permitidos."
+          action={
+            !showForm ? (
+              <Button variant="primary" size="sm" onClick={openNewForm}>
+                Nuevo anuncio
+              </Button>
+            ) : undefined
+          }
+        />
 
         {error && (
-          <div className="form-alert alert-error" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
         {feedback && (
-          <div className="form-alert alert-info" role="status">
+          <InlineNotice tone="info" role="status">
             {feedback}
-          </div>
+          </InlineNotice>
         )}
 
         {showForm && (
           <form className="form-stack sub-form" onSubmit={handleSubmit} noValidate>
-            <h3>{editing ? 'Editar anuncio local' : 'Crear anuncio local'}</h3>
+            <FormSection title={editing ? 'Editar anuncio local' : 'Crear anuncio local'}>
+              {formErrors.length > 0 && (
+                <InlineNotice tone="danger" role="alert">
+                  <ul className="mmw-error-list">
+                    {formErrors.map((msg) => (
+                      <li key={msg}>{msg}</li>
+                    ))}
+                  </ul>
+                </InlineNotice>
+              )}
 
-            {formErrors.length > 0 && (
-              <div className="form-alert alert-error" role="alert">
-                <ul>
-                  {formErrors.map((msg) => (
-                    <li key={msg}>{msg}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            <div className="form-field">
-              <label htmlFor="ann-titulo">Título *</label>
-              <input
+              <TextField
                 id="ann-titulo"
-                className="input-control"
+                label="Título"
+                required
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 maxLength={150}
-                required
               />
-            </div>
 
-            <div className="form-field">
-              <label htmlFor="ann-contenido">Contenido *</label>
-              <textarea
+              <TextAreaField
                 id="ann-contenido"
-                className="input-control"
+                label="Contenido"
+                required
                 rows={4}
                 value={contenido}
                 onChange={(e) => setContenido(e.target.value)}
-                required
               />
-            </div>
 
-            <div className="form-grid-3">
-              <div className="form-field">
-                <label htmlFor="ann-prioridad">Prioridad</label>
-                <select
+              <div className="form-grid-3">
+                <SelectField
                   id="ann-prioridad"
-                  className="input-control"
+                  label="Prioridad"
                   value={prioridad}
                   onChange={(e) => setPrioridad(e.target.value as AnnouncementPriority)}
                 >
@@ -305,27 +305,21 @@ export function CommunicationsPanel({
                       {PRIORITY_LABELS[p]}
                     </option>
                   ))}
-                </select>
-              </div>
+                </SelectField>
 
-              <div className="form-field">
-                <label htmlFor="ann-estado">Estado</label>
-                <select
+                <SelectField
                   id="ann-estado"
-                  className="input-control"
+                  label="Estado"
                   value={estado}
                   onChange={(e) => setEstado(e.target.value as AnnouncementState)}
                 >
                   <option value="activo">Visible según fechas</option>
                   <option value="borrador">En preparación (borrador)</option>
-                </select>
-              </div>
+                </SelectField>
 
-              <div className="form-field">
-                <label htmlFor="ann-servicio">Servicio relacionado (opcional)</label>
-                <select
+                <SelectField
                   id="ann-servicio"
-                  className="input-control"
+                  label="Servicio relacionado (opcional)"
                   value={serviceId}
                   onChange={(e) => setServiceId(e.target.value)}
                 >
@@ -335,252 +329,229 @@ export function CommunicationsPanel({
                       {svc.titulo} ({svc.fecha})
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
-            </div>
 
-            <div className="form-grid-2">
-              <div className="form-field">
-                <label htmlFor="ann-desde">Visible desde *</label>
-                <input
+              <div className="form-grid-2">
+                <TextField
                   id="ann-desde"
+                  label="Visible desde"
+                  required
                   type="datetime-local"
-                  className="input-control"
                   value={visibleDesde}
                   onChange={(e) => setVisibleDesde(e.target.value)}
-                  required
                 />
-              </div>
 
-              <div className="form-field">
-                <label htmlFor="ann-hasta">Expira en (opcional)</label>
-                <input
+                <TextField
                   id="ann-hasta"
+                  label="Expira en (opcional)"
                   type="datetime-local"
-                  className="input-control"
                   value={visibleHasta}
                   onChange={(e) => setVisibleHasta(e.target.value)}
                 />
               </div>
-            </div>
 
-            <div className="form-actions">
-              <button type="submit" className="btn-primario" disabled={saving}>
-                {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar anuncio'}
-              </button>
-              <button
-                type="button"
-                className="btn-secundario"
-                onClick={() => {
-                  setShowForm(false);
-                  setEditing(null);
-                }}
-              >
-                Cancelar
-              </button>
-            </div>
+              <div className="form-actions">
+                <Button type="submit" variant="primary" loading={saving}>
+                  {saving ? 'Guardando…' : editing ? 'Guardar cambios' : 'Guardar anuncio'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setShowForm(false);
+                    setEditing(null);
+                  }}
+                >
+                  Cancelar
+                </Button>
+              </div>
+            </FormSection>
           </form>
         )}
 
-        <div className="badge-row" role="tablist" aria-label="Filtro de anuncios">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === 'vigentes'}
-            className={filterTab === 'vigentes' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-            onClick={() => setFilterTab('vigentes')}
-          >
-            Vigentes (
-            {announcements.filter((a) => a.lifecycle === 'visible').length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === 'borradores'}
-            className={filterTab === 'borradores' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-            onClick={() => setFilterTab('borradores')}
-          >
-            Borradores / programados (
-            {announcements.filter(
-              (a) => a.lifecycle === 'borrador' || a.lifecycle === 'programado',
-            ).length}
-            )
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={filterTab === 'historial'}
-            className={filterTab === 'historial' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-            onClick={() => setFilterTab('historial')}
-          >
-            Vencidos / archivados (
-            {announcements.filter(
-              (a) => a.lifecycle === 'vencido' || a.lifecycle === 'archivado',
-            ).length}
-            )
-          </button>
-        </div>
+        <SegmentedControl<'vigentes' | 'borradores' | 'historial'>
+          asTabs
+          label="Filtro de anuncios"
+          value={filterTab}
+          onChange={setFilterTab}
+          options={[
+            {
+              value: 'vigentes',
+              label: `Vigentes (${announcements.filter((a) => a.lifecycle === 'visible').length})`,
+            },
+            {
+              value: 'borradores',
+              label: `Borradores / programados (${
+                announcements.filter(
+                  (a) => a.lifecycle === 'borrador' || a.lifecycle === 'programado',
+                ).length
+              })`,
+            },
+            {
+              value: 'historial',
+              label: `Vencidos / archivados (${
+                announcements.filter(
+                  (a) => a.lifecycle === 'vencido' || a.lifecycle === 'archivado',
+                ).length
+              })`,
+            },
+          ]}
+        />
 
         {filteredAnnouncements.length === 0 ? (
-          <p className="empty-hint">No hay anuncios en esta categoría.</p>
+          <EmptyState
+            title="Sin anuncios en esta vista"
+            description="No hay anuncios en esta categoría."
+          />
         ) : (
-          <ul className="song-list">
+          <ul className="mmw-list">
             {filteredAnnouncements.map(({ announcement, lifecycle, expiringSoon, serviceTitle }) => (
-              <li key={announcement.id} className="surface-well">
-                <div className="panel-header">
-                  <div>
-                    <h3>{announcement.titulo}</h3>
+              <ListRow
+                key={announcement.id}
+                title={<h3>{announcement.titulo}</h3>}
+                subtitle={announcement.contenido}
+                meta={
+                  <div className="form-stack">
                     <div className="badge-row">
-                      <span
-                        className={
+                      <Chip
+                        tone={
                           announcement.prioridad === 'urgente'
-                            ? 'badge-rojo'
+                            ? 'danger'
                             : announcement.prioridad === 'importante'
-                              ? 'badge-local'
-                              : 'meta-pill'
+                              ? 'accent'
+                              : 'neutral'
                         }
                       >
                         {PRIORITY_LABELS[announcement.prioridad]}
-                      </span>
-                      <span className="meta-pill">{LIFECYCLE_LABELS[lifecycle]}</span>
-                      {expiringSoon && <span className="badge-rojo">Próximo a vencer</span>}
+                      </Chip>
+                      <Chip>{LIFECYCLE_LABELS[lifecycle]}</Chip>
+                      {expiringSoon && <Chip tone="danger">Próximo a vencer</Chip>}
                     </div>
+                    <span className="label-muted num">
+                      Visible desde {new Date(announcement.visible_desde).toLocaleString('es')}
+                      {announcement.visible_hasta &&
+                        ` · Expira ${new Date(announcement.visible_hasta).toLocaleString('es')}`}
+                      {announcement.service_id &&
+                        ` · Servicio: ${serviceTitle ?? 'Servicio histórico'}`}
+                    </span>
                   </div>
-                  <div className="form-actions">
+                }
+                trailing={
+                  <div className="detail-actions">
+                    {announcement.service_id && onNavigateToService && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onNavigateToService(announcement.service_id!)}
+                      >
+                        Ver servicio relacionado
+                      </Button>
+                    )}
                     {lifecycle !== 'archivado' ? (
                       <>
-                        <button
-                          type="button"
-                          className="btn-secundario btn-compact"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => openEditForm(announcement)}
                         >
                           Editar
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-peligro btn-compact"
+                        </Button>
+                        <Button
+                          variant="danger"
+                          size="sm"
                           onClick={() => void handleArchive(announcement, true)}
                         >
                           Archivar
-                        </button>
+                        </Button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn-secundario btn-compact"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => void handleArchive(announcement, false)}
                       >
                         Restaurar a borrador
-                      </button>
+                      </Button>
                     )}
                   </div>
-                </div>
-
-                <p>{announcement.contenido}</p>
-
-                <div className="label-muted">
-                  <span>
-                    Visible desde {new Date(announcement.visible_desde).toLocaleString('es')}
-                  </span>
-                  {announcement.visible_hasta && (
-                    <span>
-                      {' · '}Expira {new Date(announcement.visible_hasta).toLocaleString('es')}
-                    </span>
-                  )}
-                  {announcement.service_id && (
-                    <span>
-                      {' · '}Servicio: {serviceTitle ?? 'Servicio histórico'}
-                    </span>
-                  )}
-                </div>
-
-                {announcement.service_id && onNavigateToService && (
-                  <div>
-                    <button
-                      type="button"
-                      className="btn-secundario btn-compact"
-                      onClick={() => onNavigateToService(announcement.service_id!)}
-                    >
-                      Ver servicio relacionado
-                    </button>
-                  </div>
-                )}
-              </li>
+                }
+              />
             ))}
           </ul>
         )}
-      </section>
+      </Surface>
 
-      <section className="panel-card" aria-labelledby="notif-heading">
-        <div className="panel-header">
-          <div>
-            <h2 id="notif-heading">
-              Bandeja de notificaciones locales ({unreadCount} sin leer)
-            </h2>
-            <p className="label-muted">
-              Notificaciones internas del equipo local en este dispositivo. No sustituyen avisos
-              push ni entrega remota por integrante.
-            </p>
-          </div>
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
-              onClick={() => void handleMarkAllRead()}
-            >
-              Marcar todas como leídas
-            </button>
-          )}
-        </div>
-
-        {notifications.length === 0 ? (
-          <p className="empty-hint">
-            Todavía no hay notificaciones locales registradas para este equipo.
-          </p>
-        ) : (
-          <ul className="song-list">
-            {notifications.map((notif) => (
-              <li
-                key={notif.id}
-                className={notif.leida ? 'surface-well' : 'surface-well notif-unread'}
+      <Surface variant="elevated" className="form-stack">
+        <section aria-labelledby="notif-heading" className="form-stack">
+          <div className="panel-header">
+            <div>
+              <h2 id="notif-heading">
+                Bandeja de notificaciones locales ({unreadCount} sin leer)
+              </h2>
+              <p className="label-muted">
+                Notificaciones internas del equipo local en este dispositivo.
+              </p>
+            </div>
+            {unreadCount > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleMarkAllRead()}
               >
-                <div className="panel-header">
-                  <div>
-                    <strong>{notif.titulo}</strong>
-                    <p className="label-muted">{notif.mensaje}</p>
-                    <span className="label-muted">
+                Marcar todas como leídas
+              </Button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <EmptyState
+              title="Bandeja vacía"
+              description="Todavía no hay notificaciones locales registradas para este equipo."
+            />
+          ) : (
+            <ul className="mmw-list">
+              {notifications.map((notif) => (
+                <ListRow
+                  key={notif.id}
+                  selected={!notif.leida}
+                  title={notif.titulo}
+                  subtitle={notif.mensaje}
+                  meta={
+                    <span className="num">
                       {new Date(notif.created_at).toLocaleString('es')} ·{' '}
                       {notif.leida ? 'Leída' : 'Sin leer'}
                     </span>
-                  </div>
-                  <div className="form-actions">
-                    {notif.referencia_tipo === 'service' &&
-                      notif.referencia_id &&
-                      onNavigateToService && (
-                        <button
-                          type="button"
-                          className="btn-secundario btn-compact"
-                          onClick={() => onNavigateToService(notif.referencia_id!)}
+                  }
+                  trailing={
+                    <div className="detail-actions">
+                      {notif.referencia_tipo === 'service' &&
+                        notif.referencia_id &&
+                        onNavigateToService && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => onNavigateToService(notif.referencia_id!)}
+                          >
+                            Ir al servicio
+                          </Button>
+                        )}
+                      {!notif.leida && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => void handleMarkRead(notif.id)}
                         >
-                          Ir al servicio
-                        </button>
+                          Marcar como leída
+                        </Button>
                       )}
-                    {!notif.leida && (
-                      <button
-                        type="button"
-                        className="btn-primario btn-compact"
-                        onClick={() => void handleMarkRead(notif.id)}
-                      >
-                        Marcar como leída
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    </div>
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      </Surface>
     </div>
   );
 }

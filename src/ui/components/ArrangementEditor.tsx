@@ -3,14 +3,12 @@ import { SectionDraftInput } from '../../application/songService';
 import { formatChordSymbol } from '../../domain/chords';
 import { formatLineWithBrackets, parseBracketLine } from '../../domain/lineNotation';
 import {
-  ACCIDENTAL_PREFERENCES,
   AccidentalPreference,
   ArrangementWithStructure,
   KEY_MODES,
   KeyMode,
-  LINE_TYPES,
   LineType,
-  NOTE_ROOTS,
+  LINE_TYPES,
   NoteRoot,
   SECTION_TYPES,
   SectionType,
@@ -20,6 +18,20 @@ import {
   validateArrangementInput,
   validateSectionInput,
 } from '../../domain/songValidation';
+import {
+  Button,
+  FormField,
+  FormSection,
+  InlineNotice,
+  MusicalKeyPicker,
+  SectionHeader,
+  SegmentedControl,
+  StepperNumber,
+  Surface,
+  SwitchControl,
+  TextAreaField,
+  TextField,
+} from '../design-system';
 
 interface EditableLine {
   id?: string;
@@ -276,314 +288,294 @@ export const ArrangementEditor = ({
   };
 
   return (
-    <form className="panel-card form-stack" onSubmit={handleSubmit} noValidate>
-      <div className="panel-header">
-        <h2>{initialArrangement ? 'Editar arreglo' : 'Nuevo arreglo'}</h2>
-      </div>
-
-      {errors.length > 0 && (
-        <div className="alert-rojo form-alert" role="alert">
-          <ul>
-            {errors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {warnings.length > 0 && (
-        <div className="alert-azul form-alert" role="status">
-          {warnings.map((w) => (
-            <p key={w}>{w}</p>
-          ))}
-        </div>
-      )}
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="arr-name">Nombre del arreglo *</label>
-          <input
-            id="arr-name"
-            type="text"
-            className="input-control"
-            value={nombreArreglo}
-            onChange={(e) => setNombreArreglo(e.target.value)}
-            placeholder="Ej. Banda completa / Acústico"
-            required
-          />
-        </div>
-
-        <div className="form-field">
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={esPredeterminado}
-              onChange={(e) => setEsPredeterminado(e.target.checked)}
-            />
-            Arreglo predeterminado de la canción
-          </label>
-        </div>
-      </div>
-
-      <div className="form-grid-3">
-        <div className="form-field">
-          <label htmlFor="arr-key-root">Tonalidad base *</label>
-          <select
-            id="arr-key-root"
-            className="input-control"
-            value={tonalidadBase}
-            onChange={(e) => setTonalidadBase(e.target.value as NoteRoot)}
-          >
-            {NOTE_ROOTS.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="arr-key-mode">Modo base</label>
-          <select
-            id="arr-key-mode"
-            className="input-control"
-            value={modoBase}
-            onChange={(e) => setModoBase(e.target.value as KeyMode)}
-          >
-            {KEY_MODES.map((m) => (
-              <option key={m} value={m}>
-                {m}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="arr-pref">Alteraciones</label>
-          <select
-            id="arr-pref"
-            className="input-control"
-            value={preferencia}
-            onChange={(e) => setPreferencia(e.target.value as AccidentalPreference)}
-          >
-            {ACCIDENTAL_PREFERENCES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="arr-bpm">BPM de referencia</label>
-          <input
-            id="arr-bpm"
-            type="number"
-            min={20}
-            max={350}
-            className="input-control"
-            value={bpmText}
-            onChange={(e) => setBpmText(e.target.value)}
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="arr-compas">Compás</label>
-          <input
-            id="arr-compas"
-            type="text"
-            className="input-control"
-            value={compas}
-            onChange={(e) => setCompas(e.target.value)}
-            placeholder="Ej. 4/4"
-          />
-        </div>
-      </div>
-
-      <div className="form-field">
-        <label htmlFor="arr-notes">Notas musicales del arreglo</label>
-        <textarea
-          id="arr-notes"
-          className="input-control"
-          rows={2}
-          value={notasMusicales}
-          onChange={(e) => setNotasMusicales(e.target.value)}
+    <Surface variant="elevated" className="mmw-form-surface">
+      <form className="form-stack" onSubmit={handleSubmit} noValidate>
+        <SectionHeader
+          title={initialArrangement ? 'Editar arreglo' : 'Nuevo arreglo'}
+          subtitle="Configura tonalidad base, alteraciones y estructura armónica por secciones."
         />
-      </div>
 
-      <div className="sections-editor">
-        <div className="panel-header">
-          <h3>Secciones, letras y acordes</h3>
-          <button type="button" className="btn-secundario btn-compact" onClick={addSection}>
-            + Añadir sección
-          </button>
-        </div>
-        <p className="field-help">
-          Escribe acordes entre corchetes junto a la letra, por ejemplo:{' '}
-          <code>[G]Sublime [D/F#]gracia del Se[Em7]ñor</code>. Se guardan estructurados como
-          secciones, líneas y ubicaciones de acordes transponibles.
-        </p>
+        {errors.length > 0 && (
+          <InlineNotice tone="danger" role="alert">
+            <ul className="mmw-error-list">
+              {errors.map((err) => (
+                <li key={err}>{err}</li>
+              ))}
+            </ul>
+          </InlineNotice>
+        )}
 
-        {sections.map((sec, sIdx) => (
-          <div key={sec.id ?? `sec-${sIdx}`} className="section-editor-card">
-            <div className="section-editor-top">
-              <div className="form-grid-2">
-                <div className="form-field">
-                  <label htmlFor={`sec-type-${sIdx}`}>Tipo</label>
-                  <select
-                    id={`sec-type-${sIdx}`}
-                    className="input-control"
-                    value={sec.tipo_seccion}
-                    onChange={(e) =>
-                      updateSection(sIdx, { tipo_seccion: e.target.value as SectionType })
-                    }
-                  >
-                    {SECTION_TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {type}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+        {warnings.length > 0 && (
+          <InlineNotice tone="info" role="status">
+            {warnings.map((w) => (
+              <p key={w}>{w}</p>
+            ))}
+          </InlineNotice>
+        )}
 
-                <div className="form-field">
-                  <label htmlFor={`sec-label-${sIdx}`}>Etiqueta *</label>
-                  <input
-                    id={`sec-label-${sIdx}`}
-                    type="text"
-                    className="input-control"
-                    value={sec.etiqueta_seccion}
-                    onChange={(e) => updateSection(sIdx, { etiqueta_seccion: e.target.value })}
-                    placeholder="Ej. Coro, Estrofa 1"
-                  />
-                </div>
-              </div>
-
-              <div className="section-controls">
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
-                  onClick={() => moveSection(sIdx, -1)}
-                  disabled={sIdx === 0}
-                >
-                  Subir
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
-                  onClick={() => moveSection(sIdx, 1)}
-                  disabled={sIdx === sections.length - 1}
-                >
-                  Bajar
-                </button>
-                <button
-                  type="button"
-                  className="btn-peligro btn-compact"
-                  onClick={() => removeSection(sIdx)}
-                  disabled={sections.length <= 1}
-                >
-                  Quitar
-                </button>
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor={`sec-ind-${sIdx}`}>Indicaciones de sección</label>
-              <input
-                id={`sec-ind-${sIdx}`}
-                type="text"
-                className="input-control"
-                value={sec.indicaciones_seccion}
-                onChange={(e) => updateSection(sIdx, { indicaciones_seccion: e.target.value })}
-                placeholder="Ej. Solo piano y voz"
+        <FormSection title="Identidad del arreglo">
+          <div className="form-grid-2">
+            <TextField
+              id="arr-name"
+              label="Nombre del arreglo"
+              required
+              type="text"
+              value={nombreArreglo}
+              onChange={(e) => setNombreArreglo(e.target.value)}
+              placeholder="Ej. Banda completa / Acústico"
+            />
+            <div className="mmw-field-align-end">
+              <SwitchControl
+                id="arr-default-switch"
+                label="Arreglo predeterminado"
+                description="Se selecciona por defecto al añadir esta canción a un setlist."
+                checked={esPredeterminado}
+                onChange={setEsPredeterminado}
               />
             </div>
+          </div>
 
-            <div className="lines-editor">
-              {sec.lineas.map((line, lIdx) => {
-                const preview =
-                  line.tipo_linea === 'indicacion' ? null : parseBracketLine(line.contenido);
-                return (
-                  <div key={line.id ?? `line-${sIdx}-${lIdx}`} className="line-editor-row">
-                    <div className="line-editor-inputs">
+          <div className="mmw-key-mode-grid">
+            <MusicalKeyPicker
+              selectId="arr-key-root"
+              label="Tonalidad base"
+              required
+              value={tonalidadBase}
+              onChange={(next) => setTonalidadBase((next || 'C') as NoteRoot)}
+            />
+
+            <div className="mmw-side-stack">
+              <FormField label="Modo base">
+                <SegmentedControl
+                  label="Modo base"
+                  value={modoBase}
+                  onChange={setModoBase}
+                  options={KEY_MODES.map((m) => ({
+                    value: m,
+                    label: m === 'mayor' ? 'Mayor' : 'Menor',
+                  }))}
+                />
+              </FormField>
+
+              <FormField label="Alteraciones">
+                <SegmentedControl<AccidentalPreference>
+                  label="Alteraciones"
+                  value={preferencia}
+                  onChange={setPreferencia}
+                  options={[
+                    { value: 'auto', label: 'Auto' },
+                    { value: 'sostenidos', label: 'Sostenidos #' },
+                    { value: 'bemoles', label: 'Bemoles b' },
+                  ]}
+                />
+              </FormField>
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <StepperNumber
+              id="arr-bpm"
+              label="BPM de referencia"
+              valueText={bpmText}
+              onChangeText={setBpmText}
+              min={20}
+              max={350}
+              unit="BPM"
+            />
+            <TextField
+              id="arr-compas"
+              label="Compás"
+              type="text"
+              value={compas}
+              onChange={(e) => setCompas(e.target.value)}
+              placeholder="Ej. 4/4"
+            />
+          </div>
+
+          <TextAreaField
+            id="arr-notes"
+            label="Notas musicales del arreglo"
+            rows={2}
+            value={notasMusicales}
+            onChange={(e) => setNotasMusicales(e.target.value)}
+          />
+        </FormSection>
+
+        <FormSection
+          title="Secciones, letras y acordes"
+          description="Escribe acordes entre corchetes junto a la letra, p. ej. [G]Sublime [D/F#]gracia del Se[Em7]ñor."
+        >
+          <div className="sections-editor">
+            <div className="panel-header">
+              <span className="mmw-section-sub">
+                {sections.length} {sections.length === 1 ? 'sección' : 'secciones'}
+              </span>
+              <Button type="button" variant="secondary" size="sm" onClick={addSection}>
+                + Añadir sección
+              </Button>
+            </div>
+
+            {sections.map((sec, sIdx) => (
+              <div key={sec.id ?? `sec-${sIdx}`} className="section-editor-card">
+                <div className="section-editor-top">
+                  <div className="form-grid-2">
+                    <div className="form-field">
+                      <label htmlFor={`sec-type-${sIdx}`}>Tipo</label>
                       <select
-                        aria-label={`Tipo de línea ${lIdx + 1}`}
-                        className="input-control input-compact"
-                        value={line.tipo_linea}
+                        id={`sec-type-${sIdx}`}
+                        className="input-control"
+                        value={sec.tipo_seccion}
                         onChange={(e) =>
-                          updateLine(sIdx, lIdx, { tipo_linea: e.target.value as LineType })
+                          updateSection(sIdx, { tipo_seccion: e.target.value as SectionType })
                         }
                       >
-                        {LINE_TYPES.map((lt) => (
-                          <option key={lt} value={lt}>
-                            {lt}
+                        {SECTION_TYPES.map((type) => (
+                          <option key={type} value={type}>
+                            {type}
                           </option>
                         ))}
                       </select>
-
-                      <input
-                        aria-label={`Contenido línea ${lIdx + 1}`}
-                        type="text"
-                        className="input-control"
-                        value={line.contenido}
-                        onChange={(e) => updateLine(sIdx, lIdx, { contenido: e.target.value })}
-                        placeholder={
-                          line.tipo_linea === 'instrumental'
-                            ? '[G] [D/F#] [Em7] [Cadd9]'
-                            : '[G]Sublime [D]gracia...'
-                        }
-                      />
-
-                      <button
-                        type="button"
-                        className="btn-peligro btn-compact"
-                        onClick={() => removeLine(sIdx, lIdx)}
-                        disabled={sec.lineas.length <= 1}
-                      >
-                        ×
-                      </button>
                     </div>
 
-                    {preview && preview.chords.length > 0 && (
-                      <div className="chord-chips">
-                        {preview.chords.map((c, idx) => (
-                          <span key={idx} className="chord-chip">
-                            {formatChordSymbol(c)} @{c.posicion_caracter}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    {preview && preview.unsupportedTokens.length > 0 && (
-                      <p className="field-warning">
-                        Marcador no reconocido (se conserva como texto):{' '}
-                        {preview.unsupportedTokens.join(', ')}
-                      </p>
-                    )}
+                    <TextField
+                      id={`sec-label-${sIdx}`}
+                      label="Etiqueta"
+                      required
+                      type="text"
+                      value={sec.etiqueta_seccion}
+                      onChange={(e) => updateSection(sIdx, { etiqueta_seccion: e.target.value })}
+                      placeholder="Ej. Coro, Estrofa 1"
+                    />
                   </div>
-                );
-              })}
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => addLine(sIdx)}
-              >
-                + Añadir línea
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
 
-      <div className="form-actions">
-        <button type="submit" className="btn-primario" disabled={saving}>
-          {saving ? 'Guardando...' : 'Guardar arreglo'}
-        </button>
-        <button type="button" className="btn-secundario" onClick={onCancel} disabled={saving}>
-          Cancelar
-        </button>
-      </div>
-    </form>
+                  <div className="section-controls">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => moveSection(sIdx, -1)}
+                      disabled={sIdx === 0}
+                    >
+                      Subir
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => moveSection(sIdx, 1)}
+                      disabled={sIdx === sections.length - 1}
+                    >
+                      Bajar
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="danger"
+                      size="sm"
+                      onClick={() => removeSection(sIdx)}
+                      disabled={sections.length <= 1}
+                    >
+                      Quitar
+                    </Button>
+                  </div>
+                </div>
+
+                <TextField
+                  id={`sec-ind-${sIdx}`}
+                  label="Indicaciones de sección"
+                  type="text"
+                  value={sec.indicaciones_seccion}
+                  onChange={(e) => updateSection(sIdx, { indicaciones_seccion: e.target.value })}
+                  placeholder="Ej. Solo piano y voz"
+                />
+
+                <div className="lines-editor">
+                  {sec.lineas.map((line, lIdx) => {
+                    const preview =
+                      line.tipo_linea === 'indicacion' ? null : parseBracketLine(line.contenido);
+                    return (
+                      <div key={line.id ?? `line-${sIdx}-${lIdx}`} className="line-editor-row">
+                        <div className="line-editor-inputs">
+                          <select
+                            aria-label={`Tipo de línea ${lIdx + 1}`}
+                            className="input-control input-compact"
+                            value={line.tipo_linea}
+                            onChange={(e) =>
+                              updateLine(sIdx, lIdx, { tipo_linea: e.target.value as LineType })
+                            }
+                          >
+                            {LINE_TYPES.map((lt) => (
+                              <option key={lt} value={lt}>
+                                {lt}
+                              </option>
+                            ))}
+                          </select>
+
+                          <input
+                            aria-label={`Contenido línea ${lIdx + 1}`}
+                            type="text"
+                            className="input-control"
+                            value={line.contenido}
+                            onChange={(e) => updateLine(sIdx, lIdx, { contenido: e.target.value })}
+                            placeholder={
+                              line.tipo_linea === 'instrumental'
+                                ? '[G] [D/F#] [Em7] [Cadd9]'
+                                : '[G]Sublime [D]gracia...'
+                            }
+                          />
+
+                          <Button
+                            type="button"
+                            variant="danger"
+                            size="sm"
+                            onClick={() => removeLine(sIdx, lIdx)}
+                            disabled={sec.lineas.length <= 1}
+                            aria-label={`Eliminar línea ${lIdx + 1}`}
+                          >
+                            ×
+                          </Button>
+                        </div>
+
+                        {preview && preview.chords.length > 0 && (
+                          <div className="chord-chips">
+                            {preview.chords.map((c, idx) => (
+                              <span key={idx} className="chord-chip">
+                                {formatChordSymbol(c)} @{c.posicion_caracter}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        {preview && preview.unsupportedTokens.length > 0 && (
+                          <p className="field-warning">
+                            Marcador no reconocido (se conserva como texto):{' '}
+                            {preview.unsupportedTokens.join(', ')}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => addLine(sIdx)}
+                  >
+                    + Añadir línea
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </FormSection>
+
+        <div className="form-actions">
+          <Button type="submit" variant="primary" loading={saving}>
+            {saving ? 'Guardando...' : 'Guardar arreglo'}
+          </Button>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
+            Cancelar
+          </Button>
+        </div>
+      </form>
+    </Surface>
   );
 };

@@ -283,7 +283,7 @@ export const StageModeView = ({
             {!isOnline && <span className="badge-rojo">Sin conexión (local)</span>}
           </div>
           <h1 className="stage-song-title">{snap.song_titulo}</h1>
-          <p className="stage-song-specs">
+          <p className="stage-song-specs num">
             Canción {currentIndex + 1} de {items.length}, Tono:{' '}
             <strong>
               {activeKeyRoot} {currentItem.tonalidad_modo}

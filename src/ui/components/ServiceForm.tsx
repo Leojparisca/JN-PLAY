@@ -13,6 +13,18 @@ import {
 import { ServiceInput, validateServiceInput } from '../../domain/teamAndServiceValidation';
 import { generateId } from '../../infrastructure/idb/db';
 import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
+import {
+  Button,
+  FormField,
+  FormSection,
+  InlineNotice,
+  SectionHeader,
+  SegmentedControl,
+  SelectField,
+  Surface,
+  TextAreaField,
+  TextField,
+} from '../design-system';
 
 type SetlistService = ReturnType<typeof createSetlistService>;
 
@@ -150,259 +162,228 @@ export const ServiceForm = ({
   };
 
   return (
-    <form className="panel-card form-stack" onSubmit={handleSubmit} noValidate>
-      <div className="panel-header">
-        <h2>{initialService ? 'Editar servicio o evento' : 'Nuevo servicio o evento'}</h2>
-      </div>
-
-      {errors.length > 0 && (
-        <div className="alert-rojo form-alert" role="alert">
-          <ul>
-            {errors.map((err) => (
-              <li key={err}>{err}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="svc-titulo">Título *</label>
-          <input
-            id="svc-titulo"
-            type="text"
-            className="input-control"
-            value={titulo}
-            onChange={(e) => setTitulo(e.target.value)}
-            placeholder="Ej. Culto Dominical 10am"
-            required
+    <Surface variant="elevated" className="mmw-form-surface">
+        <form className="form-stack" onSubmit={handleSubmit} noValidate>
+          <SectionHeader
+            title={initialService ? 'Editar servicio' : 'Nuevo servicio o evento'}
+            subtitle="Define horario, repertorio congelado y funciones musicales requeridas."
           />
-        </div>
 
-        <div className="form-field">
-          <label htmlFor="svc-tipo">Tipo de evento *</label>
-          <select
-            id="svc-tipo"
-            className="input-control"
-            value={tipoEvento}
-            onChange={(e) => setTipoEvento(e.target.value as ServiceEventType)}
+          {errors.length > 0 && (
+            <InlineNotice tone="danger" role="alert">
+              <ul className="mmw-error-list">
+                {errors.map((err) => (
+                  <li key={err}>{err}</li>
+                ))}
+              </ul>
+            </InlineNotice>
+          )}
+
+          <FormSection title="Identidad y tipo de evento">
+            <TextField
+              id="svc-titulo"
+              label="Título"
+              required
+              type="text"
+              value={titulo}
+              onChange={(e) => setTitulo(e.target.value)}
+              placeholder="Ej. Culto Dominical 10am"
+            />
+
+            <div className="form-grid-2">
+              <FormField label="Tipo de evento" required>
+                <SegmentedControl<ServiceEventType>
+                  label="Tipo de evento"
+                  value={tipoEvento}
+                  onChange={setTipoEvento}
+                  options={SERVICE_EVENT_TYPES.map((t) => ({
+                    value: t,
+                    label: EVENT_TYPE_LABELS[t],
+                  }))}
+                />
+              </FormField>
+
+              <FormField label="Estado">
+                <SegmentedControl<ServiceStatus>
+                  label="Estado"
+                  value={estado}
+                  onChange={setEstado}
+                  options={EDITABLE_STATUS_OPTIONS}
+                />
+              </FormField>
+            </div>
+          </FormSection>
+
+          <FormSection title="Horario, lugar y responsable">
+            <div className="form-grid-3">
+              <TextField
+                id="svc-fecha"
+                label="Fecha"
+                required
+                type="date"
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+              />
+              <TextField
+                id="svc-hora-inicio"
+                label="Hora inicio"
+                required
+                type="time"
+                value={horaInicio}
+                onChange={(e) => setHoraInicio(e.target.value)}
+              />
+              <TextField
+                id="svc-hora-fin"
+                label="Hora fin"
+                type="time"
+                value={horaFin}
+                onChange={(e) => setHoraFin(e.target.value)}
+              />
+            </div>
+
+            <div className="form-grid-2">
+              <TextField
+                id="svc-ubicacion"
+                label="Ubicación"
+                type="text"
+                value={ubicacion}
+                onChange={(e) => setUbicacion(e.target.value)}
+                placeholder="Ej. Templo principal"
+              />
+              <SelectField
+                id="svc-responsable"
+                label="Responsable local"
+                value={responsableId}
+                onChange={(e) => setResponsableId(e.target.value)}
+              >
+                <option value="">Sin asignar</option>
+                {members.map((m) => (
+                  <option key={m.membership.id} value={m.membership.id}>
+                    {m.user.nombre}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </FormSection>
+
+          <FormSection
+            title="Planificación musical vinculada"
+            description="Asocia un setlist y, si ya está congelada, una versión exacta para ensayo y escenario."
           >
-            {SERVICE_EVENT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {EVENT_TYPE_LABELS[t]}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+            <div className="form-grid-2">
+              <SelectField
+                id="svc-setlist"
+                label="Setlist asociado (opcional)"
+                value={setlistId}
+                onChange={(e) => setSetlistId(e.target.value)}
+              >
+                <option value="">Ninguno</option>
+                {setlists.map((s) => (
+                  <option key={s.setlist.id} value={s.setlist.id}>
+                    {s.setlist.nombre}
+                  </option>
+                ))}
+              </SelectField>
 
-      <div className="form-grid-3">
-        <div className="form-field">
-          <label htmlFor="svc-fecha">Fecha *</label>
-          <input
-            id="svc-fecha"
-            type="date"
-            className="input-control"
-            value={fecha}
-            onChange={(e) => setFecha(e.target.value)}
-            required
-          />
-        </div>
+              <SelectField
+                id="svc-setlist-version"
+                label="Versión concreta del setlist"
+                value={setlistVersionId}
+                onChange={(e) => setSetlistVersionId(e.target.value)}
+                disabled={!setlistId || availableVersions.length === 0}
+              >
+                <option value="">
+                  {!setlistId
+                    ? 'Selecciona primero un setlist'
+                    : availableVersions.length === 0
+                      ? 'Sin instantáneas congeladas'
+                      : 'Sin versión fijada'}
+                </option>
+                {availableVersions.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    v{v.numero_version} ·{' '}
+                    {v.estado_publicacion === 'instantanea_local'
+                      ? 'Instantánea local'
+                      : 'Publicada oficialmente'}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </FormSection>
 
-        <div className="form-field">
-          <label htmlFor="svc-hora-inicio">Hora inicio *</label>
-          <input
-            id="svc-hora-inicio"
-            type="time"
-            className="input-control"
-            value={horaInicio}
-            onChange={(e) => setHoraInicio(e.target.value)}
-            required
-          />
-        </div>
+          <FormSection title="Funciones musicales requeridas">
+            <div className="line-editor-inputs">
+              <input
+                aria-label="Nueva función requerida"
+                type="text"
+                className="mmw-input"
+                value={newSlotName}
+                onChange={(e) => setNewSlotName(e.target.value)}
+                placeholder="Ej. Voz principal, Piano, Guitarra, Batería"
+              />
+              <input
+                aria-label="Cantidad requerida"
+                type="number"
+                min={1}
+                max={20}
+                className="mmw-input input-compact num"
+                value={newSlotQty}
+                onChange={(e) => setNewSlotQty(e.target.value)}
+              />
+              <Button type="button" variant="secondary" size="sm" onClick={addSlot}>
+                + Añadir función
+              </Button>
+            </div>
 
-        <div className="form-field">
-          <label htmlFor="svc-hora-fin">Hora fin</label>
-          <input
-            id="svc-hora-fin"
-            type="time"
-            className="input-control"
-            value={horaFin}
-            onChange={(e) => setHoraFin(e.target.value)}
-          />
-        </div>
-      </div>
+            {slots.length > 0 && (
+              <ul className="tag-list" aria-label="Funciones requeridas configuradas">
+                {slots.map((slot) => (
+                  <li key={slot.id} className="meta-pill">
+                    <span>
+                      {slot.funcion} ({slot.cantidad})
+                    </span>
+                    <button
+                      type="button"
+                      className="mmw-chip-remove"
+                      onClick={() => removeSlot(slot.id)}
+                      aria-label={`Quitar función ${slot.funcion}`}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </FormSection>
 
-      <div className="form-grid-3">
-        <div className="form-field">
-          <label htmlFor="svc-estado">Estado</label>
-          <select
-            id="svc-estado"
-            className="input-control"
-            value={estado}
-            onChange={(e) => setEstado(e.target.value as ServiceStatus)}
-          >
-            {EDITABLE_STATUS_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
+          <FormSection title="Notas de coordinación">
+            <div className="form-grid-2">
+              <TextAreaField
+                id="svc-desc"
+                label="Descripción"
+                rows={2}
+                value={descripcion}
+                onChange={(e) => setDescripcion(e.target.value)}
+              />
+              <TextAreaField
+                id="svc-notas"
+                label="Notas"
+                rows={2}
+                value={notas}
+                onChange={(e) => setNotas(e.target.value)}
+              />
+            </div>
+          </FormSection>
 
-        <div className="form-field">
-          <label htmlFor="svc-ubicacion">Ubicación</label>
-          <input
-            id="svc-ubicacion"
-            type="text"
-            className="input-control"
-            value={ubicacion}
-            onChange={(e) => setUbicacion(e.target.value)}
-            placeholder="Ej. Templo principal"
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="svc-responsable">Responsable local</label>
-          <select
-            id="svc-responsable"
-            className="input-control"
-            value={responsableId}
-            onChange={(e) => setResponsableId(e.target.value)}
-          >
-            <option value="">Sin asignar</option>
-            {members.map((m) => (
-              <option key={m.membership.id} value={m.membership.id}>
-                {m.user.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="svc-setlist">Setlist asociado (opcional)</label>
-          <select
-            id="svc-setlist"
-            className="input-control"
-            value={setlistId}
-            onChange={(e) => setSetlistId(e.target.value)}
-          >
-            <option value="">Ninguno</option>
-            {setlists.map((s) => (
-              <option key={s.setlist.id} value={s.setlist.id}>
-                {s.setlist.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="svc-setlist-version">Versión concreta del setlist</label>
-          <select
-            id="svc-setlist-version"
-            className="input-control"
-            value={setlistVersionId}
-            onChange={(e) => setSetlistVersionId(e.target.value)}
-            disabled={!setlistId || availableVersions.length === 0}
-          >
-            <option value="">
-              {!setlistId
-                ? 'Selecciona primero un setlist'
-                : availableVersions.length === 0
-                  ? 'Sin instantáneas congeladas'
-                  : 'Sin versión fijada'}
-            </option>
-            {availableVersions.map((v) => (
-              <option key={v.id} value={v.id}>
-                v{v.numero_version} ·{' '}
-                {v.estado_publicacion === 'instantanea_local'
-                  ? 'Instantánea local'
-                  : 'Publicada oficialmente'}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      <div className="sub-form form-stack">
-        <h3>Funciones musicales requeridas</h3>
-        <div className="line-editor-inputs">
-          <input
-            aria-label="Nueva función requerida"
-            type="text"
-            className="input-control"
-            value={newSlotName}
-            onChange={(e) => setNewSlotName(e.target.value)}
-            placeholder="Ej. Voz principal, Piano, Guitarra, Batería"
-          />
-          <input
-            aria-label="Cantidad requerida"
-            type="number"
-            min={1}
-            max={20}
-            className="input-control input-compact"
-            value={newSlotQty}
-            onChange={(e) => setNewSlotQty(e.target.value)}
-          />
-          <button type="button" className="btn-secundario btn-compact" onClick={addSlot}>
-            + Añadir función
-          </button>
-        </div>
-
-        {slots.length > 0 && (
-          <ul className="tag-list" aria-label="Funciones requeridas configuradas">
-            {slots.map((slot) => (
-              <li key={slot.id} className="meta-pill">
-                {slot.funcion} ({slot.cantidad})
-                <button
-                  type="button"
-                  className="btn-peligro btn-compact"
-                  style={{ marginLeft: '0.4rem', minHeight: '24px', padding: '0 0.4rem' }}
-                  onClick={() => removeSlot(slot.id)}
-                  aria-label={`Quitar función ${slot.funcion}`}
-                >
-                  ×
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="form-grid-2">
-        <div className="form-field">
-          <label htmlFor="svc-desc">Descripción</label>
-          <textarea
-            id="svc-desc"
-            className="input-control"
-            rows={2}
-            value={descripcion}
-            onChange={(e) => setDescripcion(e.target.value)}
-          />
-        </div>
-
-        <div className="form-field">
-          <label htmlFor="svc-notas">Notas</label>
-          <textarea
-            id="svc-notas"
-            className="input-control"
-            rows={2}
-            value={notas}
-            onChange={(e) => setNotas(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="form-actions">
-        <button type="submit" className="btn-primario" disabled={saving}>
-          {saving ? 'Guardando...' : 'Guardar servicio'}
-        </button>
-        <button type="button" className="btn-secundario" onClick={onCancel} disabled={saving}>
-          Cancelar
-        </button>
-      </div>
-    </form>
+          <div className="form-actions">
+            <Button type="submit" variant="primary" loading={saving}>
+              {saving ? 'Guardando...' : 'Guardar servicio'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
+              Cancelar
+            </Button>
+          </div>
+        </form>
+      </Surface>
   );
 };

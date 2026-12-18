@@ -16,6 +16,30 @@ import { canPerformPermissionAction } from '../../domain/permissions';
 import { validateMemberInput, validatePerfilMusicalInput } from '../../domain/teamAndServiceValidation';
 import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import {
+  AppIcon,
+  Button,
+  Chip,
+  EmptyState,
+  FormSection,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  PageHeader,
+  SearchField,
+  SectionHeader,
+  SelectField,
+  Surface,
+  SwitchControl,
+  TextField,
+} from '../design-system';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'JN';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 type TeamService = ReturnType<typeof createTeamService>;
 
@@ -313,82 +337,70 @@ export const TeamPage = ({
     const isEdit = view.mode === 'edit';
     return (
       <div className="page-stack">
-        <form
-          className="panel-card form-stack"
-          onSubmit={(e) => void handleSaveMember(e, isEdit ? view.membershipId : undefined)}
-          noValidate
-        >
-          <div className="panel-header">
-            <h2>{isEdit ? 'Editar integrante local' : 'Nuevo integrante local'}</h2>
-          </div>
-
-          <p className="field-help">
-            Este registro es local en el dispositivo (sin cuenta autenticada ni verificación en
-            servidor). Los perfiles musicales se registran por separado y no otorgan permisos de
-            administración.
-          </p>
-
-          {error && (
-            <div className="alert-rojo form-alert" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="form-field">
-            <label htmlFor="member-nombre">Nombre completo *</label>
-            <input
-              id="member-nombre"
-              type="text"
-              className="input-control"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej. María Pérez"
-              required
+        <Surface variant="elevated" className="mmw-form-surface">
+          <form
+            className="form-stack"
+            onSubmit={(e) => void handleSaveMember(e, isEdit ? view.membershipId : undefined)}
+            noValidate
+          >
+            <SectionHeader
+              title={isEdit ? 'Editar integrante local' : 'Nuevo integrante local'}
+              subtitle="Registro local en dispositivo (independiente de la autenticación remota y de los roles de permiso)."
             />
-          </div>
 
-          <div className="form-grid-2">
-            <div className="form-field">
-              <label htmlFor="member-email">Correo electrónico (opcional, privado)</label>
-              <input
-                id="member-email"
-                type="email"
-                className="input-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="nombre@ejemplo.com"
+            {error && (
+              <InlineNotice tone="danger" role="alert">
+                {error}
+              </InlineNotice>
+            )}
+
+            <FormSection title="Identidad y contacto">
+              <TextField
+                id="member-nombre"
+                label="Nombre completo"
+                required
+                type="text"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. María Pérez"
               />
-            </div>
 
-            <div className="form-field">
-              <label htmlFor="member-telefono">Teléfono (opcional, privado)</label>
-              <input
-                id="member-telefono"
-                type="tel"
-                className="input-control"
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                placeholder="+1 555 0100"
-              />
-            </div>
-          </div>
+              <div className="form-grid-2">
+                <TextField
+                  id="member-email"
+                  label="Correo electrónico (opcional, privado)"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="nombre@ejemplo.com"
+                />
+                <TextField
+                  id="member-telefono"
+                  label="Teléfono (opcional, privado)"
+                  type="tel"
+                  value={telefono}
+                  onChange={(e) => setTelefono(e.target.value)}
+                  placeholder="+1 555 0100"
+                />
+              </div>
+            </FormSection>
 
-          <div className="form-actions">
-            <button type="submit" className="btn-primario">
-              {isEdit ? 'Guardar cambios' : 'Registrar integrante'}
-            </button>
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => {
-                setError(null);
-                setView(isEdit ? { mode: 'detail', membershipId: view.membershipId } : { mode: 'list' });
-              }}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
+            <div className="form-actions">
+              <Button type="submit" variant="primary">
+                {isEdit ? 'Guardar cambios' : 'Registrar integrante'}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setError(null);
+                  setView(isEdit ? { mode: 'detail', membershipId: view.membershipId } : { mode: 'list' });
+                }}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </form>
+        </Surface>
       </div>
     );
   }
@@ -397,9 +409,7 @@ export const TeamPage = ({
     if (!selectedMember || selectedMember.membership.id !== view.membershipId) {
       return (
         <div className="page-stack">
-          <div className="panel-card" role="status">
-            Cargando perfil del integrante…
-          </div>
+          <LoadingState label="Cargando perfil del integrante…" />
         </div>
       );
     }
@@ -410,70 +420,71 @@ export const TeamPage = ({
 
     return (
       <div className="page-stack">
-        <div className="detail-topbar">
+        <div className="st-sticky-detail-bar">
           <button
             type="button"
-            className="btn-secundario btn-compact"
+            className="st-back-link"
             onClick={() => setView({ mode: 'list' })}
           >
-            ← Volver al equipo
+            <AppIcon name="arrow_back" size={18} />
+            <span>Volver al equipo</span>
           </button>
           <div className="detail-actions">
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setError(null);
                 setView({ mode: 'edit', membershipId: selectedMember.membership.id });
               }}
             >
               Editar datos
-            </button>
-            <button
-              type="button"
-              className={isArchived ? 'btn-primario btn-compact' : 'btn-peligro btn-compact'}
+            </Button>
+            <Button
+              variant={isArchived ? 'primary' : 'danger'}
+              size="sm"
               onClick={() =>
                 void handleToggleArchive(selectedMember.membership.id, !isArchived)
               }
             >
               {isArchived ? 'Reactivar registro' : 'Archivar registro'}
-            </button>
+            </Button>
           </div>
         </div>
 
         {error && (
-          <div className="alert-rojo form-alert" role="alert">
+          <InlineNotice tone="danger" role="alert">
             {error}
-          </div>
+          </InlineNotice>
         )}
 
         {statusMessage && (
-          <div className="alert-azul form-alert" role="status">
+          <InlineNotice tone="info" role="status">
             {statusMessage}
-          </div>
+          </InlineNotice>
         )}
 
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h1>{selectedMember.user.nombre}</h1>
-              <p className="page-subtitle">
-                {selectedMember.user.es_registro_local
-                  ? 'Registro local · Sin cuenta verificada'
-                  : 'Cuenta verificada'}
-              </p>
-            </div>
-            <div className="badge-row">
-              <span className={isArchived ? 'badge-rojo' : 'badge-local'}>
-                {isArchived ? 'Archivado / retirado' : `Estado: ${selectedMember.membership.estado}`}
-              </span>
-              <span className="meta-pill">
-                Rol de autorización:{' '}
-                {selectedMember.membership.rol ??
-                  (activeRemoteMembership ? 'Sin rol asignado' : 'Sin asignar (Fase 4)')}
-              </span>
-            </div>
-          </div>
+        <Surface variant="spotlight">
+          <SectionHeader
+            title={selectedMember.user.nombre}
+            subtitle={
+              selectedMember.user.es_registro_local
+                ? 'Registro local · Sin cuenta verificada'
+                : 'Cuenta verificada'
+            }
+            action={
+              <div className="badge-row">
+                <Chip tone={isArchived ? 'danger' : 'accent'}>
+                  {isArchived ? 'Archivado / retirado' : `Estado: ${selectedMember.membership.estado}`}
+                </Chip>
+                <Chip>
+                  Rol de autorización:{' '}
+                  {selectedMember.membership.rol ??
+                    (activeRemoteMembership ? 'Sin rol asignado' : 'Sin asignar (Fase 4)')}
+                </Chip>
+              </div>
+            }
+          />
 
           <h2>Datos de contacto</h2>
           <dl className="meta-strip">
@@ -490,58 +501,112 @@ export const TeamPage = ({
               <dd>{selectedMember.membership.origen}</dd>
             </div>
           </dl>
-        </section>
+        </Surface>
 
         {authService &&
           gateway &&
           canPerformPermissionAction('team:manage_members', {
             membership: activeRemoteMembership,
           }) && (
-            <section className="panel-card">
-              <h2>Gobernanza remota de membresía (Administrador en línea)</h2>
+            <Surface variant="elevated" className="form-stack">
+              <SectionHeader
+                title="Gobernanza remota de membresía (Administrador en línea)"
+                level="h2"
+              />
               <div className="form-grid-3">
-                  <div className="form-field">
-                    <label htmlFor="gov-role-select">Rol asignado</label>
-                    <select
-                      id="gov-role-select"
-                      className="input-control"
-                      value={govRole}
-                      onChange={(e) => setGovRole(e.target.value as TeamRole)}
-                    >
-                      {TEAM_ROLES.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="form-field">
-                    <label htmlFor="gov-state-select">Estado de membresía</label>
-                    <select
-                      id="gov-state-select"
-                      className="input-control"
-                      value={govState}
-                      onChange={(e) => setGovState(e.target.value as MembershipState)}
-                    >
-                      <option value="activa">activa</option>
-                      <option value="suspendida">suspendida</option>
-                      <option value="revocada">revocada</option>
-                      <option value="retirada">retirada</option>
-                    </select>
-                  </div>
-                  <div className="form-actions">
-                    <button
-                      type="button"
-                      className="btn-primario btn-compact"
+                <SelectField
+                  id="gov-role-select"
+                  label="Rol asignado"
+                  value={govRole}
+                  onChange={(e) => setGovRole(e.target.value as TeamRole)}
+                >
+                  {TEAM_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {r}
+                    </option>
+                  ))}
+                </SelectField>
+                <SelectField
+                  id="gov-state-select"
+                  label="Estado de membresía"
+                  value={govState}
+                  onChange={(e) => setGovState(e.target.value as MembershipState)}
+                >
+                  <option value="activa">activa</option>
+                  <option value="suspendida">suspendida</option>
+                  <option value="revocada">revocada</option>
+                  <option value="retirada">retirada</option>
+                </SelectField>
+                <div className="form-actions mmw-field-align-end">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={!isOnline}
+                    onClick={async () => {
+                      setError(null);
+                      try {
+                        await authService.updateMembershipAccess(gateway, isOnline, {
+                          teamMemberships: members.map((m) => m.membership),
+                          targetMembershipId: selectedMember.membership.id,
+                          newRol: govState === 'activa' ? govRole : selectedMember.membership.rol,
+                          newEstado: govState,
+                          actorMembership: activeRemoteMembership!,
+                        });
+                        await Promise.all([
+                          loadMemberDetail(selectedMember.membership.id),
+                          loadList(),
+                          onPendingChange(),
+                        ]);
+                        setStatusMessage('Rol y estado de membresía actualizados en servidor.');
+                      } catch (err) {
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : 'No se pudo actualizar el acceso de la membresía.',
+                        );
+                      }
+                    }}
+                  >
+                    Aplicar cambios remotos
+                  </Button>
+                </div>
+              </div>
+
+              {selectedMember.membership.origen === 'registro_local' && (
+                <div className="form-grid-3 sub-form">
+                  <TextField
+                    id="link-verif-email"
+                    label="Vincular correo verificado"
+                    type="email"
+                    value={linkEmail}
+                    onChange={(e) => setLinkEmail(e.target.value)}
+                    placeholder="integrante@iglesia.org"
+                  />
+                  <SelectField
+                    id="link-verif-role"
+                    label="Rol inicial tras vincular"
+                    value={linkRole}
+                    onChange={(e) => setLinkRole(e.target.value as TeamRole)}
+                  >
+                    {TEAM_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <div className="form-actions mmw-field-align-end">
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       disabled={!isOnline}
                       onClick={async () => {
                         setError(null);
                         try {
-                          await authService.updateMembershipAccess(gateway, isOnline, {
-                            teamMemberships: members.map((m) => m.membership),
-                            targetMembershipId: selectedMember.membership.id,
-                            newRol: govState === 'activa' ? govRole : selectedMember.membership.rol,
-                            newEstado: govState,
+                          await authService.linkLocalMemberToVerifiedAccount(gateway, isOnline, {
+                            teamId: activeTeam.id,
+                            localMembershipId: selectedMember.membership.id,
+                            targetEmail: linkEmail,
+                            assignedRol: linkRole,
                             actorMembership: activeRemoteMembership!,
                           });
                           await Promise.all([
@@ -549,177 +614,100 @@ export const TeamPage = ({
                             loadList(),
                             onPendingChange(),
                           ]);
-                          setStatusMessage('Rol y estado de membresía actualizados en servidor.');
+                          setStatusMessage('Registro local vinculado a cuenta verificada.');
                         } catch (err) {
                           setError(
                             err instanceof Error
                               ? err.message
-                              : 'No se pudo actualizar el acceso de la membresía.',
+                              : 'No se pudo vincular el perfil local.',
                           );
                         }
                       }}
                     >
-                      Aplicar cambios remotos
-                    </button>
+                      Vincular cuenta
+                    </Button>
                   </div>
                 </div>
+              )}
+            </Surface>
+          )}
 
-                {selectedMember.membership.origen === 'registro_local' && (
-                  <div className="form-grid-3 sub-form">
-                    <div className="form-field">
-                      <label htmlFor="link-verif-email">Vincular correo verificado</label>
-                      <input
-                        id="link-verif-email"
-                        type="email"
-                        className="input-control"
-                        value={linkEmail}
-                        onChange={(e) => setLinkEmail(e.target.value)}
-                        placeholder="integrante@iglesia.org"
-                      />
-                    </div>
-                    <div className="form-field">
-                      <label htmlFor="link-verif-role">Rol inicial tras vincular</label>
-                      <select
-                        id="link-verif-role"
-                        className="input-control"
-                        value={linkRole}
-                        onChange={(e) => setLinkRole(e.target.value as TeamRole)}
-                      >
-                        {TEAM_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="form-actions">
-                      <button
-                        type="button"
-                        className="btn-secundario btn-compact"
-                        disabled={!isOnline}
-                        onClick={async () => {
-                          setError(null);
-                          try {
-                            await authService.linkLocalMemberToVerifiedAccount(gateway, isOnline, {
-                              teamId: activeTeam.id,
-                              localMembershipId: selectedMember.membership.id,
-                              targetEmail: linkEmail,
-                              assignedRol: linkRole,
-                              actorMembership: activeRemoteMembership!,
-                            });
-                            await Promise.all([
-                              loadMemberDetail(selectedMember.membership.id),
-                              loadList(),
-                              onPendingChange(),
-                            ]);
-                            setStatusMessage('Registro local vinculado a cuenta verificada.');
-                          } catch (err) {
-                            setError(
-                              err instanceof Error
-                                ? err.message
-                                : 'No se pudo vincular el perfil local.',
-                            );
-                          }
-                        }}
-                      >
-                        Vincular cuenta
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </section>
-            )}
-
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h2>Perfiles musicales ({selectedMember.perfiles.length})</h2>
-              <p className="field-help">
-                Los instrumentos y habilidades son independientes de los roles de permiso.
-              </p>
-            </div>
-            <button
-              type="button"
-              className="btn-primario btn-compact"
-              onClick={() => {
-                resetProfileForm();
-                setShowProfileForm((v) => !v);
-              }}
-            >
-              {showProfileForm ? 'Cerrar' : '+ Añadir perfil musical'}
-            </button>
-          </div>
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title={`Perfiles musicales (${selectedMember.perfiles.length})`}
+            subtitle="Los instrumentos y habilidades son independientes de los roles de permiso."
+            action={
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  resetProfileForm();
+                  setShowProfileForm((v) => !v);
+                }}
+              >
+                {showProfileForm ? 'Cerrar' : '+ Añadir perfil musical'}
+              </Button>
+            }
+          />
 
           {showProfileForm && (
             <form className="form-stack sub-form" onSubmit={handleSaveProfile} noValidate>
               <div className="form-grid-2">
-                <div className="form-field">
-                  <label htmlFor="profile-instrumento">Instrumento / Voz *</label>
-                  <input
-                    id="profile-instrumento"
-                    type="text"
-                    className="input-control"
-                    value={instrumento}
-                    onChange={(e) => setInstrumento(e.target.value)}
-                    placeholder="Ej. Guitarra eléctrica, Piano, Voz"
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label htmlFor="profile-funcion">Función musical</label>
-                  <input
-                    id="profile-funcion"
-                    type="text"
-                    className="input-control"
-                    value={funcion}
-                    onChange={(e) => setFuncion(e.target.value)}
-                    placeholder="Ej. Vocalista principal, Guitarra líder"
-                  />
-                </div>
-              </div>
-
-              <div className="form-grid-2">
-                <div className="form-field">
-                  <label htmlFor="profile-nivel">Nivel de habilidad</label>
-                  <select
-                    id="profile-nivel"
-                    className="input-control"
-                    value={habilidadNivel}
-                    onChange={(e) => setHabilidadNivel(e.target.value as SkillLevel)}
-                  >
-                    {SKILL_LEVELS.map((lvl) => (
-                      <option key={lvl} value={lvl}>
-                        {SKILL_LABELS[lvl]}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <label className="checkbox-inline">
-                  <input
-                    type="checkbox"
-                    checked={esPrincipal}
-                    onChange={(e) => setEsPrincipal(e.target.checked)}
-                  />
-                  Función principal en el equipo
-                </label>
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="profile-notas">Notas musicales</label>
-                <input
-                  id="profile-notas"
+                <TextField
+                  id="profile-instrumento"
+                  label="Instrumento / Voz"
+                  required
                   type="text"
-                  className="input-control"
-                  value={notasPerfil}
-                  onChange={(e) => setNotasPerfil(e.target.value)}
+                  value={instrumento}
+                  onChange={(e) => setInstrumento(e.target.value)}
+                  placeholder="Ej. Guitarra eléctrica, Piano, Voz"
+                />
+                <TextField
+                  id="profile-funcion"
+                  label="Función musical"
+                  type="text"
+                  value={funcion}
+                  onChange={(e) => setFuncion(e.target.value)}
+                  placeholder="Ej. Vocalista principal, Guitarra líder"
                 />
               </div>
 
+              <div className="form-grid-2">
+                <SelectField
+                  id="profile-nivel"
+                  label="Nivel de habilidad"
+                  value={habilidadNivel}
+                  onChange={(e) => setHabilidadNivel(e.target.value as SkillLevel)}
+                >
+                  {SKILL_LEVELS.map((lvl) => (
+                    <option key={lvl} value={lvl}>
+                      {SKILL_LABELS[lvl]}
+                    </option>
+                  ))}
+                </SelectField>
+
+                <div className="mmw-field-align-end">
+                  <SwitchControl
+                    id="profile-es-principal"
+                    label="Función principal en el equipo"
+                    checked={esPrincipal}
+                    onChange={setEsPrincipal}
+                  />
+                </div>
+              </div>
+
+              <TextField
+                id="profile-notas"
+                label="Notas musicales"
+                type="text"
+                value={notasPerfil}
+                onChange={(e) => setNotasPerfil(e.target.value)}
+              />
+
               <div className="form-actions">
-                <button type="submit" className="btn-primario btn-compact">
+                <Button type="submit" variant="primary" size="sm">
                   {editingProfileId ? 'Actualizar perfil' : 'Guardar perfil musical'}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -729,25 +717,22 @@ export const TeamPage = ({
               Aún no tiene instrumentos o funciones musicales registradas en este equipo.
             </p>
           ) : (
-            <ul className="song-list" aria-label="Perfiles musicales del integrante">
+            <ul className="mmw-list" aria-label="Perfiles musicales del integrante">
               {selectedMember.perfiles.map((p) => (
-                <li key={p.id} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>
-                        {p.instrumento}
-                        {p.funcion ? ` · ${p.funcion}` : ''}
-                      </strong>
-                      <p className="field-help">
-                        {p.habilidad_nivel ? `Nivel: ${SKILL_LABELS[p.habilidad_nivel]}` : ''}
-                        {p.es_principal ? ' · Principal' : ''}
-                      </p>
-                      {p.notas && <p className="arrangement-notes">{p.notas}</p>}
-                    </div>
+                <ListRow
+                  key={p.id}
+                  title={`${p.instrumento}${p.funcion ? ` · ${p.funcion}` : ''}`}
+                  subtitle={`${p.habilidad_nivel ? `Nivel: ${SKILL_LABELS[p.habilidad_nivel]}` : ''}${
+                    p.es_principal ? ' · Principal' : ''
+                  }`}
+                  meta={
+                    p.notas ? <p className="arrangement-notes">{p.notas}</p> : undefined
+                  }
+                  trailing={
                     <div className="detail-actions">
-                      <button
-                        type="button"
-                        className="btn-secundario btn-compact"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         onClick={() => {
                           setEditingProfileId(p.id);
                           setInstrumento(p.instrumento);
@@ -759,59 +744,62 @@ export const TeamPage = ({
                         }}
                       >
                         Editar
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-peligro btn-compact"
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
                         onClick={() => void handleDeleteProfile(p.id)}
                       >
                         Quitar
-                      </button>
+                      </Button>
                     </div>
-                  </div>
-                </li>
+                  }
+                />
               ))}
             </ul>
           )}
-        </section>
+        </Surface>
 
-        <section className="panel-card">
-          <h2>Asignaciones e historial de participación ({memberAssignments.length})</h2>
+        <section className="field-band">
+          <SectionHeader
+            title={`Asignaciones e historial de participación (${memberAssignments.length})`}
+          />
           {memberAssignments.length === 0 ? (
             <p className="empty-hint">Este integrante aún no tiene asignaciones registradas.</p>
           ) : (
-            <ul className="song-list" aria-label="Asignaciones del integrante">
+            <ul className="mmw-list" aria-label="Asignaciones del integrante">
               {memberAssignments.map(({ assignment, service, participations, vigente }) => (
-                <li key={assignment.id} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>
-                        {service.titulo} · {assignment.funcion_musical}
-                      </strong>
-                      <p className="field-help">
-                        {formatDisplayDate(service.fecha)} · {service.hora_inicio}
-                      </p>
-                      {vigente && (
-                        <p className="field-help">
-                          Última respuesta: <strong>{vigente.respuesta}</strong>
-                          {vigente.comentario ? ` (${vigente.comentario})` : ''} · Historial:{' '}
-                          {participations.length}
-                        </p>
-                      )}
-                    </div>
-                    <span
-                      className={
+                <ListRow
+                  key={assignment.id}
+                  title={`${service.titulo} · ${assignment.funcion_musical}`}
+                  subtitle={
+                    <span className="num">
+                      {formatDisplayDate(service.fecha)} · {service.hora_inicio}
+                    </span>
+                  }
+                  meta={
+                    vigente ? (
+                      <span className="num">
+                        Última respuesta: <strong>{vigente.respuesta}</strong>
+                        {vigente.comentario ? ` (${vigente.comentario})` : ''} · Historial:{' '}
+                        {participations.length}
+                      </span>
+                    ) : undefined
+                  }
+                  trailing={
+                    <Chip
+                      tone={
                         service.estado === 'cancelado' || assignment.estado === 'rechazada'
-                          ? 'badge-rojo'
-                          : 'badge-local'
+                          ? 'danger'
+                          : 'accent'
                       }
                     >
                       {service.estado === 'cancelado'
                         ? 'Servicio cancelado (no vigente)'
                         : assignment.estado}
-                    </span>
-                  </div>
-                </li>
+                    </Chip>
+                  }
+                />
               ))}
             </ul>
           )}
@@ -822,117 +810,110 @@ export const TeamPage = ({
 
   return (
     <div className="page-stack">
-      <header className="page-header">
-        <div>
-          <h1>Equipo</h1>
-          <p className="page-subtitle">Equipo local · Sin autenticación remota</p>
-        </div>
-        <button
-          type="button"
-          className="btn-primario"
-          onClick={() => {
-            resetMemberForm();
-            setError(null);
-            setStatusMessage(null);
-            setView({ mode: 'create' });
-          }}
-        >
-          + Nuevo integrante
-        </button>
-      </header>
+      <PageHeader
+        title="Equipo"
+        subtitle="Equipo local · Sin autenticación remota"
+        action={
+          <Button
+            variant="primary"
+            onClick={() => {
+              resetMemberForm();
+              setError(null);
+              setStatusMessage(null);
+              setView({ mode: 'create' });
+            }}
+          >
+            + Nuevo integrante
+          </Button>
+        }
+      />
 
-      <section className="panel-card">
-        <div className="panel-header">
-          <div>
-            <h2>{activeTeam.nombre}</h2>
-            {activeTeam.descripcion && <p className="page-subtitle">{activeTeam.descripcion}</p>}
-          </div>
-          <span className="badge-local">{summary.totalActive} registros locales</span>
-        </div>
+      <Surface variant="spotlight">
+        <SectionHeader
+          title={activeTeam.nombre}
+          subtitle={activeTeam.descripcion || undefined}
+          action={
+            <Chip tone="accent">
+              <span className="num">
+                {summary.totalActive}{' '}
+                {summary.totalActive === 1 ? 'registro local' : 'registros locales'}
+              </span>
+            </Chip>
+          }
+        />
 
         {summary.instruments.length > 0 && (
           <div className="tag-list" aria-label="Resumen de instrumentos del equipo">
             {summary.instruments.map((item) => (
-              <span key={item.instrumento} className="meta-pill">
+              <Chip key={item.instrumento} className="num">
                 {item.instrumento}: {item.cantidad}
-              </span>
+              </Chip>
             ))}
           </div>
         )}
         <p className="field-help">
           Los registros de integrantes se guardan únicamente en IndexedDB de este navegador. Las
-          invitaciones, aprobación de solicitudes y roles de permiso estarán disponibles en la Fase 4.
+          invitaciones y roles se sincronizan al conectar tu cuenta en Equipo remoto.
         </p>
-      </section>
+      </Surface>
 
-      <section className="panel-card search-bar-card">
+      <Surface variant="subtle" className="search-bar-card">
         <div className="search-controls">
-          <div className="form-field search-input-wrap">
-            <label htmlFor="team-search">Buscar integrante</label>
-            <input
-              id="team-search"
-              type="search"
-              className="input-control"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Nombre, correo o instrumento..."
-            />
-          </div>
-          <div className="form-field">
-            <label htmlFor="team-inst-filter">Filtrar instrumento / función</label>
-            <input
-              id="team-inst-filter"
-              type="text"
-              className="input-control"
-              value={instrumentFilter}
-              onChange={(e) => setInstrumentFilter(e.target.value)}
-              placeholder="Ej. Guitarra, Piano"
-            />
-          </div>
-          <label className="checkbox-inline">
-            <input
-              type="checkbox"
-              checked={includeArchived}
-              onChange={(e) => setIncludeArchived(e.target.checked)}
-            />
-            Mostrar archivados
-          </label>
+          <SearchField
+            id="team-search"
+            label="Buscar integrante"
+            className="search-input-wrap"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery('')}
+            placeholder="Nombre o instrumento"
+          />
+          <TextField
+            id="team-inst-filter"
+            label="Filtrar instrumento / función"
+            type="text"
+            value={instrumentFilter}
+            onChange={(e) => setInstrumentFilter(e.target.value)}
+            placeholder="Ej. Guitarra, Piano"
+          />
+          <SwitchControl
+            id="team-include-archived"
+            label="Mostrar archivados"
+            checked={includeArchived}
+            onChange={setIncludeArchived}
+          />
         </div>
-      </section>
+      </Surface>
 
       {error && (
-        <div className="alert-rojo form-alert" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {statusMessage && (
-        <div className="alert-azul form-alert" role="status">
+        <InlineNotice tone="info" role="status">
           {statusMessage}
-        </div>
+        </InlineNotice>
       )}
 
       {loading ? (
-        <div className="panel-card" role="status">
-          Cargando integrantes desde IndexedDB…
-        </div>
+        <LoadingState label="Cargando integrantes desde IndexedDB…" />
       ) : members.length === 0 ? (
-        <div className="panel-card empty-state">
-          <h2>No hay integrantes registrados</h2>
-          <p className="empty-hint">
-            Registra integrantes localmente y asigna sus instrumentos o funciones musicales.
-          </p>
-        </div>
+        <EmptyState
+          title="No hay integrantes registrados"
+          description="Registra integrantes localmente y asigna sus instrumentos o funciones musicales."
+        />
       ) : (
-        <ul className="song-list" aria-label="Listado de integrantes">
+        <ul className="mmw-list" aria-label="Listado de integrantes">
           {members.map(({ user, membership, perfiles }) => {
             const isArchived =
               membership.estado === 'retirada' || membership.estado === 'revocada';
             return (
-              <li key={membership.id} className="song-card">
+              <li key={membership.id} className="mmw-list-row">
                 <button
                   type="button"
-                  className="song-card-trigger"
+                  className="mmw-list-row-trigger"
                   onClick={() => {
                     setStatusMessage(null);
                     setShowProfileForm(false);
@@ -940,25 +921,39 @@ export const TeamPage = ({
                     setView({ mode: 'detail', membershipId: membership.id });
                   }}
                 >
-                  <div>
-                    <h3>{user.nombre}</h3>
-                    {perfiles.length > 0 ? (
-                      <div className="tag-list" style={{ marginTop: '0.35rem' }}>
-                        {perfiles.map((p) => (
-                          <span key={p.id} className="tag-pill">
-                            {p.instrumento}
-                            {p.funcion ? ` (${p.funcion})` : ''}
-                          </span>
-                        ))}
-                      </div>
-                    ) : (
-                      <p className="field-help">Sin perfil musical registrado</p>
-                    )}
-                  </div>
-                  <div className="song-card-meta">
-                    <span className={isArchived ? 'badge-rojo' : 'badge-local'}>
-                      {isArchived ? 'Archivado' : 'Registro local'}
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 'var(--space-3)',
+                      minWidth: 0,
+                      flex: '1 1 220px',
+                    }}
+                  >
+                    <span
+                      className={`st-avatar ${isArchived ? 'st-avatar--subtle' : 'st-avatar--accent'}`}
+                      aria-hidden="true"
+                    >
+                      {getInitials(user.nombre)}
                     </span>
+                    <div className="mmw-list-row-main">
+                      <span className="mmw-list-row-title">{user.nombre}</span>
+                      <div className="mmw-list-row-sub">
+                        {perfiles.length > 0
+                          ? perfiles
+                              .map((p) => `${p.instrumento}${p.funcion ? ` (${p.funcion})` : ''}`)
+                              .join(' · ')
+                          : 'Sin perfil musical registrado'}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mmw-list-row-trailing">
+                    <Chip tone={isArchived ? 'danger' : membership.rol ? 'success' : 'neutral'}>
+                      {isArchived
+                        ? 'Archivado'
+                        : membership.rol ?? 'Registro local'}
+                    </Chip>
+                    <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
                   </div>
                 </button>
               </li>

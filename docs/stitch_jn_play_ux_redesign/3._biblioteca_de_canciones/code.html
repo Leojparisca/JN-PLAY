@@ -1,0 +1,434 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canciones — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Header -->
+    <header class="px-page-x pt-xl pb-md flex items-center justify-between">
+      <div class="flex flex-col">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface">Canciones</h1>
+        <span id="song-count" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">6 canciones disponibles</span>
+      </div>
+      <button id="btn-add-song" hidden data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Agregar</span>
+      </button>
+    </header>
+
+    <!-- Prominent Search & Quick Filters -->
+    <div class="px-page-x pb-md flex flex-col gap-md border-b border-light-outline-variant">
+      <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="relative flex items-center w-full" onsubmit="return false;">
+        <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-md pointer-events-none" aria-hidden="true">search</span>
+        <input id="song-search" type="search" aria-label="Buscar canción, autor o tonalidad" placeholder="Buscar por título, autor o tono..." class="w-full min-h-[44px] pl-[40px] pr-lg py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </form>
+
+      <!-- Filter Chips -->
+      <div class="flex items-center gap-sm overflow-x-auto pb-xs" role="group" aria-label="Filtrar biblioteca">
+        <button type="button" data-filter="all" class="filter-chip px-md py-xs min-h-[36px] rounded-full bg-near-black text-pure-white font-label text-label-md whitespace-nowrap">
+          Todas
+        </button>
+        <button type="button" data-filter="Sol" class="filter-chip px-md py-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
+          Tono Sol (G)
+        </button>
+        <button type="button" data-filter="Re" class="filter-chip px-md py-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
+          Tono Re (D)
+        </button>
+        <button type="button" data-filter="lento" class="filter-chip px-md py-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
+          Adoración (&lt; 80 BPM)
+        </button>
+        <button type="button" data-filter="alegre" class="filter-chip px-md py-xs min-h-[36px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap">
+          Celebración (&gt; 100 BPM)
+        </button>
+      </div>
+    </div>
+
+    <!-- Song List -->
+    <main class="flex-1 px-page-x pb-[96px]">
+      <ul id="song-list" data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="divide-y divide-light-outline-variant">
+        <li class="song-row" data-title="tu fidelidad" data-author="marcos witt" data-key="Sol" data-bpm="72">
+          <a href="../cancion-detalle/CancionDetalle.html?song=tu-fidelidad" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tu fidelidad</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Marcos Witt · 2 arreglos</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">Sol (G)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">72 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="song-row" data-title="digno y santo" data-author="kari jobe" data-key="Re" data-bpm="68">
+          <a href="../cancion-detalle/CancionDetalle.html?song=digno-y-santo" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Digno y Santo</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Kari Jobe · Arreglo acústico</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">Re (D)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">68 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="song-row" data-title="aquí estoy" data-author="hillsong" data-key="La" data-bpm="74">
+          <a href="../cancion-detalle/CancionDetalle.html?song=aqui-estoy" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Aquí estoy</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Hillsong en Español · Congregacional</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">La (A)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">74 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="song-row" data-title="eres mi respirar" data-author="michael w smith" data-key="Sol" data-bpm="70">
+          <a href="../cancion-detalle/CancionDetalle.html?song=eres-mi-respirar" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Eres mi respirar</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Michael W. Smith · Piano y voz</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">Sol (G)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">70 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="song-row" data-title="bueno es dios" data-author="don moen" data-key="La" data-bpm="118">
+          <a href="../cancion-detalle/CancionDetalle.html?song=bueno-es-dios" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Bueno es Dios</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Don Moen · Banda completa</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">La (A)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">118 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+
+        <li class="song-row" data-title="cuan grande es dios" data-author="en espíritu y en verdad" data-key="Do" data-bpm="76">
+          <a href="../cancion-detalle/CancionDetalle.html?song=cuan-grande-es-dios" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+            <div class="flex flex-col gap-xs min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Cuán grande es Dios</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">En Espíritu y en Verdad · 2 arreglos</span>
+            </div>
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex flex-col items-end">
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary">Do (C)</span>
+                <span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">76 BPM</span>
+              </div>
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+            </div>
+          </a>
+        </li>
+      </ul>
+
+      <!-- Empty Search / Library State -->
+      <div id="empty-state" hidden class="py-3xl flex flex-col items-center text-center gap-md">
+        <span class="material-symbols-outlined text-[36px] text-light-on-surface-variant" aria-hidden="true">music_off</span>
+        <div class="flex flex-col gap-xs">
+          <h2 class="font-headline text-headline-md text-light-on-surface">No encontramos canciones</h2>
+          <p class="font-body text-body-md text-light-on-surface-variant">Prueba con otro título, autor o limpia los filtros activos.</p>
+        </div>
+        <button type="button" id="btn-reset-search" class="px-lg py-sm min-h-[40px] rounded border border-light-outline-variant font-label text-label-lg text-light-on-surface">
+          Mostrar todas
+        </button>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant">
+      <ul class="max-w-md mx-auto grid grid-cols-5">
+        <li>
+          <a href="../inicio/Inicio.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Inicio</span>
+          </a>
+        </li>
+        <li>
+          <a href="../canciones/Canciones.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-primary border-t-2 border-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">library_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Canciones</span>
+          </a>
+        </li>
+        <li>
+          <a href="../setlists/Setlists.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">queue_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Setlists</span>
+          </a>
+        </li>
+        <li>
+          <a href="../agenda/Agenda.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Agenda</span>
+          </a>
+        </li>
+        <li>
+          <a href="../equipo/Equipo.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Equipo</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- Add Song Bottom Sheet (Director / Admin only) -->
+  <div id="sheet-add-song" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Nueva canción</h2>
+        <button type="button" id="close-add-song" aria-label="Cerrar" class="w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="form-new-song" class="flex flex-col gap-md">
+        <input id="new-song-title" type="text" placeholder="Título de la canción" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+        <input id="new-song-author" type="text" placeholder="Autor o ministerio" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md">
+        <div class="grid grid-cols-2 gap-md">
+          <input id="new-song-key" type="text" placeholder="Tonalidad (ej. Mi)" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-md">
+          <input id="new-song-bpm" type="number" placeholder="BPM (ej. 74)" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-mono text-mono-md">
+        </div>
+        <button type="submit" class="w-full min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+          Guardar en biblioteca
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      let activeFilter = 'all';
+      const searchInput = document.getElementById('song-search');
+      const rows = () => Array.from(document.querySelectorAll('.song-row'));
+      const emptyState = document.getElementById('empty-state');
+      const countEl = document.getElementById('song-count');
+
+      try {
+        const role = localStorage.getItem('jnplay_role') || 'integrante';
+        if (role === 'director' || role === 'admin') {
+          document.getElementById('btn-add-song').hidden = false;
+        }
+      } catch (e) {}
+
+      function applyFilters() {
+        const q = searchInput.value.trim().toLowerCase();
+        let visible = 0;
+        rows().forEach((row) => {
+          const title = row.getAttribute('data-title');
+          const author = row.getAttribute('data-author');
+          const key = row.getAttribute('data-key');
+          const bpm = parseInt(row.getAttribute('data-bpm'), 10);
+
+          const matchesSearch = !q || title.includes(q) || author.includes(q) || key.toLowerCase().includes(q);
+          let matchesChip = true;
+          if (activeFilter === 'Sol' || activeFilter === 'Re') matchesChip = key === activeFilter;
+          else if (activeFilter === 'lento') matchesChip = bpm < 80;
+          else if (activeFilter === 'alegre') matchesChip = bpm > 100;
+
+          const show = matchesSearch && matchesChip;
+          row.hidden = !show;
+          if (show) visible++;
+        });
+        emptyState.hidden = visible > 0;
+        countEl.textContent = visible === 1 ? '1 canción disponible' : `${visible} canciones disponibles`;
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+
+      document.querySelectorAll('.filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          activeFilter = chip.getAttribute('data-filter');
+          document.querySelectorAll('.filter-chip').forEach((c) => {
+            c.className = c === chip
+              ? 'filter-chip px-md py-xs min-h-[34px] rounded-full bg-near-black text-pure-white font-label text-label-md whitespace-nowrap'
+              : 'filter-chip px-md py-xs min-h-[34px] rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md whitespace-nowrap';
+          });
+          applyFilters();
+        });
+      });
+
+      document.getElementById('btn-reset-search').addEventListener('click', () => {
+        searchInput.value = '';
+        activeFilter = 'all';
+        document.querySelector('.filter-chip[data-filter="all"]').click();
+      });
+
+      const sheetAdd = document.getElementById('sheet-add-song');
+      document.getElementById('btn-add-song').addEventListener('click', () => { sheetAdd.hidden = false; });
+      document.getElementById('close-add-song').addEventListener('click', () => { sheetAdd.hidden = true; });
+      document.getElementById('form-new-song').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('new-song-title').value.trim();
+        const author = document.getElementById('new-song-author').value.trim();
+        const key = document.getElementById('new-song-key').value.trim();
+        const bpm = document.getElementById('new-song-bpm').value.trim();
+        const li = document.createElement('li');
+        li.className = 'song-row';
+        li.setAttribute('data-title', title.toLowerCase());
+        li.setAttribute('data-author', author.toLowerCase());
+        li.setAttribute('data-key', key);
+        li.setAttribute('data-bpm', bpm);
+        li.innerHTML = `<a href="../cancion-detalle/CancionDetalle.html" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors"><div class="flex flex-col gap-xs min-w-0"><span class="font-title text-title-md text-light-on-surface">${title}</span><span class="font-body text-body-md text-light-on-surface-variant">${author} · Nuevo arreglo</span></div><div class="flex items-center gap-md shrink-0"><div class="flex flex-col items-end"><span class="font-mono text-mono-md tabular-nums text-light-primary">${key}</span><span class="font-mono text-label-md tabular-nums text-light-on-surface-variant">${bpm} BPM</span></div><span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span></div></a>`;
+        document.getElementById('song-list').prepend(li);
+        sheetAdd.hidden = true;
+        e.target.reset();
+        applyFilters();
+      });
+    })();
+  </script>
+
+
+</body></html>

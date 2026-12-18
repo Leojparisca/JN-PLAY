@@ -1,0 +1,405 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inicio — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header -->
+    <header class="px-page-x pt-xl pb-lg flex items-center justify-between border-b border-light-outline-variant">
+      <div class="flex flex-col">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Alabanza Central</span>
+        <h1 id="greeting-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Hola, Mateo</h1>
+      </div>
+      <div class="flex items-center gap-sm">
+        <button type="button" id="btn-role-switcher" aria-label="Cambiar vista de rol" class="inline-flex items-center gap-xs px-md py-xs min-h-[36px] rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-on-surface">
+          <span id="role-pill-label">Integrante</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+        </button>
+        <a href="../auth/InicioSesion.html" aria-label="Cuenta y salida" class="w-[36px] h-[36px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-label text-label-md">
+          MV
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 px-page-x py-xl pb-[96px] flex flex-col gap-2xl">
+
+      <!-- Primary Focus: Next Scheduled Service -->
+      <section aria-labelledby="sec-next-service" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 id="sec-next-service" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Próximo servicio</h2>
+          <a href="../agenda/Agenda.html" class="font-label text-label-md text-light-primary hover:underline">Ver agenda</a>
+        </div>
+
+        <div class="p-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-lg">
+          <div class="flex items-start justify-between gap-md">
+            <div class="flex flex-col gap-xs">
+              <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Servicio dominical</h3>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Domingo · 10:00 a. m.</p>
+            </div>
+            <span class="px-sm py-xs rounded bg-success-container text-on-success-container font-label text-label-md shrink-0">
+              Publicado
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-md pt-md border-t border-light-outline-variant">
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Tu participación</span>
+              <div class="flex items-center gap-xs">
+                <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">piano</span>
+                <span id="user-assignment" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Teclado</span>
+              </div>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Repertorio</span>
+              <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface tabular-nums">8 canciones</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-sm">
+            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="../agenda/Agenda.html" class="flex-1 inline-flex items-center justify-center gap-sm px-lg py-md min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-near-black">
+              <span data-design-text-token="label-lg">Ver servicio y canciones</span>
+            </a>
+            <a href="../cancion-detalle/CancionDetalle.html?song=tu-fidelidad" aria-label="Abrir primera canción" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Published Setlist Preview (Quick Song Jump) -->
+      <section aria-labelledby="sec-repertorio" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 id="sec-repertorio" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Repertorio para practicar</h2>
+          <a href="../setlists/Setlists.html" class="font-label text-label-md text-light-primary hover:underline">Ver completo</a>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../cancion-detalle/CancionDetalle.html?song=tu-fidelidad" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[20px]">01</span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Tu fidelidad</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Marcos Witt · Congregacional</span>
+                </div>
+              </div>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary shrink-0">Sol · 72</span>
+            </a>
+          </li>
+          <li>
+            <a href="../cancion-detalle/CancionDetalle.html?song=digno-y-santo" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[20px]">02</span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Digno y Santo</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Kari Jobe · Arreglo acústico</span>
+                </div>
+              </div>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary shrink-0">Re · 68</span>
+            </a>
+          </li>
+          <li>
+            <a href="../cancion-detalle/CancionDetalle.html?song=bueno-es-dios" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low px-xs transition-colors">
+              <div class="flex items-center gap-md min-w-0">
+                <span class="font-mono text-mono-md tabular-nums text-light-on-surface-variant w-[20px]">03</span>
+                <div class="flex flex-col min-w-0">
+                  <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Bueno es Dios</span>
+                  <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Don Moen · Banda completa</span>
+                </div>
+              </div>
+              <span data-design-text-token="mono-md" class="font-mono text-mono-md tabular-nums text-light-primary shrink-0">La · 118</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Next Rehearsal & Announcements -->
+      <section aria-labelledby="sec-ensayo" class="flex flex-col gap-md">
+        <h2 id="sec-ensayo" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Próximo ensayo y avisos</h2>
+        <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <a href="../agenda/Agenda.html" class="py-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">event</span>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-light-on-surface">Ensayo general</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Jueves · 7:30 p. m. · Templo principal</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+          <div class="py-md flex items-start gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-primary mt-xs" aria-hidden="true">campaign</span>
+            <div class="flex flex-col gap-xs">
+              <span class="font-title text-title-md text-light-on-surface">Prueba de sonido 8:30 a. m.</span>
+              <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+                Llegar con 15 minutos de anticipación para calibrar monitores y revisar el puente de &#34;Digno y Santo&#34;.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Role-Adaptive Quick Actions (Only shown for Director Musical / Administrador) -->
+      <section id="director-actions" hidden aria-labelledby="sec-gestion" class="flex flex-col gap-md">
+        <h2 id="sec-gestion" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Acciones de dirección</h2>
+        <div class="grid grid-cols-2 gap-md">
+          <a href="../setlist-editor/SetlistEditor.html" class="p-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm hover:bg-light-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[22px] text-light-primary" aria-hidden="true">playlist_add</span>
+            <span class="font-label text-label-lg text-light-on-surface">Preparar setlist</span>
+          </a>
+          <a href="../canciones/Canciones.html" class="p-md rounded border border-light-outline-variant bg-light-surface-container-low flex flex-col gap-sm hover:bg-light-surface-container transition-colors">
+            <span class="material-symbols-outlined text-[22px] text-light-primary" aria-hidden="true">add_circle</span>
+            <span class="font-label text-label-lg text-light-on-surface">Nueva canción</span>
+          </a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation (5 primary destinations) -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant">
+      <ul class="max-w-md mx-auto grid grid-cols-5">
+        <li>
+          <a href="../inicio/Inicio.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-primary border-t-2 border-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Inicio</span>
+          </a>
+        </li>
+        <li>
+          <a href="../canciones/Canciones.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">library_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Canciones</span>
+          </a>
+        </li>
+        <li>
+          <a href="../setlists/Setlists.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">queue_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Setlists</span>
+          </a>
+        </li>
+        <li>
+          <a href="../agenda/Agenda.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Agenda</span>
+          </a>
+        </li>
+        <li>
+          <a href="../equipo/Equipo.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Equipo</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- Role Switcher Bottom Sheet (for prototype role testing) -->
+  <div id="sheet-role" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Simular rol de usuario</h2>
+        <button type="button" id="close-role-sheet" aria-label="Cerrar" class="w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Cambia el perfil activo para explorar cómo JN PLAY adapta permisos y simplifica la interfaz.
+      </p>
+      <div class="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant">
+        <button type="button" data-role="integrante" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Integrante</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Mateo Vargas · Teclado</div>
+          </div>
+          <span class="font-label text-label-md text-light-primary">Vista limpia</span>
+        </button>
+        <button type="button" data-role="director" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Director musical</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Camila Rojas · Voz principal</div>
+          </div>
+          <span class="font-label text-label-md text-light-primary">Edición musical</span>
+        </button>
+        <button type="button" data-role="admin" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Administrador</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Daniel Morales · Guitarra</div>
+          </div>
+          <span class="font-label text-label-md text-light-primary">Gestión total</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const roleMap = {
+        integrante: { label: 'Integrante', greeting: 'Hola, Mateo', instrument: 'Teclado', canDirect: false },
+        director: { label: 'Director musical', greeting: 'Hola, Camila', instrument: 'Voz principal', canDirect: true },
+        admin: { label: 'Administrador', greeting: 'Hola, Daniel', instrument: 'Guitarra', canDirect: true }
+      };
+
+      function getRole() {
+        try { return localStorage.getItem('jnplay_role') || 'integrante'; } catch (e) { return 'integrante'; }
+      }
+      function setRole(r) {
+        try { localStorage.setItem('jnplay_role', r); } catch (e) {}
+        applyRole(r);
+      }
+      function applyRole(r) {
+        const cfg = roleMap[r] || roleMap.integrante;
+        document.getElementById('role-pill-label').textContent = cfg.label;
+        document.getElementById('greeting-title').textContent = cfg.greeting;
+        document.getElementById('user-assignment').textContent = cfg.instrument;
+        document.getElementById('director-actions').hidden = !cfg.canDirect;
+      }
+
+      applyRole(getRole());
+
+      const sheetRole = document.getElementById('sheet-role');
+      document.getElementById('btn-role-switcher').addEventListener('click', () => { sheetRole.hidden = false; });
+      document.getElementById('close-role-sheet').addEventListener('click', () => { sheetRole.hidden = true; });
+      document.querySelectorAll('.role-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setRole(btn.getAttribute('data-role'));
+          sheetRole.hidden = true;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

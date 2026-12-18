@@ -9,11 +9,11 @@ import {
   ArrangementWithStructure,
   ChordPlacement,
   KeyMode,
-  NOTE_ROOTS,
   NoteRoot,
   SectionLineWithChords,
   SongSectionWithLines,
 } from '../../domain/models';
+import { Button, MusicalKeyPicker, SegmentedControl } from '../design-system';
 
 interface ChordTextViewProps {
   arrangement: ArrangementWithStructure;
@@ -195,18 +195,27 @@ export const SongSheet = ({
       className={variant === 'stage' ? 'sections-sheet sections-sheet-stage' : 'sections-sheet'}
       style={{ fontSize: `${fontSizePx}px` }}
     >
-      {secciones.map((section) => (
-        <section key={section.id} id={`song-section-${section.id}`} className="song-section-card">
-          <header className="song-section-header">
-            <span className="section-type-badge">{section.tipo_seccion}</span>
-            <h4>{section.etiqueta_seccion}</h4>
-          </header>
-          {section.indicaciones_seccion && (
-            <p className="section-indications">{section.indicaciones_seccion}</p>
-          )}
-          <div className="section-lines">{section.lineas.map(renderLine)}</div>
-        </section>
-      ))}
+      {secciones.map((section) => {
+        const isCoroHighlight =
+          variant === 'default' &&
+          (section.tipo_seccion === 'coro' || section.tipo_seccion === 'preestribillo');
+        return (
+          <section
+            key={section.id}
+            id={`song-section-${section.id}`}
+            className={`song-section-card ${isCoroHighlight ? 'song-section-card--coro' : ''}`.trim()}
+          >
+            <header className="song-section-header">
+              <span className="section-type-badge">{section.tipo_seccion}</span>
+              <h4>{section.etiqueta_seccion}</h4>
+            </header>
+            {section.indicaciones_seccion && (
+              <p className="section-indications">{section.indicaciones_seccion}</p>
+            )}
+            <div className="section-lines">{section.lineas.map(renderLine)}</div>
+          </section>
+        );
+      })}
     </div>
   );
 };
@@ -248,86 +257,85 @@ export const ChordTextView = ({ arrangement, initialTargetRoot }: ChordTextViewP
   return (
     <div className="arrangement-viewer">
       <div className="transpose-toolbar" aria-label="Controles de transposición y lectura">
-        <div className="toolbar-group">
+        <div className="transpose-primary-row">
+          <MusicalKeyPicker
+            selectId="transpose-key-select"
+            label="Tonalidad vista"
+            value={targetRoot}
+            onChange={(next) => setTargetRoot((next || arrangement.tonalidad_base_raiz) as NoteRoot)}
+          />
+        </div>
+
+        <div className="transpose-actions-row">
           <span className="toolbar-label">
             Base:{' '}
             <strong>
               {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
             </strong>
           </span>
-          <label htmlFor="transpose-key-select" className="toolbar-label">
-            Tonalidad vista:
-          </label>
-          <select
-            id="transpose-key-select"
-            value={targetRoot}
-            onChange={(e) => setTargetRoot(e.target.value as NoteRoot)}
-            className="input-control input-compact"
-          >
-            {NOTE_ROOTS.map((root) => (
-              <option key={root} value={root}>
-                {root}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => shiftBySemitone(-1)}
-            aria-label="Bajar un semitono"
-          >
-            -1 st
-          </button>
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => shiftBySemitone(1)}
-            aria-label="Subir un semitono"
-          >
-            +1 st
-          </button>
-          {semitones !== 0 && (
-            <button
-              type="button"
-              className="btn-secundario btn-compact"
-              onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
-            >
-              Original
-            </button>
-          )}
-        </div>
 
-        <div className="toolbar-group">
-          <label htmlFor="accidental-pref-select" className="toolbar-label">
-            Alteraciones:
-          </label>
-          <select
-            id="accidental-pref-select"
+          <div className="toolbar-group">
+            <div className="st-transpose-pill" role="group" aria-label="Semitonos">
+              <button
+                type="button"
+                className="st-transpose-step"
+                onClick={() => shiftBySemitone(-1)}
+                aria-label="Bajar un semitono"
+              >
+                -
+              </button>
+              <span className="st-transpose-readout">
+                {semitones === 0 ? '0' : semitones > 0 ? `+${semitones}` : `${semitones}`}
+              </span>
+              <button
+                type="button"
+                className="st-transpose-step"
+                onClick={() => shiftBySemitone(1)}
+                aria-label="Subir un semitono"
+              >
+                +
+              </button>
+            </div>
+            {semitones !== 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
+              >
+                Original
+              </Button>
+            )}
+          </div>
+
+          <SegmentedControl<AccidentalPreference>
+            label="Alteraciones"
             value={preference}
-            onChange={(e) => setPreference(e.target.value as AccidentalPreference)}
-            className="input-control input-compact"
-          >
-            <option value="auto">Auto</option>
-            <option value="sostenidos">Sostenidos (#)</option>
-            <option value="bemoles">Bemoles (b)</option>
-          </select>
+            onChange={setPreference}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'sostenidos', label: '#' },
+              { value: 'bemoles', label: 'b' },
+            ]}
+          />
 
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => setFontSizePx((s) => Math.max(12, s - 2))}
-            aria-label="Reducir tamaño de letra"
-          >
-            A-
-          </button>
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => setFontSizePx((s) => Math.min(26, s + 2))}
-            aria-label="Aumentar tamaño de letra"
-          >
-            A+
-          </button>
+          <div className="toolbar-group">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setFontSizePx((s) => Math.max(12, s - 2))}
+              aria-label="Reducir tamaño de letra"
+            >
+              A-
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setFontSizePx((s) => Math.min(26, s + 2))}
+              aria-label="Aumentar tamaño de letra"
+            >
+              A+
+            </Button>
+          </div>
         </div>
       </div>
 

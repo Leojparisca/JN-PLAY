@@ -11,6 +11,23 @@ import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { BackupsPanel } from '../components/BackupsPanel';
 import { CommunicationsPanel } from '../components/CommunicationsPanel';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  FormSection,
+  InlineNotice,
+  ListRow,
+  LoadingState,
+  PageHeader,
+  SearchField,
+  SectionHeader,
+  SelectField,
+  Surface,
+  TextAreaField,
+  TextField,
+  UnderlineTabs,
+} from '../design-system';
 
 export type AdminSectionTab =
   | 'resumen'
@@ -175,174 +192,116 @@ export function AdminPage({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h1>Administración, Comunicaciones y Respaldos</h1>
-          <p className="page-subtitle">
-            Operaciones administrativas y comunicaciones del equipo activo en este dispositivo.
-          </p>
-        </div>
-        <button type="button" className="btn-secundario" onClick={onBackHome}>
-          Volver a Inicio
-        </button>
-      </div>
+      <PageHeader
+        title="Administración, Comunicaciones y Respaldos"
+        subtitle="Operaciones administrativas y comunicaciones del equipo activo en este dispositivo."
+        action={
+          <Button variant="secondary" size="sm" onClick={onBackHome}>
+            Volver a Inicio
+          </Button>
+        }
+      />
 
-      <div className="badge-row" role="tablist" aria-label="Secciones de administración">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'resumen'}
-          className={tab === 'resumen' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setTab('resumen')}
-        >
-          Resumen y almacenamiento
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'comunicaciones'}
-          className={tab === 'comunicaciones' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setTab('comunicaciones')}
-        >
-          Comunicaciones ({overview?.counts.notificationsUnread ?? 0} sin leer)
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'auditoria'}
-          className={tab === 'auditoria' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setTab('auditoria')}
-        >
-          Actividad ({overview?.counts.auditLogs ?? 0})
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'equipo'}
-          className={tab === 'equipo' ? 'tab-btn tab-btn-active' : 'tab-btn'}
-          onClick={() => setTab('equipo')}
-        >
-          Configuración del equipo
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'respaldos'}
-          className={tab === 'respaldos' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
-          onClick={() => setTab('respaldos')}
-        >
-          Respaldos y restauración
-        </button>
-      </div>
+      <UnderlineTabs<AdminSectionTab>
+        label="Secciones de administración"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: 'resumen', label: 'Resumen y almacenamiento' },
+          {
+            id: 'comunicaciones',
+            label: `Comunicaciones (${overview?.counts.notificationsUnread ?? 0} sin leer)`,
+          },
+          { id: 'auditoria', label: `Actividad (${overview?.counts.auditLogs ?? 0})` },
+          { id: 'equipo', label: 'Configuración del equipo' },
+          { id: 'respaldos', label: 'Respaldos y restauración' },
+        ]}
+      />
 
       {error && (
-        <div className="form-alert alert-error" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {error}
-        </div>
+        </InlineNotice>
       )}
 
       {!teamId && tab !== 'respaldos' && (
-        <section className="panel-card">
-          <h2>Sin equipo local activo</h2>
-          <p className="empty-hint">
-            Selecciona o crea un equipo en Inicio para administrar anuncios, actividad o
-            configuración. Si tienes un archivo de respaldo JSON, puedes restaurarlo desde la
-            pestaña «Respaldos y restauración».
-          </p>
-        </section>
+        <EmptyState
+          title="Sin equipo local activo"
+          description="Selecciona o crea un equipo en Inicio para administrar anuncios, actividad o configuración. Si tienes un archivo de respaldo JSON, puedes restaurarlo desde la pestaña «Respaldos y restauración»."
+        />
       )}
 
-      {loading && teamId && (
-        <section className="panel-card" aria-busy="true">
-          <p className="empty-hint">Cargando información real de IndexedDB…</p>
-        </section>
-      )}
+      {loading && teamId && <LoadingState label="Cargando información real de IndexedDB…" />}
 
       {tab === 'resumen' && overview && (
         <div className="page-stack">
-          <section className="panel-card">
-            <div className="panel-header">
-              <h2>Contadores reales del equipo: {overview.team.nombre}</h2>
-              <span className="badge-local">Modo local sin servidor</span>
-            </div>
+          <Surface variant="elevated">
+            <SectionHeader
+              title={`Contadores reales del equipo: ${overview.team.nombre}`}
+              action={<Chip tone="accent">Modo local sin servidor</Chip>}
+            />
 
             <dl className="status-grid">
               <div className="status-metric">
                 <dt>Integrantes activos / total</dt>
-                <dd>
+                <dd className="num">
                   {overview.counts.membersActive} / {overview.counts.membersTotal}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Canciones activas</dt>
-                <dd>{overview.counts.songsActive}</dd>
+                <dd className="num">{overview.counts.songsActive}</dd>
               </div>
               <div className="status-metric">
                 <dt>Setlists activos</dt>
-                <dd>{overview.counts.setlistsActive}</dd>
+                <dd className="num">{overview.counts.setlistsActive}</dd>
               </div>
               <div className="status-metric">
                 <dt>Servicios y eventos</dt>
-                <dd>{overview.counts.servicesTotal}</dd>
+                <dd className="num">{overview.counts.servicesTotal}</dd>
               </div>
               <div className="status-metric">
                 <dt>Anuncios visibles / total</dt>
-                <dd>
+                <dd className="num">
                   {overview.counts.announcementsVisible} / {overview.counts.announcementsTotal}
                 </dd>
               </div>
               <div className="status-metric">
                 <dt>Notificaciones sin leer</dt>
-                <dd>{overview.counts.notificationsUnread}</dd>
+                <dd className="num">{overview.counts.notificationsUnread}</dd>
               </div>
               <div className="status-metric">
                 <dt>Operaciones pendientes de sync</dt>
-                <dd>{overview.counts.pendingSyncOps}</dd>
+                <dd className="num">{overview.counts.pendingSyncOps}</dd>
               </div>
               <div className="status-metric">
                 <dt>Eventos en auditoría</dt>
-                <dd>{overview.counts.auditLogs}</dd>
+                <dd className="num">{overview.counts.auditLogs}</dd>
               </div>
             </dl>
 
             <div className="form-actions">
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => onNavigateMain('equipo')}
-              >
+              <Button variant="secondary" size="sm" onClick={() => onNavigateMain('equipo')}>
                 Ir a Equipo e Integrantes
-              </button>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => onNavigateMain('agenda')}
-              >
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => onNavigateMain('agenda')}>
                 Ir a Agenda y Servicios
-              </button>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => setTab('comunicaciones')}
-              >
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setTab('comunicaciones')}>
                 Abrir Comunicaciones
-              </button>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => setTab('auditoria')}
-              >
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setTab('auditoria')}>
                 Ver Historial de Actividad
-              </button>
+              </Button>
             </div>
-          </section>
+          </Surface>
 
-          <section className="panel-card">
-            <h2>Estado del almacenamiento del navegador</h2>
+          <Surface variant="elevated">
+            <SectionHeader title="Estado del almacenamiento del navegador" />
             <dl className="status-grid">
               <div className="status-metric">
                 <dt>Uso estimado</dt>
-                <dd>
+                <dd className="num">
                   {overview.storageInfo.supported
                     ? formatBytes(overview.storageInfo.usageBytes)
                     : 'API no disponible'}
@@ -350,7 +309,7 @@ export function AdminPage({
               </div>
               <div className="status-metric">
                 <dt>Cuota estimada</dt>
-                <dd>
+                <dd className="num">
                   {overview.storageInfo.supported
                     ? formatBytes(overview.storageInfo.quotaBytes)
                     : 'No informada'}
@@ -358,7 +317,7 @@ export function AdminPage({
               </div>
               <div className="status-metric">
                 <dt>Porcentaje aproximado</dt>
-                <dd>
+                <dd className="num">
                   {storageUsagePercent !== undefined
                     ? `${storageUsagePercent.toFixed(1)} %`
                     : 'No calculable'}
@@ -376,7 +335,7 @@ export function AdminPage({
               </div>
               <div className="status-metric">
                 <dt>Último respaldo exportado</dt>
-                <dd>
+                <dd className="num">
                   {overview.lastBackup
                     ? new Date(overview.lastBackup.generated_at).toLocaleString('es')
                     : 'Sin respaldos exportados'}
@@ -385,22 +344,22 @@ export function AdminPage({
             </dl>
 
             {storageUsagePercent !== undefined && storageUsagePercent >= 80 && (
-                <div className="form-alert alert-error" role="alert">
-                  El uso estimado supera el 80 % de la cuota reportada. Exporta un respaldo cuanto
-                  antes.
-                </div>
-              )}
+              <InlineNotice tone="danger" role="alert">
+                El uso estimado supera el 80 % de la cuota reportada. Exporta un respaldo cuanto
+                antes.
+              </InlineNotice>
+            )}
 
-            <div className="form-alert alert-warning">
-              <strong>Riesgo de pérdida de datos locales:</strong> Las estimaciones del navegador
-              no son límites garantizados y actualmente no existe respaldo en la nube. Si limpias
-              los datos del sitio o el navegador reclama espacio, puedes perder la información local.
-              Genera respaldos JSON periódicos en «Respaldos y restauración».
-            </div>
-          </section>
+            <InlineNotice tone="warning" title="Riesgo de pérdida de datos locales:" role="status">
+              Las estimaciones del navegador no son límites garantizados y actualmente no existe
+              respaldo en la nube. Si limpias los datos del sitio o el navegador reclama espacio,
+              puedes perder la información local. Genera respaldos JSON periódicos en «Respaldos y
+              restauración».
+            </InlineNotice>
+          </Surface>
 
-          <section className="panel-card">
-            <h2>Diseño previsto de roles y permisos (Fase 4)</h2>
+          <Surface variant="subtle">
+            <SectionHeader title="Diseño previsto de roles y permisos (Fase 4)" />
             <p className="label-muted">
               Referencia documental v0.2: los roles futuros serán <strong>Administrador</strong>,{' '}
               <strong>Director musical</strong>, <strong>Líder</strong> e{' '}
@@ -408,7 +367,7 @@ export function AdminPage({
               autenticación multiusuario ni cuentas verificadas, por lo que todas las acciones
               ejecutadas aquí son acciones locales del dispositivo.
             </p>
-          </section>
+          </Surface>
         </div>
       )}
 
@@ -426,185 +385,159 @@ export function AdminPage({
       )}
 
       {tab === 'auditoria' && teamId && (
-        <section className="panel-card">
-          <div className="panel-header">
-            <div>
-              <h2>Historial de actividad local (append-only)</h2>
-              <p className="label-muted">
-                Registro acumulativo de eventos de negocio locales. Los registros históricos no se
-                pueden editar ni eliminar.
-              </p>
-            </div>
-            <span className="meta-pill">{auditLogs.length} evento(s)</span>
-          </div>
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title="Historial de actividad local (append-only)"
+            subtitle="Registro acumulativo de eventos de negocio locales. Los registros históricos no se pueden editar ni eliminar."
+            action={<Chip className="num">{auditLogs.length} evento(s)</Chip>}
+          />
 
           <div className="form-grid-3">
-            <div className="form-field">
-              <label htmlFor="audit-search">Buscar</label>
-              <input
-                id="audit-search"
-                className="input-control"
-                placeholder="Acción, tipo, ID o detalle…"
-                value={auditQuery}
-                onChange={(e) => setAuditQuery(e.target.value)}
-              />
-            </div>
+            <SearchField
+              id="audit-search"
+              label="Buscar"
+              placeholder="Acción, tipo, ID o detalle…"
+              value={auditQuery}
+              onChange={(e) => setAuditQuery(e.target.value)}
+              onClear={() => setAuditQuery('')}
+            />
 
-            <div className="form-field">
-              <label htmlFor="audit-entity">Tipo de entidad</label>
-              <select
-                id="audit-entity"
-                className="input-control"
-                value={auditEntityFilter}
-                onChange={(e) => setAuditEntityFilter(e.target.value)}
-              >
-                <option value="">Todos</option>
-                <option value="announcement">Anuncios</option>
-                <option value="service">Servicios</option>
-                <option value="assignment">Asignaciones</option>
-                <option value="participation">Participaciones</option>
-                <option value="membership">Integrantes</option>
-                <option value="perfil_musical">Perfiles musicales</option>
-                <option value="team">Configuración de equipo</option>
-                <option value="backup">Respaldos</option>
-              </select>
-            </div>
+            <SelectField
+              id="audit-entity"
+              label="Tipo de entidad"
+              value={auditEntityFilter}
+              onChange={(e) => setAuditEntityFilter(e.target.value)}
+            >
+              <option value="">Todos</option>
+              <option value="announcement">Anuncios</option>
+              <option value="service">Servicios</option>
+              <option value="assignment">Asignaciones</option>
+              <option value="participation">Participaciones</option>
+              <option value="membership">Integrantes</option>
+              <option value="perfil_musical">Perfiles musicales</option>
+              <option value="team">Configuración de equipo</option>
+              <option value="backup">Respaldos</option>
+            </SelectField>
 
-            <div className="form-field">
-              <label htmlFor="audit-period">Periodo</label>
-              <select
-                id="audit-period"
-                className="input-control"
-                value={String(auditDaysFilter)}
-                onChange={(e) => setAuditDaysFilter(Number(e.target.value))}
-              >
-                <option value="0">Todo el historial</option>
-                <option value="7">Últimos 7 días</option>
-                <option value="30">Últimos 30 días</option>
-              </select>
-            </div>
+            <SelectField
+              id="audit-period"
+              label="Periodo"
+              value={String(auditDaysFilter)}
+              onChange={(e) => setAuditDaysFilter(Number(e.target.value))}
+            >
+              <option value="0">Todo el historial</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="30">Últimos 30 días</option>
+            </SelectField>
           </div>
 
           {auditLogs.length === 0 ? (
-            <p className="empty-hint">
-              No hay eventos registrados que coincidan con los filtros seleccionados.
-            </p>
+            <EmptyState
+              title="Sin eventos coincidentes"
+              description="No hay eventos registrados que coincidan con los filtros seleccionados."
+            />
           ) : (
-            <ul className="song-list">
+            <ul className="mmw-list">
               {auditLogs.map((entry) => (
-                <li key={entry.id} className="surface-well audit-entry">
-                  <div className="panel-header">
-                    <strong>{entry.accion}</strong>
-                    <span className="meta-pill">{entry.entidad_tipo}</span>
-                  </div>
-                  <div className="badge-row">
-                    <span className="label-muted">
-                      {new Date(entry.created_at).toLocaleString('es')}
+                <ListRow
+                  key={entry.id}
+                  title={entry.accion}
+                  subtitle={
+                    Object.keys(entry.contexto).length > 0
+                      ? `Detalle: ${JSON.stringify(entry.contexto)}`
+                      : undefined
+                  }
+                  meta={
+                    <span className="num">
+                      {new Date(entry.created_at).toLocaleString('es')} · Origen:{' '}
+                      {entry.origen_evento} · Autor:{' '}
+                      {entry.actor_membership_id ?? 'Sin sesión autenticada (dispositivo local)'}
                     </span>
-                    <span className="label-muted">Origen: {entry.origen_evento}</span>
-                    <span className="label-muted">
-                      Autor: {entry.actor_membership_id ?? 'Sin sesión autenticada (dispositivo local)'}
-                    </span>
-                  </div>
-                  {Object.keys(entry.contexto).length > 0 && (
-                    <p className="label-muted">Detalle: {JSON.stringify(entry.contexto)}</p>
-                  )}
-                </li>
+                  }
+                  trailing={<Chip>{entry.entidad_tipo}</Chip>}
+                />
               ))}
             </ul>
           )}
-        </section>
+        </Surface>
       )}
 
       {tab === 'equipo' && overview && (
-        <section className="panel-card">
-          <h2>Configuración local del equipo</h2>
-          <p className="label-muted">
-            Edita la ficha general del equipo activo. Su identificador permanece inmutable para
-            preservar relaciones locales.
-          </p>
+        <Surface variant="elevated" className="mmw-form-surface">
+          <SectionHeader
+            title="Configuración local del equipo"
+            subtitle="Edita la ficha general del equipo activo. Su identificador permanece inmutable para preservar relaciones locales."
+          />
 
           {teamSaveErrors.length > 0 && (
-            <div className="form-alert alert-error" role="alert">
-              <ul>
+            <InlineNotice tone="danger" role="alert">
+              <ul className="mmw-error-list">
                 {teamSaveErrors.map((msg) => (
                   <li key={msg}>{msg}</li>
                 ))}
               </ul>
-            </div>
+            </InlineNotice>
           )}
           {teamSaveFeedback && (
-            <div className="form-alert alert-info" role="status">
+            <InlineNotice tone="info" role="status">
               {teamSaveFeedback}
-            </div>
+            </InlineNotice>
           )}
 
           <form className="form-stack" onSubmit={handleSaveTeamConfig} noValidate>
-            <div className="form-field">
-              <label htmlFor="cfg-team-id">Identificador local (solo lectura)</label>
-              <input
+            <FormSection title="Identidad del equipo">
+              <TextField
                 id="cfg-team-id"
-                className="input-control"
+                label="Identificador local (solo lectura)"
                 value={overview.team.id}
                 readOnly
                 disabled
               />
-            </div>
 
-            <div className="form-field">
-              <label htmlFor="cfg-team-name">Nombre del equipo *</label>
-              <input
+              <TextField
                 id="cfg-team-name"
-                className="input-control"
+                label="Nombre del equipo"
+                required
                 value={teamNombre}
                 onChange={(e) => setTeamNombre(e.target.value)}
                 maxLength={100}
-                required
               />
-            </div>
 
-            <div className="form-field">
-              <label htmlFor="cfg-team-desc">Descripción</label>
-              <textarea
+              <TextAreaField
                 id="cfg-team-desc"
-                className="input-control"
+                label="Descripción"
                 rows={3}
                 value={teamDescripcion}
                 onChange={(e) => setTeamDescripcion(e.target.value)}
               />
-            </div>
+            </FormSection>
 
-            <div className="form-grid-2">
-              <div className="form-field">
-                <label htmlFor="cfg-team-dir">Dirección / sede</label>
-                <input
+            <FormSection title="Contacto y sede">
+              <div className="form-grid-2">
+                <TextField
                   id="cfg-team-dir"
-                  className="input-control"
+                  label="Dirección / sede"
                   value={teamDireccion}
                   onChange={(e) => setTeamDireccion(e.target.value)}
                   maxLength={180}
                 />
-              </div>
-
-              <div className="form-field">
-                <label htmlFor="cfg-team-tel">Teléfono de contacto</label>
-                <input
+                <TextField
                   id="cfg-team-tel"
-                  className="input-control"
+                  label="Teléfono de contacto"
                   value={teamTelefono}
                   onChange={(e) => setTeamTelefono(e.target.value)}
                   maxLength={40}
                 />
               </div>
-            </div>
+            </FormSection>
 
             <div className="form-actions">
-              <button type="submit" className="btn-primario" disabled={savingTeam}>
+              <Button type="submit" variant="primary" loading={savingTeam}>
                 {savingTeam ? 'Guardando…' : 'Guardar configuración'}
-              </button>
+              </Button>
             </div>
           </form>
-        </section>
+        </Surface>
       )}
 
       {tab === 'respaldos' && (

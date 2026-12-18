@@ -24,6 +24,23 @@ import {
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
 } from '../../infrastructure/remote/backendGateway';
+import {
+  AppIcon,
+  Button,
+  Chip,
+  EmptyState,
+  FormField,
+  FormSection,
+  InlineNotice,
+  ListRow,
+  OverlayDialog,
+  PageHeader,
+  SectionHeader,
+  SelectField,
+  Surface,
+  TextAreaField,
+  TextField,
+} from '../design-system';
 
 interface AccountAndSyncPanelProps {
   gateway: RemoteBackendGateway | null;
@@ -73,6 +90,9 @@ export function AccountAndSyncPanel({
   onBackHome,
 }: AccountAndSyncPanelProps) {
   const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [showPassword, setShowPassword] = useState(false);
+  const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
+  const [recoverySheetOpen, setRecoverySheetOpen] = useState(false);
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -149,22 +169,22 @@ export function AccountAndSyncPanel({
     try {
       if (authMode === 'login') {
         await authService.signIn(gateway, isOnline, { email, password });
-        setAuthMessage('Sesión iniciada correctamente.');
         setPassword('');
         await onSessionChanged();
+        setAuthMessage('Sesión iniciada correctamente.');
       } else if (authMode === 'signup') {
         const res = await authService.signUp(gateway, isOnline, {
           nombre,
           email,
           password,
         });
+        setPassword('');
+        await onSessionChanged();
         setAuthMessage(
           res.requiresEmailVerification
             ? 'Cuenta registrada. Verifica tu correo electrónico antes de iniciar sesión.'
             : 'Cuenta creada y sesión iniciada.',
         );
-        setPassword('');
-        await onSessionChanged();
       } else {
         await authService.requestPasswordReset(gateway, isOnline, email);
         setAuthMessage(
@@ -478,133 +498,283 @@ export function AccountAndSyncPanel({
 
   return (
     <div className="page-stack">
-      <div className="page-header">
-        <div>
-          <h1>Cuenta y sincronización entre dispositivos</h1>
-          <p className="page-subtitle">
-            IndexedDB sigue siendo la base de lectura y trabajo offline; el servidor verifica
-            sesión, membresía, roles, revisiones y conflictos.
-          </p>
-        </div>
-        <button type="button" className="btn-secundario" onClick={onBackHome}>
-          Volver a Inicio
-        </button>
-      </div>
+      <PageHeader
+        title="Cuenta y sincronización entre dispositivos"
+        subtitle="IndexedDB sigue siendo la base de lectura y trabajo offline; el servidor verifica sesión, membresía, roles, revisiones y conflictos."
+        action={
+          <Button variant="secondary" size="sm" onClick={onBackHome}>
+            Volver a Inicio
+          </Button>
+        }
+      />
 
       {configurationError && (
-        <div className="form-alert alert-error" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {configurationError}
-        </div>
+        </InlineNotice>
       )}
       {!gateway && !configurationError && (
-        <div className="form-alert alert-warning" role="status">
-          <strong>Backend remoto no configurado en este entorno:</strong> copia{' '}
-          <code>.env.example</code> a <code>.env.local</code> con <code>VITE_SUPABASE_URL</code> y{' '}
-          <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> después de crear tu proyecto en Supabase y
-          aplicar las migraciones de <code>supabase/migrations/</code>. Mientras tanto, la
-          aplicación continúa operando únicamente en IndexedDB local.
-        </div>
+        <InlineNotice tone="warning" title="Backend remoto no configurado en este entorno:" role="status">
+          Copia <code>.env.example</code> a <code>.env.local</code> con{' '}
+          <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> después de
+          crear tu proyecto en Supabase y aplicar las migraciones de{' '}
+          <code>supabase/migrations/</code>. Mientras tanto, la aplicación continúa operando
+          únicamente en IndexedDB local.
+        </InlineNotice>
       )}
       {authError && (
-        <div className="form-alert alert-error" role="alert">
+        <InlineNotice tone="danger" role="alert">
           {authError}
-        </div>
+        </InlineNotice>
       )}
       {authMessage && (
-        <div className="form-alert alert-info" role="status">
+        <InlineNotice tone="info" role="status">
           {authMessage}
-        </div>
+        </InlineNotice>
       )}
 
-      {/* 1. AUTENTICACIÓN Y SESIÓN */}
-      <section className="panel-card">
-        <div className="panel-header">
-          <h2>Estado de cuenta y sesión</h2>
-          <span className={session ? 'badge-local' : 'meta-pill'}>
-            {session ? `Conectado: ${session.email}` : 'Sin sesión autenticada'}
-          </span>
-        </div>
-
-        {!session ? (
-          <div className="form-stack">
-            <div className="badge-row" role="tablist" aria-label="Opciones de cuenta">
-              <button
-                type="button"
-                className={authMode === 'login' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
-                onClick={() => setAuthMode('login')}
-              >
-                Iniciar sesión
-              </button>
-              <button
-                type="button"
-                className={authMode === 'signup' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
-                onClick={() => setAuthMode('signup')}
-              >
-                Crear cuenta
-              </button>
-              <button
-                type="button"
-                className={authMode === 'reset' ? 'btn-primario btn-compact' : 'btn-secundario btn-compact'}
-                onClick={() => setAuthMode('reset')}
-              >
-                Recuperar contraseña
-              </button>
+      {/* 1. AUTENTICACIÓN Y SESIÓN (Stitch Screen 1: Acceso y bienvenida) */}
+      {!session ? (
+        <Surface variant="elevated" className="st-auth-shell" >
+          <div className="st-auth-topbar">
+            <div className="brand-wordmark">
+              <span className="brand-badge-jn" aria-hidden="true">
+                JN
+              </span>
+              <span className="brand-mark">JN PLAY</span>
             </div>
+            <button
+              type="button"
+              className="st-link-action"
+              onClick={() => setInviteSheetOpen(true)}
+            >
+              Tengo una invitación
+            </button>
+          </div>
 
-            <form className="form-stack" onSubmit={handleAuthSubmit} noValidate>
-              {authMode === 'signup' && (
-                <div className="form-field">
-                  <label htmlFor="auth-nombre">Nombre completo *</label>
-                  <input
-                    id="auth-nombre"
-                    className="input-control"
-                    value={nombre}
-                    onChange={(e) => setNombre(e.target.value)}
-                    required
-                  />
-                </div>
-              )}
-              <div className="form-field">
-                <label htmlFor="auth-email">Correo electrónico *</label>
-                <input
-                  id="auth-email"
-                  type="email"
-                  className="input-control"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </div>
-              {authMode !== 'reset' && (
-                <div className="form-field">
-                  <label htmlFor="auth-password">Contraseña *</label>
+          <div className="mmw-page-header-copy">
+            <h2>Tu música lista, con o sin señal</h2>
+            <p className="page-subtitle">
+              Accede a las canciones, setlists y servicios de tu equipo de alabanza desde cualquier lugar.
+            </p>
+          </div>
+
+          <div className="st-tabs" role="group" aria-label="Opciones de cuenta">
+            <button
+              type="button"
+              className={`st-tab ${authMode === 'login' ? 'st-tab--active' : ''}`}
+              aria-pressed={authMode === 'login'}
+              onClick={() => setAuthMode('login')}
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              className={`st-tab ${authMode === 'signup' ? 'st-tab--active' : ''}`}
+              aria-pressed={authMode === 'signup'}
+              onClick={() => setAuthMode('signup')}
+            >
+              Crear cuenta
+            </button>
+          </div>
+
+          <form className="form-stack" onSubmit={handleAuthSubmit} noValidate>
+            {authMode === 'signup' && (
+              <TextField
+                id="auth-nombre"
+                label="Nombre completo"
+                required
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Tu nombre"
+              />
+            )}
+            <TextField
+              id="auth-email"
+              label="Correo electrónico"
+              required
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="tu@correo.org"
+            />
+            {authMode !== 'reset' && (
+              <FormField id="auth-password" label="Contraseña" required>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <input
                     id="auth-password"
-                    type="password"
-                    className="input-control"
+                    className="mmw-input"
+                    required
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     minLength={8}
-                    required
+                    style={{ paddingRight: '46px' }}
                   />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    style={{
+                      position: 'absolute',
+                      right: '4px',
+                      width: '38px',
+                      height: '38px',
+                      border: 0,
+                      background: 'transparent',
+                      color: 'var(--text-secondary)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <AppIcon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
+                  </button>
                 </div>
-              )}
-              <div className="form-actions">
+              </FormField>
+            )}
+            {authMode === 'login' && (
+              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-4px' }}>
                 <button
-                  type="submit"
-                  className="btn-primario"
-                  disabled={busy || !gateway || !isOnline}
+                  type="button"
+                  className="st-link-action"
+                  onClick={() => {
+                    setAuthMode('reset');
+                    setRecoverySheetOpen(true);
+                  }}
                 >
-                  {authMode === 'login'
-                    ? 'Iniciar sesión'
-                    : authMode === 'signup'
-                      ? 'Crear cuenta'
-                      : 'Enviar recuperación'}
+                  ¿Olvidaste tu contraseña?
                 </button>
               </div>
+            )}
+            <div className="form-actions">
+              <Button
+                type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={busy || !gateway || !isOnline}
+              >
+                {authMode === 'login'
+                  ? 'Iniciar sesión'
+                  : authMode === 'signup'
+                    ? 'Crear cuenta'
+                    : 'Enviar recuperación'}
+              </Button>
+            </div>
+          </form>
+
+          {localTeams.length > 0 && onSelectTeam && (
+            <div
+              style={{
+                paddingTop: 'var(--space-4)',
+                borderTop: '1px solid var(--border-subtle)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 'var(--space-2)',
+              }}
+            >
+              <span className="mmw-field-hint">Equipos disponibles localmente en este dispositivo</span>
+              <ul className="mmw-list">
+                {localTeams.map((team) => (
+                  <li key={team.id} className="mmw-list-row">
+                    <button
+                      type="button"
+                      className="mmw-list-row-trigger"
+                      onClick={async () => {
+                        await onSelectTeam(team.id);
+                        onBackHome();
+                      }}
+                    >
+                      <div className="mmw-list-row-main">
+                        <span className="mmw-list-row-title">{team.nombre}</span>
+                        <span className="mmw-list-row-sub">
+                          {team.id === activeTeamId ? 'Equipo activo actual' : 'Seleccionar equipo'}
+                        </span>
+                      </div>
+                      <AppIcon name="chevron_right" size={18} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <OverlayDialog
+            open={inviteSheetOpen}
+            title="Ingresar con invitación"
+            variant="sheet"
+            onClose={() => setInviteSheetOpen(false)}
+          >
+            <form
+              className="form-stack"
+              onSubmit={async (e) => {
+                await handleAcceptInvitation(e);
+                setInviteSheetOpen(false);
+              }}
+            >
+              <p className="field-help">
+                Pega el código o enlace de invitación enviado por el Administrador de tu equipo. Necesitas iniciar sesión antes de aceptarlo.
+              </p>
+              <TextField
+                id="sheet-accept-inv-token"
+                label="Código o token de invitación"
+                required
+                value={acceptToken}
+                onChange={(e) => setAcceptToken(e.target.value)}
+                placeholder="Pega el código de invitación"
+              />
+              <Button type="submit" variant="primary" fullWidth disabled={busy || !gateway || !isOnline}>
+                Aceptar invitación
+              </Button>
             </form>
-          </div>
-        ) : (
+          </OverlayDialog>
+
+          <OverlayDialog
+            open={recoverySheetOpen}
+            title="Recuperar acceso"
+            variant="sheet"
+            onClose={() => {
+              setRecoverySheetOpen(false);
+              setAuthMode('login');
+            }}
+          >
+            <form
+              className="form-stack"
+              onSubmit={async (e) => {
+                setAuthMode('reset');
+                await handleAuthSubmit(e);
+              }}
+            >
+              <p className="field-help">
+                Te enviaremos un enlace seguro a tu correo si está registrado en la plataforma.
+              </p>
+              <TextField
+                id="sheet-recovery-email"
+                label="Correo electrónico"
+                required
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.org"
+              />
+              <Button type="submit" variant="primary" fullWidth disabled={busy || !gateway || !isOnline}>
+                Enviar recuperación
+              </Button>
+            </form>
+          </OverlayDialog>
+        </Surface>
+      ) : (
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title="Estado de cuenta y sesión"
+            action={
+              <Chip tone="success">
+                {`Conectado: ${session.email}`}
+              </Chip>
+            }
+          />
           <div className="form-stack">
             <dl className="status-grid">
               <div className="status-metric">
@@ -626,164 +796,141 @@ export function AccountAndSyncPanel({
             </dl>
 
             <form className="form-grid-2" onSubmit={handleChangePassword}>
-              <div className="form-field">
-                <label htmlFor="auth-new-pass">Cambiar contraseña (mín. 8 caracteres)</label>
-                <input
-                  id="auth-new-pass"
-                  type="password"
-                  className="input-control"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                />
-              </div>
-              <div className="form-actions">
-                <button type="submit" className="btn-secundario" disabled={busy || !isOnline}>
+              <TextField
+                id="auth-new-pass"
+                label="Cambiar contraseña (mín. 8 caracteres)"
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+              />
+              <div className="form-actions mmw-field-align-end">
+                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
                   Actualizar contraseña
-                </button>
-                <button
-                  type="button"
-                  className="btn-peligro"
-                  disabled={busy}
-                  onClick={() => void handleSignOut()}
-                >
+                </Button>
+                <Button variant="danger" disabled={busy} onClick={() => void handleSignOut()}>
                   Cerrar sesión
-                </button>
+                </Button>
               </div>
             </form>
           </div>
-        )}
-      </section>
+        </Surface>
+      )}
 
       {/* 2. EQUIPOS REMOTOS E INVITACIONES */}
       {session && (
-        <section className="panel-card">
-          <h2>Equipos remotos e incorporación</h2>
-          <p className="label-muted">
-            Equipos remotos donde tienes membresía: {remoteTeams.length}.
-          </p>
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title="Equipos remotos e incorporación"
+            subtitle={`Equipos remotos donde tienes membresía: ${remoteTeams.length}.`}
+          />
 
           {remoteTeams.length > 0 && (
-            <ul className="song-list sub-form" aria-label="Tus equipos remotos">
+            <ul className="mmw-list" aria-label="Tus equipos remotos">
               {remoteTeams.map((entry) => (
-                <li key={entry.team.id} className="surface-well">
-                  <div className="panel-header">
-                    <div>
-                      <strong>{entry.team.nombre}</strong>
-                      <p className="field-help">
-                        ID para solicitud directa: <code>{entry.team.id}</code>
-                      </p>
-                    </div>
+                <ListRow
+                  key={entry.team.id}
+                  title={entry.team.nombre}
+                  subtitle={
+                    <span>
+                      ID para solicitud directa: <code>{entry.team.id}</code>
+                    </span>
+                  }
+                  trailing={
                     <div className="detail-actions">
-                      <span className="badge-local">
+                      <Chip tone="accent">
                         {entry.membership.rol ?? 'sin rol'} · {entry.membership.estado}
-                      </span>
+                      </Chip>
                       {onSelectTeam && entry.team.id !== activeTeamId && (
-                        <button
-                          type="button"
-                          className="btn-secundario btn-compact"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => void onSelectTeam(entry.team.id)}
                         >
                           Usar este equipo
-                        </button>
+                        </Button>
                       )}
-                      {entry.team.id === activeTeamId && (
-                        <span className="meta-pill">Activo</span>
-                      )}
+                      {entry.team.id === activeTeamId && <Chip tone="success">Activo</Chip>}
                     </div>
-                  </div>
-                </li>
+                  }
+                />
               ))}
             </ul>
           )}
 
-          <form className="form-grid-2 sub-form" onSubmit={handleCreateRemoteTeam}>
-            <div className="form-field">
-              <label htmlFor="remote-team-name">Crear nuevo equipo remoto (serás Administrador)</label>
-              <input
+          <FormSection title="Crear o unirse a un equipo">
+            <form className="form-grid-2" onSubmit={handleCreateRemoteTeam}>
+              <TextField
                 id="remote-team-name"
-                className="input-control"
+                label="Crear nuevo equipo remoto (serás Administrador)"
                 value={newTeamName}
                 onChange={(e) => setNewTeamName(e.target.value)}
                 placeholder="Ej. Alabanza Central"
               />
-            </div>
-            <div className="form-actions">
-              <button type="submit" className="btn-primario" disabled={busy || !isOnline}>
-                Crear equipo remoto
-              </button>
-            </div>
-          </form>
+              <div className="form-actions mmw-field-align-end">
+                <Button type="submit" variant="primary" disabled={busy || !isOnline}>
+                  Crear equipo remoto
+                </Button>
+              </div>
+            </form>
 
-          <form className="form-grid-2 sub-form" onSubmit={handleAcceptInvitation}>
-            <div className="form-field">
-              <label htmlFor="accept-inv-token">Tengo un código o token de invitación</label>
-              <input
+            <form className="form-grid-2" onSubmit={handleAcceptInvitation}>
+              <TextField
                 id="accept-inv-token"
-                className="input-control"
+                label="Tengo un código o token de invitación"
                 value={acceptToken}
                 onChange={(e) => setAcceptToken(e.target.value)}
                 placeholder="Pega el código de invitación"
               />
-            </div>
-            <div className="form-actions">
-              <button type="submit" className="btn-secundario" disabled={busy || !isOnline}>
-                Aceptar invitación
-              </button>
-            </div>
-          </form>
+              <div className="form-actions mmw-field-align-end">
+                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
+                  Aceptar invitación
+                </Button>
+              </div>
+            </form>
+          </FormSection>
 
-          <form className="form-stack sub-form" onSubmit={handleSubmitJoinRequest}>
-            <h3>Solicitar unirme sin invitación (por ID de equipo)</h3>
-            <div className="form-grid-2">
-              <div className="form-field">
-                <label htmlFor="join-team-id">ID del equipo</label>
-                <input
+          <FormSection title="Solicitar unirme sin invitación (por ID de equipo)">
+            <form className="form-stack" onSubmit={handleSubmitJoinRequest}>
+              <div className="form-grid-2">
+                <TextField
                   id="join-team-id"
-                  className="input-control"
+                  label="ID del equipo"
                   value={joinTeamIdInput}
                   onChange={(e) => setJoinTeamIdInput(e.target.value)}
                   placeholder="UUID del equipo"
                 />
-              </div>
-              <div className="form-field">
-                <label htmlFor="join-msg">Mensaje para el Administrador (opcional)</label>
-                <input
+                <TextField
                   id="join-msg"
-                  className="input-control"
+                  label="Mensaje para el Administrador (opcional)"
                   value={joinMessageInput}
                   onChange={(e) => setJoinMessageInput(e.target.value)}
                   placeholder="Ej. Soy guitarrista del turno AM"
                 />
               </div>
-            </div>
-            <div className="form-actions">
-              <button type="submit" className="btn-secundario" disabled={busy || !isOnline}>
-                Enviar solicitud de ingreso
-              </button>
-            </div>
-          </form>
+              <div className="form-actions">
+                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
+                  Enviar solicitud de ingreso
+                </Button>
+              </div>
+            </form>
+          </FormSection>
 
           {activeRemoteMembership?.rol === 'administrador' &&
             activeRemoteMembership.estado === 'activa' && (
               <>
-                <form className="form-stack sub-form" onSubmit={handleCreateInvitation}>
-                  <h3>Emitir invitación (token de un solo uso con hash en servidor)</h3>
-                  <div className="form-grid-2">
-                    <div className="form-field">
-                      <label htmlFor="inv-email">Correo destinatario (opcional)</label>
-                      <input
+                <FormSection title="Emitir invitación (token de un solo uso con hash en servidor)">
+                  <form className="form-stack" onSubmit={handleCreateInvitation}>
+                    <div className="form-grid-2">
+                      <TextField
                         id="inv-email"
+                        label="Correo destinatario (opcional)"
                         type="email"
-                        className="input-control"
                         value={inviteEmail}
                         onChange={(e) => setInviteEmail(e.target.value)}
                       />
-                    </div>
-                    <div className="form-field">
-                      <label htmlFor="inv-role">Rol sugerido</label>
-                      <select
+                      <SelectField
                         id="inv-role"
-                        className="input-control"
+                        label="Rol sugerido"
                         value={inviteRole}
                         onChange={(e) => setInviteRole(e.target.value as TeamRole)}
                       >
@@ -792,73 +939,74 @@ export function AccountAndSyncPanel({
                             {r}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                     </div>
-                  </div>
-                  <div className="form-actions">
-                    <button type="submit" className="btn-primario" disabled={busy || !isOnline}>
-                      Generar invitación segura
-                    </button>
-                  </div>
-                  {generatedRawToken && (
-                    <div className="form-alert alert-info">
-                      Código de invitación (se muestra una sola vez):{' '}
-                      <code>{generatedRawToken}</code>
+                    <div className="form-actions">
+                      <Button type="submit" variant="primary" disabled={busy || !isOnline}>
+                        Generar invitación segura
+                      </Button>
                     </div>
-                  )}
-                </form>
+                    {generatedRawToken && (
+                      <InlineNotice tone="info" role="status">
+                        Código de invitación (se muestra una sola vez):{' '}
+                        <code>{generatedRawToken}</code>
+                      </InlineNotice>
+                    )}
+                  </form>
+                </FormSection>
 
                 {invitations.filter((i) => i.estado === 'pendiente').length > 0 && (
-                  <div className="sub-form form-stack">
-                    <h3>Invitaciones pendientes ({invitations.filter((i) => i.estado === 'pendiente').length})</h3>
-                    <ul className="song-list">
+                  <FormSection
+                    title={`Invitaciones pendientes (${invitations.filter((i) => i.estado === 'pendiente').length})`}
+                  >
+                    <ul className="mmw-list">
                       {invitations
                         .filter((i) => i.estado === 'pendiente')
                         .map((inv) => (
-                          <li key={inv.id} className="surface-well">
-                            <div className="panel-header">
-                              <span>
-                                {inv.email_destino ?? 'Invitación abierta'} · Rol: {inv.rol_sugerido}
-                              </span>
-                              <button
-                                type="button"
-                                className="btn-peligro btn-compact"
+                          <ListRow
+                            key={inv.id}
+                            title={inv.email_destino ?? 'Invitación abierta'}
+                            subtitle={`Rol: ${inv.rol_sugerido}`}
+                            trailing={
+                              <Button
+                                variant="danger"
+                                size="sm"
                                 disabled={busy || !isOnline}
                                 onClick={() => void handleRevokeInvitation(inv)}
                               >
                                 Revocar
-                              </button>
-                            </div>
-                          </li>
+                              </Button>
+                            }
+                          />
                         ))}
                     </ul>
-                  </div>
+                  </FormSection>
                 )}
 
-                <div className="sub-form form-stack">
-                  <h3>
-                    Solicitudes de ingreso pendientes (
-                    {joinRequests.filter((r) => r.estado === 'pendiente').length})
-                  </h3>
+                <FormSection
+                  title={`Solicitudes de ingreso pendientes (${
+                    joinRequests.filter((r) => r.estado === 'pendiente').length
+                  })`}
+                >
                   {joinRequests.filter((r) => r.estado === 'pendiente').length === 0 ? (
-                    <p className="empty-hint">
-                      Sin solicitudes pendientes sincronizadas. Pulsa «Sincronizar ahora» para buscar nuevas solicitudes.
-                    </p>
+                    <EmptyState
+                      title="Sin solicitudes pendientes"
+                      description="Pulsa «Sincronizar ahora» para buscar nuevas solicitudes."
+                    />
                   ) : (
-                    <ul className="song-list">
+                    <ul className="mmw-list">
                       {joinRequests
                         .filter((r) => r.estado === 'pendiente')
                         .map((req) => (
-                          <li key={req.id} className="surface-well">
-                            <div className="panel-header">
-                              <div>
-                                <strong>Usuario {req.solicitante_user_id}</strong>
-                                {req.mensaje && <p className="field-help">{req.mensaje}</p>}
-                              </div>
+                          <ListRow
+                            key={req.id}
+                            title={`Usuario ${req.solicitante_user_id}`}
+                            subtitle={req.mensaje || undefined}
+                            trailing={
                               <div className="detail-actions">
                                 <select
                                   aria-label={`Rol para solicitud ${req.id}`}
-                                  className="input-control input-compact"
+                                  className="mmw-input mmw-select input-compact"
                                   value={reviewRoleByReq[req.id] ?? 'integrante'}
                                   onChange={(e) =>
                                     setReviewRoleByReq((prev) => ({
@@ -873,258 +1021,251 @@ export function AccountAndSyncPanel({
                                     </option>
                                   ))}
                                 </select>
-                                <button
-                                  type="button"
-                                  className="btn-primario btn-compact"
+                                <Button
+                                  variant="primary"
+                                  size="sm"
                                   disabled={busy || !isOnline}
                                   onClick={() => void handleReviewJoinRequest(req, true)}
                                 >
                                   Aprobar
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-peligro btn-compact"
+                                </Button>
+                                <Button
+                                  variant="danger"
+                                  size="sm"
                                   disabled={busy || !isOnline}
                                   onClick={() => void handleReviewJoinRequest(req, false)}
                                 >
                                   Rechazar
-                                </button>
+                                </Button>
                               </div>
-                            </div>
-                          </li>
+                            }
+                          />
                         ))}
                     </ul>
                   )}
-                </div>
+                </FormSection>
               </>
             )}
 
           {activeRemoteMembership?.estado === 'activa' && (
             <div className="sub-form form-actions">
-              <button
-                type="button"
-                className="btn-peligro btn-compact"
+              <Button
+                variant="danger"
+                size="sm"
                 disabled={busy || !isOnline}
                 onClick={() => void handleWithdrawSelf()}
               >
                 Retirarme voluntariamente de este equipo
-              </button>
+              </Button>
             </div>
           )}
-        </section>
+        </Surface>
       )}
 
       {/* 3. SINCRONIZACIÓN BIDIRECCIONAL Y CONFLICTOS */}
-      <section className="panel-card">
-        <div className="panel-header">
-          <div>
-            <h2>Sincronización bidireccional y cola local</h2>
-            <p className="label-muted">
-              Cursor incremental del equipo: #{cursorSeq} · Operaciones en cola:{' '}
-              {operations.filter((o) => o.estado !== 'sincronizada').length}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="btn-primario"
-            disabled={busy || !gateway || !session || !activeTeamId || !isOnline}
-            onClick={() => void handleSyncNow()}
-          >
-            Sincronizar ahora
-          </button>
-        </div>
+      <Surface variant="elevated" className="form-stack">
+        <SectionHeader
+          title="Sincronización bidireccional y cola local"
+          subtitle={`Cursor incremental del equipo: #${cursorSeq} · Operaciones en cola: ${
+            operations.filter((o) => o.estado !== 'sincronizada').length
+          }`}
+          action={
+            <Button
+              variant="primary"
+              disabled={busy || !gateway || !session || !activeTeamId || !isOnline}
+              onClick={() => void handleSyncNow()}
+            >
+              Sincronizar ahora
+            </Button>
+          }
+        />
 
         {syncReport && (
-          <div className="form-alert alert-info" role="status">
+          <InlineNotice tone="info" role="status">
             Sincronización completada: {syncReport.pushedApplied} subidas aplicadas,{' '}
             {syncReport.pushedConflicts} conflictos detectados, {syncReport.pulledApplied} cambios
             remotos descargados (cursor #{syncReport.nextCursor}).
-          </div>
+          </InlineNotice>
         )}
 
         {operations.length === 0 ? (
           <p className="empty-hint">No hay operaciones registradas para este equipo.</p>
         ) : (
-          <ul className="song-list">
+          <ul className="mmw-list">
             {operations.slice(0, 15).map((op) => (
-              <li key={op.id} className="surface-well">
-                <div className="panel-header">
-                  <strong>
+              <ListRow
+                key={op.id}
+                title={
+                  <span className="num">
                     {op.entidad_tipo} · {op.operacion} (rev base {op.revision_base})
-                  </strong>
-                  <span className={op.estado === 'conflicto' ? 'badge-rojo' : 'meta-pill'}>
-                    {OP_STATE_LABELS[op.estado]}
                   </span>
-                </div>
-                {op.ultimo_error && <p className="field-warning">{op.ultimo_error}</p>}
-                {op.estado === 'error_recuperable' && (
-                  <div>
-                    <button
-                      type="button"
-                      className="btn-secundario btn-compact"
-                      onClick={() =>
-                        activeTeamId &&
-                        void syncService
-                          .retryRecoverableOperation(op.id, activeTeamId)
-                          .then(loadSyncState)
-                      }
-                    >
-                      Reintentar operación
-                    </button>
+                }
+                subtitle={op.ultimo_error || undefined}
+                trailing={
+                  <div className="detail-actions">
+                    <Chip tone={op.estado === 'conflicto' ? 'danger' : 'neutral'}>
+                      {OP_STATE_LABELS[op.estado]}
+                    </Chip>
+                    {op.estado === 'error_recuperable' && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() =>
+                          activeTeamId &&
+                          void syncService
+                            .retryRecoverableOperation(op.id, activeTeamId)
+                            .then(loadSyncState)
+                        }
+                      >
+                        Reintentar operación
+                      </Button>
+                    )}
                   </div>
-                )}
-              </li>
+                }
+              />
             ))}
           </ul>
         )}
 
-        <div className="sub-form">
-          <h3>Conflictos de sincronización pendientes ({pendingConflicts.length})</h3>
+        <FormSection title={`Conflictos de sincronización pendientes (${pendingConflicts.length})`}>
           {pendingConflicts.length === 0 ? (
             <p className="empty-hint">No hay conflictos concurrentes pendientes.</p>
           ) : (
-            <ul className="song-list">
+            <ul className="mmw-list">
               {pendingConflicts.map((conf) => (
-                <li key={conf.id} className="surface-well">
-                  <div className="panel-header">
-                    <strong>
-                      {conf.entidad_tipo} ({conf.entidad_id})
-                    </strong>
-                    <span className="badge-rojo">
-                      Rev. base {conf.revision_base} vs remota {conf.revision_remota}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn-secundario btn-compact"
-                    onClick={() => {
-                      setSelectedConflictId(conf.id);
-                      setMergedJson(JSON.stringify(conf.datos_remotos, null, 2));
-                    }}
-                  >
-                    Comparar y resolver conflicto
-                  </button>
-                </li>
+                <ListRow
+                  key={conf.id}
+                  title={`${conf.entidad_tipo} (${conf.entidad_id})`}
+                  trailing={
+                    <div className="detail-actions">
+                      <Chip tone="danger" className="num">
+                        Rev. base {conf.revision_base} vs remota {conf.revision_remota}
+                      </Chip>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedConflictId(conf.id);
+                          setMergedJson(JSON.stringify(conf.datos_remotos, null, 2));
+                        }}
+                      >
+                        Comparar y resolver conflicto
+                      </Button>
+                    </div>
+                  }
+                />
               ))}
             </ul>
           )}
 
           {activeConflict && (
-            <div className="surface-well sub-form">
+            <Surface variant="subtle" className="form-stack">
               <h4>Comparación explícita (sin último cambio ganador)</h4>
-              <ul className="song-list">
+              <ul className="mmw-list">
                 {computeSyncConflictFieldDiffs(activeConflict).map((diff) => (
-                  <li key={diff.field} className="label-muted">
-                    <strong>{diff.field}:</strong> local=<code>{JSON.stringify(diff.localValue)}</code>{' '}
-                    vs remoto=<code>{JSON.stringify(diff.remoteValue)}</code>
+                  <li key={diff.field} className="mmw-list-row">
+                    <div className="mmw-list-row-static">
+                      <span className="label-muted">
+                        <strong>{diff.field}:</strong> local=<code>{JSON.stringify(diff.localValue)}</code>{' '}
+                        vs remoto=<code>{JSON.stringify(diff.remoteValue)}</code>
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
-              <div className="form-field">
-                <label htmlFor="conflict-merge-json">Fusión manual (JSON)</label>
-                <textarea
-                  id="conflict-merge-json"
-                  className="input-control"
-                  rows={5}
-                  value={mergedJson}
-                  onChange={(e) => setMergedJson(e.target.value)}
-                />
-              </div>
+              <TextAreaField
+                id="conflict-merge-json"
+                label="Fusión manual (JSON)"
+                rows={5}
+                value={mergedJson}
+                onChange={(e) => setMergedJson(e.target.value)}
+              />
               <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-primario btn-compact"
+                <Button
+                  variant="primary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleResolveConflict(activeConflict, 'resuelto_local')}
                 >
                   Conservar versión local
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleResolveConflict(activeConflict, 'resuelto_remoto')}
                 >
                   Conservar versión remota
-                </button>
-                <button
-                  type="button"
-                  className="btn-secundario btn-compact"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={busy}
                   onClick={() => void handleResolveConflict(activeConflict, 'resuelto_fusionado')}
                 >
                   Guardar fusión manual
-                </button>
-                <button
-                  type="button"
-                  className="btn-peligro btn-compact"
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() => setSelectedConflictId(null)}
                 >
                   Cancelar
-                </button>
+                </Button>
               </div>
-            </div>
+            </Surface>
           )}
 
           {resolvedConflicts.length > 0 && (
-            <p className="label-muted">
+            <p className="label-muted num">
               Historial de conflictos resueltos conservados: {resolvedConflicts.length}.
             </p>
           )}
-        </div>
-      </section>
+        </FormSection>
+      </Surface>
 
       {/* 4. MIGRACIÓN CONTROLADA DE DATOS LOCALES */}
       {session && activeTeamId && (
-        <section className="panel-card">
-          <h2>Migración de datos locales al entorno remoto</h2>
-          <p className="label-muted">
-            Importación idempotente preservando UUIDs. Los integrantes locales sin cuenta se
-            mantienen como perfiles locales pendientes de vinculación por correo verificado; nunca
-            se borran tus datos locales automáticamente.
-          </p>
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title="Migración de datos locales al entorno remoto"
+            subtitle="Importación idempotente preservando UUIDs. Los integrantes locales sin cuenta se mantienen como perfiles locales pendientes de vinculación por correo verificado; nunca se borran tus datos locales automáticamente."
+          />
 
           {localTeams.length > 1 && (
-            <div className="form-field">
-              <label htmlFor="mig-source-team">Equipo local de origen a importar</label>
-              <select
-                id="mig-source-team"
-                className="input-control"
-                value={sourceMigrationTeamId}
-                onChange={(e) => {
-                  setSourceMigrationTeamId(e.target.value);
-                  setMigrationPreview(null);
-                }}
-              >
-                {localTeams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.nombre}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SelectField
+              id="mig-source-team"
+              label="Equipo local de origen a importar"
+              value={sourceMigrationTeamId}
+              onChange={(e) => {
+                setSourceMigrationTeamId(e.target.value);
+                setMigrationPreview(null);
+              }}
+            >
+              {localTeams.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nombre}
+                </option>
+              ))}
+            </SelectField>
           )}
 
           <div className="form-actions">
-            <button
-              type="button"
-              className="btn-secundario"
-              onClick={() => void handlePreviewMigration()}
-            >
+            <Button variant="secondary" onClick={() => void handlePreviewMigration()}>
               Analizar datos locales a migrar
-            </button>
+            </Button>
           </div>
 
           {migrationPreview && (
             <div className="sub-form form-stack">
-              <div className="badge-row">
-                <span className="meta-pill">Canciones: {migrationPreview.summary.songsCount}</span>
-                <span className="meta-pill">Arreglos: {migrationPreview.summary.arrangementsCount}</span>
-                <span className="meta-pill">Setlists: {migrationPreview.summary.setlistsCount}</span>
-                <span className="meta-pill">Versiones: {migrationPreview.summary.setlistVersionsCount}</span>
-                <span className="meta-pill">
+              <div className="badge-row num">
+                <Chip>Canciones: {migrationPreview.summary.songsCount}</Chip>
+                <Chip>Arreglos: {migrationPreview.summary.arrangementsCount}</Chip>
+                <Chip>Setlists: {migrationPreview.summary.setlistsCount}</Chip>
+                <Chip>Versiones: {migrationPreview.summary.setlistVersionsCount}</Chip>
+                <Chip>
                   Integrantes locales sin cuenta: {migrationPreview.summary.localMembersCount}
-                </span>
+                </Chip>
               </div>
               <label className="checkbox-inline">
                 <input
@@ -1135,9 +1276,8 @@ export function AccountAndSyncPanel({
                 Confirmo que generé un respaldo JSON previo antes de importar.
               </label>
               <div className="form-actions">
-                <button
-                  type="button"
-                  className="btn-primario"
+                <Button
+                  variant="primary"
                   disabled={
                     busy ||
                     !migrationBackupChecked ||
@@ -1147,17 +1287,17 @@ export function AccountAndSyncPanel({
                   onClick={() => void handleExecuteMigration()}
                 >
                   Importar lote al equipo remoto
-                </button>
+                </Button>
               </div>
             </div>
           )}
 
           {migrationResult && (
-            <div className="form-alert alert-info" role="status">
+            <InlineNotice tone="info" role="status">
               {migrationResult}
-            </div>
+            </InlineNotice>
           )}
-        </section>
+        </Surface>
       )}
     </div>
   );
