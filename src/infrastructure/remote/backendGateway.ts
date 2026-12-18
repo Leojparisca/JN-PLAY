@@ -2,9 +2,11 @@ import {
   ChangeProposal,
   Invitation,
   JoinRequest,
+  JoinRequestState,
   Membership,
   MembershipState,
   PendingSyncOperation,
+  PerfilMusical,
   Service,
   Setlist,
   SetlistCollaborator,
@@ -35,6 +37,51 @@ export interface RemoteTeamMembershipSummary {
   team: Team;
   membership: Membership;
   appUser: User;
+}
+
+export type InvitationPreviewStatus =
+  | 'valid'
+  | 'expired'
+  | 'revoked'
+  | 'used_by_me'
+  | 'used_by_other'
+  | 'not_found'
+  | 'already_active'
+  | 'restricted_state'
+  | 'request_rejected';
+
+export interface InvitationPreviewResult {
+  status: InvitationPreviewStatus;
+  team_id?: string;
+  team_nombre?: string;
+  rol_sugerido?: TeamRole;
+  expira_en?: string;
+  requires_email_match?: boolean;
+  join_request_estado?: JoinRequestState;
+  membership_estado?: MembershipState;
+  rol_asignado?: TeamRole;
+}
+
+export interface TeamGovernanceSnapshot {
+  members: Array<{
+    membership: Membership;
+    user: User;
+    perfiles: PerfilMusical[];
+  }>;
+  invitations: Invitation[];
+  join_requests: Array<{
+    request: JoinRequest;
+    solicitante_nombre: string;
+    solicitante_email?: string | null;
+  }>;
+}
+
+export interface MyJoinRequestSummary {
+  request: JoinRequest;
+  team_nombre: string;
+  team_descripcion?: string | null;
+  membership_estado?: MembershipState | null;
+  membership_rol?: TeamRole | null;
 }
 
 export interface SyncPushOutcomeItem {
@@ -79,7 +126,12 @@ export interface RemoteBackendGateway {
 
   getSession(): Promise<RemoteSessionInfo | null>;
   onAuthStateChange(cb: (session: RemoteSessionInfo | null) => void): () => void;
-  signUp(input: { nombre: string; email: string; password: string }): Promise<RemoteAuthResult>;
+  signUp(input: {
+    nombre: string;
+    email: string;
+    password: string;
+    emailRedirectTo?: string;
+  }): Promise<RemoteAuthResult>;
   signIn(input: { email: string; password: string }): Promise<RemoteSessionInfo>;
   signOut(): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
@@ -115,12 +167,16 @@ export interface RemoteBackendGateway {
     expira_en: string;
     email_destino?: string;
   }): Promise<Invitation>;
+  previewInvitation(tokenHash: string): Promise<InvitationPreviewResult>;
   acceptInvitation(tokenHash: string): Promise<{
     invitation: Invitation;
     join_request: JoinRequest;
     membership: Membership;
+    team?: Pick<Team, 'id' | 'nombre' | 'descripcion'>;
   }>;
   revokeInvitation(invitationId: string, teamId: string): Promise<void>;
+  listTeamGovernance(teamId: string): Promise<TeamGovernanceSnapshot>;
+  listMyJoinRequests(): Promise<MyJoinRequestSummary[]>;
   submitJoinRequest(teamId: string, mensaje?: string): Promise<JoinRequest>;
   reviewJoinRequest(input: {
     join_request_id: string;

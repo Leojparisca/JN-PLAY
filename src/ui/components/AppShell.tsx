@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAdminAndBackupService } from '../../application/adminAndBackupService';
 import { createAgendaService } from '../../application/agendaService';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
@@ -12,6 +12,11 @@ import { createSongService } from '../../application/songService';
 import { createSyncEngineService } from '../../application/syncEngineService';
 import { createTeamService } from '../../application/teamService';
 import { WorkspaceSnapshot, createWorkspaceService } from '../../application/workspaceService';
+import {
+  AppSyncStatus,
+  getHumanRoleLabel,
+  getHumanSyncStatusCopy,
+} from '../../domain/labels';
 import { Service, Song } from '../../domain/models';
 import { createCommunicationsAndAuditRepositories } from '../../infrastructure/idb/communicationsAndAuditRepository';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
@@ -20,6 +25,12 @@ import { createSetlistRepositories } from '../../infrastructure/idb/setlistRepos
 import { createSyncAndResourceRepositories } from '../../infrastructure/idb/syncAndResourceRepository';
 import { createTeamAndServiceRepositories } from '../../infrastructure/idb/teamAndServiceRepository';
 import {
+  clearPendingInviteToken,
+  readPendingInviteToken,
+  savePendingInviteToken,
+} from '../../infrastructure/preferences/pendingInvite';
+import {
+  MyJoinRequestSummary,
   RemoteBackendGateway,
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
@@ -131,12 +142,32 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   const [activeSection, setActiveSection] = useState<NavSection>(() => readSectionFromHash());
   const [adminTab, setAdminTab] = useState<AdminSectionTab | null>(null);
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const fromSearch = new URLSearchParams(window.location.search).get('invite');
+    if (fromSearch) {
+      return savePendingInviteToken(fromSearch) || null;
+    }
+    const hashQueryIdx = window.location.hash.indexOf('?');
+    if (hashQueryIdx >= 0) {
+      const fromHash = new URLSearchParams(window.location.hash.slice(hashQueryIdx + 1)).get('invite');
+      if (fromHash) {
+        return savePendingInviteToken(fromHash) || null;
+      }
+    }
+    return readPendingInviteToken();
+  });
   const [showAccountAndSync, setShowAccountAndSync] = useState(() => {
     if (typeof window === 'undefined') return false;
-    return new URLSearchParams(window.location.search).has('invite');
+    return (
+      new URLSearchParams(window.location.search).has('invite') ||
+      window.location.hash.includes('invite=') ||
+      Boolean(readPendingInviteToken())
+    );
   });
   const [remoteSession, setRemoteSession] = useState<RemoteSessionInfo | null>(null);
   const [remoteTeams, setRemoteTeams] = useState<RemoteTeamMembershipSummary[]>([]);
+  const [myJoinRequests, setMyJoinRequests] = useState<MyJoinRequestSummary[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot | null>(null);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [visibleAnnouncements, setVisibleAnnouncements] = useState<AnnouncementView[]>([]);
@@ -149,6 +180,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const syncInFlightRef = useRef(false);
+  const lastFailedSyncKeyRef = useRef<string | null>(null);
 
   const loadCommunicationsSummary = useCallback(async (teamId: string | null) => {
     if (!teamId) {
@@ -183,35 +219,72 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     }
   }, [loadCommunicationsSummary, workspaceService]);
 
+  const clearPendingInvite = useCallback(() => {
+    clearPendingInviteToken();
+    setPendingInviteToken(null);
+    if (typeof window !== 'undefined' && window.location.search.includes('invite=')) {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.delete('invite');
+        window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+      } catch {
+        // Ignorar si history.replaceState falla en entornos restringidos
+      }
+    }
+  }, []);
+
   const refreshRemoteSession = useCallback(async () => {
     const gw = configuredRemote.gateway;
     if (!gw) {
       setRemoteSession(null);
       setRemoteTeams([]);
+      setMyJoinRequests([]);
       return;
     }
     try {
       const session = await gw.getSession();
       setRemoteSession(session);
       if (session) {
-        const list = await gw.listMyTeamsAndMemberships();
+        const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
+        if (!onlineNow) {
+          return;
+        }
+        const [list, requests] = await Promise.all([
+          gw.listMyTeamsAndMemberships(),
+          authAndGovernanceService.loadMyJoinRequests(gw, onlineNow).catch(() => []),
+        ]);
         setRemoteTeams(list);
+        setMyJoinRequests(requests);
         await syncAndResourceRepos.upsertRemoteTeamMembershipCache(list);
         const currentActiveId = await repos.teamRepo.getActiveTeamId();
         const firstActiveRemote =
           list.find((entry) => entry.membership.estado === 'activa') ?? list[0];
         if (!currentActiveId && firstActiveRemote) {
           await workspaceService.selectActiveTeam(firstActiveRemote.team.id);
+        } else if (
+          currentActiveId &&
+          firstActiveRemote &&
+          !list.some((entry) => entry.team.id === currentActiveId) &&
+          firstActiveRemote.membership.estado === 'activa'
+        ) {
+          // Si estaba en un equipo local vacío diferente al equipo activo remoto recién aprobado
+          const activeLocal = await repos.teamRepo.getTeamById(currentActiveId);
+          if (!activeLocal) {
+            await workspaceService.selectActiveTeam(firstActiveRemote.team.id);
+          }
         }
         await refreshWorkspace();
       } else {
         setRemoteTeams([]);
+        setMyJoinRequests([]);
       }
     } catch {
       setRemoteSession(null);
       setRemoteTeams([]);
+      setMyJoinRequests([]);
     }
   }, [
+    authAndGovernanceService,
     configuredRemote.gateway,
     refreshWorkspace,
     repos.teamRepo,
@@ -240,7 +313,10 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   }, [remoteTeams, workspace?.activeTeam]);
 
   useEffect(() => {
-    const onOnline = () => setIsOnline(true);
+    const onOnline = () => {
+      lastFailedSyncKeyRef.current = null;
+      setIsOnline(true);
+    };
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -249,6 +325,123 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       window.removeEventListener('offline', onOffline);
     };
   }, []);
+
+  const runTeamSyncNow = useCallback(async () => {
+      const gw = configuredRemote.gateway;
+      const activeTeamId = workspace?.activeTeam?.id;
+      if (
+        !gw ||
+        !remoteSession ||
+        !isOnline ||
+        !activeTeamId ||
+        activeRemoteMembership?.estado !== 'activa' ||
+        syncInFlightRef.current
+      ) {
+        return null;
+      }
+
+      syncInFlightRef.current = true;
+      setIsSyncing(true);
+      setLastSyncError(null);
+      try {
+        const report = await syncEngineService.synchronizeTeam(gw, activeTeamId, { isOnline });
+        lastFailedSyncKeyRef.current = null;
+        setLastSyncedAt(new Date().toISOString());
+        await refreshWorkspace();
+        if (report.recoverableErrors > 0) {
+          setLastSyncError(
+            'Algunos cambios no pudieron enviarse todavía. Se reintentará automáticamente al estabilizarse la conexión.',
+          );
+        }
+        return report;
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : 'No se pudo sincronizar con tu equipo.';
+        setLastSyncError(message);
+        const failKey = `${activeTeamId}:${workspace?.pendingSyncCount ?? 0}`;
+        lastFailedSyncKeyRef.current = failKey;
+        return null;
+      } finally {
+        syncInFlightRef.current = false;
+        setIsSyncing(false);
+      }
+    },
+    [
+      activeRemoteMembership,
+      configuredRemote.gateway,
+      isOnline,
+      refreshWorkspace,
+      remoteSession,
+      syncEngineService,
+      workspace?.activeTeam?.id,
+      workspace?.pendingSyncCount,
+    ],
+  );
+
+  // Sincronización automática transparente: al iniciar sesión activa, volver en línea o guardar cambios locales
+  useEffect(() => {
+    const activeTeamId = workspace?.activeTeam?.id;
+    const pendingCount = workspace?.pendingSyncCount ?? 0;
+    if (
+      !configuredRemote.gateway ||
+      !remoteSession ||
+      !isOnline ||
+      !activeTeamId ||
+      activeRemoteMembership?.estado !== 'activa'
+    ) {
+      return;
+    }
+
+    const syncKey = `${activeTeamId}:${pendingCount}`;
+    if (lastFailedSyncKeyRef.current === syncKey) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void runTeamSyncNow();
+    }, pendingCount > 0 ? 450 : 120);
+
+    return () => clearTimeout(timer);
+  }, [
+    activeRemoteMembership?.estado,
+    configuredRemote.gateway,
+    isOnline,
+    remoteSession,
+    runTeamSyncNow,
+    workspace?.activeTeam?.id,
+    workspace?.pendingSyncCount,
+  ]);
+
+  const appSyncStatus: AppSyncStatus = useMemo(() => {
+    if (!configuredRemote.gateway || !remoteSession) {
+      return 'solo_local';
+    }
+    if (!isOnline) {
+      return 'sin_conexion';
+    }
+    if (isSyncing) {
+      return 'sincronizando';
+    }
+    if (lastSyncError) {
+      return 'error';
+    }
+    if ((workspace?.pendingSyncCount ?? 0) > 0) {
+      return 'pendientes';
+    }
+    return 'al_dia';
+  }, [
+    configuredRemote.gateway,
+    isOnline,
+    isSyncing,
+    lastSyncError,
+    remoteSession,
+    workspace?.pendingSyncCount,
+  ]);
+
+  const syncCopy = useMemo(
+    () => getHumanSyncStatusCopy(appSyncStatus, workspace?.pendingSyncCount ?? 0),
+    [appSyncStatus, workspace?.pendingSyncCount],
+  );
 
   useEffect(() => {
     if (!workspace?.activeTeam) {
@@ -345,7 +538,16 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           <div>
             <span className="brand-mark">JN PLAY</span>
             {workspace?.activeTeam && (
-              <span className="brand-sub">{workspace.activeTeam.nombre}</span>
+              <span className="brand-sub">
+                {workspace.activeTeam.nombre}
+                {activeRemoteMembership
+                  ? ` · ${
+                      activeRemoteMembership.estado === 'activa'
+                        ? getHumanRoleLabel(activeRemoteMembership.rol)
+                        : 'Pendiente'
+                    }`
+                  : ''}
+              </span>
             )}
           </div>
         </div>
@@ -403,25 +605,25 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               setShowAccountAndSync(true);
             }}
           >
-            <AppIcon name="sync" size={16} />
-            <span>
-              {remoteSession ? `Cuenta (${remoteSession.email})` : 'Cuenta y sincronización'}
-            </span>
+            <AppIcon name="person" size={16} />
+            <span>Mi cuenta</span>
           </button>
           <div>
-            <p className={isOnline ? 'status-dot status-online' : 'status-dot status-offline'}>
-              {isOnline ? 'En línea' : 'Sin conexión'}
+            <p
+              className={
+                appSyncStatus === 'error'
+                  ? 'status-dot status-offline'
+                  : isOnline
+                    ? 'status-dot status-online'
+                    : 'status-dot status-offline'
+              }
+            >
+              {syncCopy.label}
             </p>
             <p className="status-caption">
-              {workspace
-                ? `${workspace.pendingSyncCount} pendientes locales · ${
-                    configuredRemote.gateway
-                      ? remoteSession
-                        ? 'Sesión conectada'
-                        : 'Sin sesión iniciada'
-                      : 'Modo local IndexedDB'
-                  }`
-                : 'Cargando almacenamiento…'}
+              {remoteSession
+                ? `${remoteSession.email} · ${syncCopy.caption}`
+                : syncCopy.caption}
             </p>
           </div>
         </div>
@@ -462,10 +664,18 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 setShowAccountAndSync(true);
               }}
             >
-              {remoteSession ? 'Cuenta' : 'Sync'}
+              {remoteSession ? 'Mi cuenta' : 'Entrar'}
             </button>
-            <span className={isOnline ? 'mmw-chip mmw-chip--success' : 'mmw-chip mmw-chip--warning'}>
-              {isOnline ? 'En línea' : 'Offline'}
+            <span
+              className={`mmw-chip ${
+                syncCopy.tone === 'success'
+                  ? 'mmw-chip--success'
+                  : syncCopy.tone === 'danger'
+                    ? 'mmw-chip--danger'
+                    : 'mmw-chip--warning'
+              }`}
+            >
+              {syncCopy.label}
             </span>
           </div>
         </header>
@@ -479,7 +689,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
           {!workspace && !initError ? (
             <div className="surface-well" role="status">
-              Inicializando base local IndexedDB…
+              Cargando tu espacio musical…
             </div>
           ) : workspace ? (
             showAccountAndSync ? (
@@ -492,6 +702,19 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 session={remoteSession}
                 activeRemoteMembership={activeRemoteMembership}
                 remoteTeams={remoteTeams}
+                myJoinRequests={myJoinRequests}
+                pendingInviteToken={pendingInviteToken}
+                onSetPendingInviteToken={(token) => {
+                  const clean = token ? savePendingInviteToken(token) : '';
+                  setPendingInviteToken(clean || null);
+                }}
+                onClearPendingInvite={clearPendingInvite}
+                syncStatus={appSyncStatus}
+                syncStatusLabel={syncCopy.label}
+                syncStatusCaption={syncCopy.caption}
+                lastSyncError={lastSyncError}
+                lastSyncedAt={lastSyncedAt}
+                onRunManualSync={() => runTeamSyncNow()}
                 authService={authAndGovernanceService}
                 syncService={syncEngineService}
                 syncRepo={syncAndResourceRepos}
@@ -503,6 +726,10 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 }}
                 onSessionChanged={refreshRemoteSession}
                 onDataSynced={refreshWorkspace}
+                onOpenTeamPage={() => {
+                  setShowAccountAndSync(false);
+                  navigate('equipo');
+                }}
                 onBackHome={() => {
                   setShowAccountAndSync(false);
                   navigate('inicio');
@@ -536,15 +763,10 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   <HomePage
                     workspace={workspace}
                     isOnline={isOnline}
-                    remoteSyncLabel={
-                      configuredRemote.gateway
-                        ? remoteSession
-                          ? activeRemoteMembership
-                            ? `Conectado (${activeRemoteMembership.rol ?? 'pendiente'})`
-                            : `Sesión iniciada (${remoteSession.email})`
-                          : 'Configurado (inicia sesión en Cuenta y sincronización)'
-                        : 'No configurado (solo almacenamiento local)'
-                    }
+                    syncStatus={appSyncStatus}
+                    remoteSyncLabel={syncCopy.label}
+                    myJoinRequests={myJoinRequests}
+                    remoteTeams={remoteTeams}
                     onCreateTeam={async (nombre, desc) => {
                       setSelectedSetlistId(null);
                       setStageVersionId(null);
@@ -644,7 +866,20 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   authService={authAndGovernanceService}
                   gateway={configuredRemote.gateway}
                   isOnline={isOnline}
+                  session={remoteSession}
                   activeRemoteMembership={activeRemoteMembership}
+                  remoteTeams={remoteTeams}
+                  onSelectTeam={async (teamId) => {
+                    setSelectedSetlistId(null);
+                    setStageVersionId(null);
+                    await workspaceService.selectActiveTeam(teamId);
+                    await refreshWorkspace();
+                  }}
+                  onTeamGovernanceUpdated={refreshRemoteSession}
+                  onOpenAccount={() => {
+                    setAdminTab(null);
+                    setShowAccountAndSync(true);
+                  }}
                   onPendingChange={refreshWorkspace}
                   onGoHome={() => navigate('inicio')}
                 />

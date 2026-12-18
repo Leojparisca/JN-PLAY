@@ -17,7 +17,7 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
     });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cuenta y sincronización' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
     expect(
       await screen.findByText(/Backend remoto no configurado en este entorno/i),
     ).toBeDefined();
@@ -34,24 +34,24 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
 
     render(<AppShell dbName={dbName} remoteGateway={gw} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Cuenta y sincronización' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
     fireEvent.change(await screen.findByLabelText(/Correo electrónico \*/i), {
       target: { value: 'director@iglesia.org' },
     });
     fireEvent.change(screen.getByLabelText(/Contraseña \*/i), {
       target: { value: 'claveSegura123' },
     });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Iniciar sesión' })[1]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Iniciar sesión' })[0]);
 
     expect(await screen.findByText('Sesión iniciada correctamente.')).toBeDefined();
 
     // Crear equipo remoto con Administrador automático
-    fireEvent.change(screen.getByLabelText(/Crear nuevo equipo remoto/i), {
+    fireEvent.change(screen.getByLabelText(/Nombre del equipo/i), {
       target: { value: 'Equipo UI Fase 4' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo remoto' }));
     expect(
-      await screen.findByText(/Equipo remoto "Equipo UI Fase 4" creado/i),
+      await screen.findByText(/Equipo "Equipo UI Fase 4" creado/i),
     ).toBeDefined();
 
     // Ir a Canciones, crear canción y verificar panel de recursos adjuntos

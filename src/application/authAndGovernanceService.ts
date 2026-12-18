@@ -18,7 +18,12 @@ import {
   canPerformPermissionAction,
   canRemoveOrDemoteAdmin,
 } from '../domain/permissions';
-import { generateSecureInvitationToken, sha256HexClient } from '../domain/syncAndConflict';
+import {
+  buildInvitationUrl,
+  extractInvitationToken,
+  generateSecureInvitationToken,
+  sha256HexClient,
+} from '../domain/syncAndConflict';
 import {
   AuditRepository,
   BackupRepository,
@@ -28,10 +33,13 @@ import { SetlistRepository, SetlistVersionRepository } from '../infrastructure/i
 import { createSyncAndResourceRepositories } from '../infrastructure/idb/syncAndResourceRepository';
 import { TeamRepository } from '../infrastructure/idb/repositories';
 import {
+  InvitationPreviewResult,
   LocalWorkspaceMigrationPayload,
+  MyJoinRequestSummary,
   RemoteBackendGateway,
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
+  TeamGovernanceSnapshot,
 } from '../infrastructure/remote/backendGateway';
 import { DomainValidationError } from './workspaceService';
 
@@ -67,7 +75,12 @@ export function createAuthAndGovernanceService(deps: {
     async signUp(
       gateway: RemoteBackendGateway | null,
       isOnline: boolean,
-      input: { nombre: string; email: string; password: string },
+      input: {
+        nombre: string;
+        email: string;
+        password: string;
+        pendingInviteToken?: string | null;
+      },
     ) {
       const gw = requireOnlineGateway(gateway, isOnline);
       if (!input.nombre.trim()) {
@@ -79,7 +92,18 @@ export function createAuthAndGovernanceService(deps: {
       if (input.password.length < 8) {
         throw new DomainValidationError(['La contraseña debe tener al menos 8 caracteres.']);
       }
-      return gw.signUp(input);
+      const cleanToken = input.pendingInviteToken ? extractInvitationToken(input.pendingInviteToken) : '';
+      const emailRedirectTo = cleanToken
+        ? buildInvitationUrl(cleanToken)
+        : typeof window !== 'undefined' && window.location
+          ? window.location.origin + (window.location.pathname || '/')
+          : undefined;
+      return gw.signUp({
+        nombre: input.nombre,
+        email: input.email,
+        password: input.password,
+        emailRedirectTo,
+      });
     },
 
     async signIn(
@@ -188,13 +212,27 @@ export function createAuthAndGovernanceService(deps: {
       return { invitation, rawToken };
     },
 
+    async previewInvitationByToken(
+      gateway: RemoteBackendGateway | null,
+      isOnline: boolean,
+      rawTokenOrUrl: string,
+    ): Promise<InvitationPreviewResult> {
+      const gw = requireOnlineGateway(gateway, isOnline);
+      const cleanToken = extractInvitationToken(rawTokenOrUrl);
+      if (!cleanToken) {
+        throw new DomainValidationError(['Ingresa un enlace o código de invitación válido.']);
+      }
+      const tokenHash = await sha256HexClient(cleanToken);
+      return gw.previewInvitation(tokenHash);
+    },
+
     async acceptInvitationByToken(
       gateway: RemoteBackendGateway | null,
       isOnline: boolean,
-      rawToken: string,
+      rawTokenOrUrl: string,
     ) {
       const gw = requireOnlineGateway(gateway, isOnline);
-      const cleanToken = rawToken.trim();
+      const cleanToken = extractInvitationToken(rawTokenOrUrl);
       if (!cleanToken) {
         throw new DomainValidationError(['Ingresa un código o token de invitación válido.']);
       }
@@ -202,7 +240,115 @@ export function createAuthAndGovernanceService(deps: {
       const result = await gw.acceptInvitation(tokenHash);
       await deps.syncRepo.putInvitation(result.invitation);
       await deps.syncRepo.putJoinRequest(result.join_request);
+      if (result.team) {
+        const existingTeam = await deps.teamRepo.getTeamById(result.team.id);
+        await deps.teamRepo.saveTeam(
+          existingTeam
+            ? { ...existingTeam, ...result.team }
+            : {
+                id: result.team.id,
+                nombre: result.team.nombre,
+                descripcion: result.team.descripcion,
+                created_by: null,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+              },
+        );
+      }
+      await deps.syncRepo.saveUpdatedMembership(result.membership);
       return result;
+    },
+
+    async joinWithInvitationToken(
+      gateway: RemoteBackendGateway | null,
+      isOnline: boolean,
+      rawTokenOrUrl: string,
+    ): Promise<{
+      outcome:
+        | 'request_created'
+        | 'already_pending'
+        | 'already_active'
+        | 'expired'
+        | 'revoked'
+        | 'used_by_other'
+        | 'not_found'
+        | 'restricted_state'
+        | 'request_rejected';
+      preview: InvitationPreviewResult;
+      result?: Awaited<ReturnType<RemoteBackendGateway['acceptInvitation']>>;
+    }> {
+      const gw = requireOnlineGateway(gateway, isOnline);
+      const cleanToken = extractInvitationToken(rawTokenOrUrl);
+      if (!cleanToken) {
+        throw new DomainValidationError(['Ingresa un enlace o código de invitación válido.']);
+      }
+      const tokenHash = await sha256HexClient(cleanToken);
+      const preview = await gw.previewInvitation(tokenHash);
+
+      if (preview.status === 'valid') {
+        const result = await gw.acceptInvitation(tokenHash);
+        await deps.syncRepo.putInvitation(result.invitation);
+        await deps.syncRepo.putJoinRequest(result.join_request);
+        await deps.syncRepo.saveUpdatedMembership(result.membership);
+        if (result.team) {
+          const existingTeam = await deps.teamRepo.getTeamById(result.team.id);
+          await deps.teamRepo.saveTeam(
+            existingTeam
+              ? { ...existingTeam, ...result.team }
+              : {
+                  id: result.team.id,
+                  nombre: result.team.nombre,
+                  descripcion: result.team.descripcion,
+                  created_by: null,
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                },
+          );
+        }
+        return { outcome: 'request_created', preview, result };
+      }
+
+      if (preview.status === 'used_by_me') {
+        return { outcome: 'already_pending', preview };
+      }
+
+      if (preview.status === 'already_active') {
+        if (preview.team_id) {
+          await deps.teamRepo.setActiveTeamId(preview.team_id);
+        }
+        return { outcome: 'already_active', preview };
+      }
+
+      return { outcome: preview.status, preview };
+    },
+
+    async loadTeamGovernanceState(
+      gateway: RemoteBackendGateway | null,
+      isOnline: boolean,
+      teamId: string,
+    ): Promise<TeamGovernanceSnapshot> {
+      const gw = requireOnlineGateway(gateway, isOnline);
+      const snapshot = await gw.listTeamGovernance(teamId);
+      await deps.syncRepo.cacheGovernanceSnapshot({
+        users: snapshot.members.map((m) => m.user),
+        memberships: snapshot.members.map((m) => m.membership),
+        perfiles: snapshot.members.flatMap((m) => m.perfiles),
+        invitations: snapshot.invitations,
+        joinRequests: snapshot.join_requests.map((j) => j.request),
+      });
+      return snapshot;
+    },
+
+    async loadMyJoinRequests(
+      gateway: RemoteBackendGateway | null,
+      isOnline: boolean,
+    ): Promise<MyJoinRequestSummary[]> {
+      const gw = requireOnlineGateway(gateway, isOnline);
+      const list = await gw.listMyJoinRequests();
+      for (const item of list) {
+        await deps.syncRepo.putJoinRequest(item.request);
+      }
+      return list;
     },
 
     async revokeInvitation(

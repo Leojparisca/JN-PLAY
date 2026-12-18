@@ -5,21 +5,29 @@ import {
   createSyncEngineService,
 } from '../../application/syncEngineService';
 import { DomainValidationError } from '../../application/workspaceService';
+import { formatDisplayDate } from '../../domain/agendaDates';
 import {
-  Invitation,
-  JoinRequest,
+  AppSyncStatus,
+  getHumanMembershipStateLabel,
+  getHumanRoleLabel,
+} from '../../domain/labels';
+import {
   Membership,
   PendingSyncOperation,
   SyncConflict,
-  TEAM_ROLES,
   Team,
-  TeamRole,
 } from '../../domain/models';
 import { canRemoveOrDemoteAdmin } from '../../domain/permissions';
-import { computeSyncConflictFieldDiffs } from '../../domain/syncAndConflict';
+import {
+  classifyInvitationError,
+  computeSyncConflictFieldDiffs,
+  extractInvitationToken,
+} from '../../domain/syncAndConflict';
 import { createSyncAndResourceRepositories } from '../../infrastructure/idb/syncAndResourceRepository';
 import {
+  InvitationPreviewResult,
   LocalWorkspaceMigrationPayload,
+  MyJoinRequestSummary,
   RemoteBackendGateway,
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
@@ -29,14 +37,14 @@ import {
   Button,
   Chip,
   EmptyState,
-  FormField,
-  FormSection,
   InlineNotice,
   ListRow,
   OverlayDialog,
   PageHeader,
   SectionHeader,
+  SegmentedControl,
   SelectField,
+  StatusIndicator,
   Surface,
   TextAreaField,
   TextField,
@@ -51,12 +59,23 @@ interface AccountAndSyncPanelProps {
   session: RemoteSessionInfo | null;
   activeRemoteMembership: Membership | null;
   remoteTeams: RemoteTeamMembershipSummary[];
+  myJoinRequests?: MyJoinRequestSummary[];
+  pendingInviteToken?: string | null;
+  onSetPendingInviteToken?: (token: string | null) => void;
+  onClearPendingInvite?: () => void;
+  syncStatus?: AppSyncStatus;
+  syncStatusLabel?: string;
+  syncStatusCaption?: string;
+  lastSyncError?: string | null;
+  lastSyncedAt?: string | null;
+  onRunManualSync?: () => Promise<SyncCycleReport | null>;
   authService: ReturnType<typeof createAuthAndGovernanceService>;
   syncService: ReturnType<typeof createSyncEngineService>;
   syncRepo?: ReturnType<typeof createSyncAndResourceRepositories>;
   onSelectTeam?: (teamId: string) => Promise<void>;
   onSessionChanged: () => Promise<void>;
   onDataSynced: () => Promise<void>;
+  onOpenTeamPage?: () => void;
   onBackHome: () => void;
 }
 
@@ -65,12 +84,91 @@ const OP_STATE_LABELS: Record<PendingSyncOperation['estado'], string> = {
   sincronizando: 'Sincronizando',
   enviando: 'Enviando',
   sincronizada: 'Sincronizada',
-  conflicto: 'En conflicto',
-  error_recuperable: 'Error recuperable',
-  rechazada_autorizacion: 'Rechazada por autorización',
-  no_soportada: 'No soportada en lote',
+  conflicto: 'Requiere revisión',
+  error_recuperable: 'Reintentando',
+  rechazada_autorizacion: 'Sin permiso',
+  no_soportada: 'No compatible',
   rechazada: 'Rechazada',
 };
+
+function renderPreviewCopy(preview: InvitationPreviewResult): {
+  tone: 'info' | 'success' | 'warning' | 'danger';
+  title: string;
+  detail: string;
+} {
+  const teamLabel = preview.team_nombre ? `"${preview.team_nombre}"` : 'este equipo';
+  switch (preview.status) {
+    case 'valid':
+      return {
+        tone: 'info',
+        title: `Te invitaron a unirte a ${teamLabel}`,
+        detail: preview.rol_sugerido
+          ? `Rol sugerido: ${getHumanRoleLabel(preview.rol_sugerido)}.${
+              preview.requires_email_match
+                ? ' Usa el correo electrónico al que enviaron esta invitación.'
+                : ''
+            }`
+          : 'Al confirmar, enviaremos tu solicitud al administrador del equipo.',
+      };
+    case 'used_by_me':
+      return {
+        tone: 'info',
+        title: `Tu solicitud para ${teamLabel} ya fue enviada`,
+        detail:
+          'Este enlace ya registró tu ingreso y está pendiente de aprobación por un administrador. Apenas te aprueben verás el equipo en tu cuenta.',
+      };
+    case 'already_active':
+      return {
+        tone: 'success',
+        title: `Ya formas parte de ${teamLabel}`,
+        detail: preview.rol_asignado
+          ? `Tu acceso ya está activo como ${getHumanRoleLabel(preview.rol_asignado)}.`
+          : 'Tu acceso a este equipo ya está activo.',
+      };
+    case 'request_rejected':
+      return {
+        tone: 'warning',
+        title: `Solicitud no aprobada en ${teamLabel}`,
+        detail:
+          'La solicitud asociada a este enlace fue rechazada anteriormente. Habla con el administrador si necesitas una nueva invitación.',
+      };
+    case 'restricted_state':
+      return {
+        tone: 'warning',
+        title: `Tu acceso en ${teamLabel} está restringido`,
+        detail:
+          'Tu historial en este equipo requiere revisión directa del administrador antes de volver a ingresar.',
+      };
+    case 'expired':
+      return {
+        tone: 'warning',
+        title: `Esta invitación para ${teamLabel} venció`,
+        detail:
+          'Superó su fecha límite. Pídele al administrador del equipo que te comparta un enlace nuevo.',
+      };
+    case 'revoked':
+      return {
+        tone: 'danger',
+        title: 'Invitación cancelada',
+        detail:
+          'El administrador canceló este enlace antes de que se utilizara. Pídele una invitación nueva.',
+      };
+    case 'used_by_other':
+      return {
+        tone: 'warning',
+        title: 'Esta invitación ya se usó',
+        detail:
+          'Este enlace fue utilizado por otra cuenta. Solicita al administrador un enlace personal para ti.',
+      };
+    case 'not_found':
+      return {
+        tone: 'danger',
+        title: 'No encontramos esa invitación',
+        detail:
+          'Revisa que hayas pegado el enlace completo sin cortar letras, o pide un enlace nuevo al administrador.',
+      };
+  }
+}
 
 export function AccountAndSyncPanel({
   gateway,
@@ -81,17 +179,26 @@ export function AccountAndSyncPanel({
   session,
   activeRemoteMembership,
   remoteTeams,
+  myJoinRequests = [],
+  pendingInviteToken = null,
+  onSetPendingInviteToken,
+  onClearPendingInvite,
+  syncStatus = 'solo_local',
+  syncStatusLabel,
+  syncStatusCaption,
+  lastSyncError = null,
+  lastSyncedAt = null,
+  onRunManualSync,
   authService,
   syncService,
-  syncRepo,
   onSelectTeam,
   onSessionChanged,
   onDataSynced,
+  onOpenTeamPage,
   onBackHome,
 }: AccountAndSyncPanelProps) {
-  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [showPassword, setShowPassword] = useState(false);
-  const [inviteSheetOpen, setInviteSheetOpen] = useState(false);
   const [recoverySheetOpen, setRecoverySheetOpen] = useState(false);
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
@@ -101,19 +208,16 @@ export function AccountAndSyncPanel({
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const [inviteInput, setInviteInput] = useState(() => pendingInviteToken ?? '');
+  const [invitePreview, setInvitePreview] = useState<InvitationPreviewResult | null>(null);
+  const [invitePreviewLoading, setInvitePreviewLoading] = useState(false);
+
+  const [onboardingTab, setOnboardingTab] = useState<'create' | 'join'>(() =>
+    pendingInviteToken ? 'join' : 'create',
+  );
   const [newTeamName, setNewTeamName] = useState('');
-  const [inviteEmail, setInviteEmail] = useState('');
-  const [inviteRole, setInviteRole] = useState<TeamRole>('integrante');
-  const [generatedRawToken, setGeneratedRawToken] = useState<string | null>(null);
-  const [acceptToken, setAcceptToken] = useState(() => {
-    if (typeof window === 'undefined') return '';
-    return new URLSearchParams(window.location.search).get('invite') ?? '';
-  });
   const [joinTeamIdInput, setJoinTeamIdInput] = useState('');
   const [joinMessageInput, setJoinMessageInput] = useState('');
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
-  const [joinRequests, setJoinRequests] = useState<JoinRequest[]>([]);
-  const [reviewRoleByReq, setReviewRoleByReq] = useState<Record<string, TeamRole>>({});
 
   const [operations, setOperations] = useState<PendingSyncOperation[]>([]);
   const [conflicts, setConflicts] = useState<SyncConflict[]>([]);
@@ -133,23 +237,24 @@ export function AccountAndSyncPanel({
       setOperations([]);
       setConflicts([]);
       setCursorSeq(0);
-      setInvitations([]);
-      setJoinRequests([]);
       return;
     }
-    const [ops, confs, cursor, invs, reqs] = await Promise.all([
+    const [ops, confs, cursor] = await Promise.all([
       syncService.listOperations(activeTeamId),
       syncService.listConflicts(activeTeamId),
       syncService.getCursorInfo(activeTeamId),
-      syncRepo ? syncRepo.listInvitations(activeTeamId) : Promise.resolve([]),
-      syncRepo ? syncRepo.listJoinRequests(activeTeamId) : Promise.resolve([]),
     ]);
     setOperations(ops);
     setConflicts(confs);
     setCursorSeq(cursor?.last_cursor_seq ?? 0);
-    setInvitations(invs);
-    setJoinRequests(reqs);
-  }, [activeTeamId, syncRepo, syncService]);
+  }, [activeTeamId, syncService]);
+
+  useEffect(() => {
+    if (pendingInviteToken) {
+      setInviteInput(pendingInviteToken);
+      setOnboardingTab('join');
+    }
+  }, [pendingInviteToken]);
 
   useEffect(() => {
     if (!sourceMigrationTeamId && activeTeamId) {
@@ -160,6 +265,39 @@ export function AccountAndSyncPanel({
   useEffect(() => {
     void loadSyncState();
   }, [loadSyncState]);
+
+  const refreshInvitePreview = useCallback(
+    async (rawTokenOrUrl: string) => {
+      const clean = extractInvitationToken(rawTokenOrUrl);
+      if (!clean || !gateway || !isOnline) {
+        setInvitePreview(null);
+        return null;
+      }
+      setInvitePreviewLoading(true);
+      try {
+        const preview = await authService.previewInvitationByToken(gateway, isOnline, clean);
+        setInvitePreview(preview);
+        if (preview.status === 'already_active' && onClearPendingInvite) {
+          onClearPendingInvite();
+        }
+        return preview;
+      } catch {
+        setInvitePreview(null);
+        return null;
+      } finally {
+        setInvitePreviewLoading(false);
+      }
+    },
+    [authService, gateway, isOnline, onClearPendingInvite],
+  );
+
+  useEffect(() => {
+    if (pendingInviteToken) {
+      void refreshInvitePreview(pendingInviteToken);
+    } else {
+      setInvitePreview(null);
+    }
+  }, [pendingInviteToken, refreshInvitePreview, session?.authUserId]);
 
   async function handleAuthSubmit(e: FormEvent) {
     e.preventDefault();
@@ -172,31 +310,106 @@ export function AccountAndSyncPanel({
         setPassword('');
         await onSessionChanged();
         setAuthMessage('Sesión iniciada correctamente.');
-      } else if (authMode === 'signup') {
+      } else {
         const res = await authService.signUp(gateway, isOnline, {
           nombre,
           email,
           password,
+          pendingInviteToken,
         });
         setPassword('');
         await onSessionChanged();
         setAuthMessage(
           res.requiresEmailVerification
-            ? 'Cuenta registrada. Verifica tu correo electrónico antes de iniciar sesión.'
+            ? pendingInviteToken
+              ? 'Cuenta creada. Revisa tu correo para confirmar tu cuenta; el enlace de invitación seguirá guardado para completar tu ingreso.'
+              : 'Cuenta creada. Revisa tu correo electrónico para confirmarla y luego inicia sesión.'
             : 'Cuenta creada y sesión iniciada.',
-        );
-      } else {
-        await authService.requestPasswordReset(gateway, isOnline, email);
-        setAuthMessage(
-          'Si el correo existe en la plataforma, recibirás instrucciones para restablecer tu contraseña.',
         );
       }
     } catch (err) {
       if (err instanceof DomainValidationError) {
         setAuthError(err.errors.join(' '));
       } else {
-        setAuthError(err instanceof Error ? err.message : 'Error de autenticación.');
+        setAuthError(err instanceof Error ? err.message : 'No se pudo completar el acceso.');
       }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleJoinWithToken(tokenOrUrl: string) {
+    const clean = extractInvitationToken(tokenOrUrl);
+    if (!clean) {
+      setAuthError('Pega el enlace completo o el código de invitación que te compartieron.');
+      return;
+    }
+    setAuthError(null);
+    setAuthMessage(null);
+    setBusy(true);
+    try {
+      onSetPendingInviteToken?.(clean);
+      const outcome = await authService.joinWithInvitationToken(gateway, isOnline, clean);
+      setInvitePreview(outcome.preview);
+
+      if (outcome.outcome === 'request_created') {
+        setInviteInput('');
+        onClearPendingInvite?.();
+        await onSessionChanged();
+        await onDataSynced();
+        const teamLabel = outcome.preview.team_nombre ?? 'el equipo';
+        setAuthMessage(
+          `¡Solicitud enviada! Un administrador de "${teamLabel}" revisará tu ingreso y te dará acceso.`,
+        );
+        return;
+      }
+
+      if (outcome.outcome === 'already_pending') {
+        onClearPendingInvite?.();
+        await onSessionChanged();
+        setAuthMessage(
+          `Tu solicitud para "${outcome.preview.team_nombre ?? 'este equipo'}" ya fue enviada y está pendiente de aprobación.`,
+        );
+        return;
+      }
+
+      if (outcome.outcome === 'already_active') {
+        onClearPendingInvite?.();
+        await onSessionChanged();
+        await onDataSynced();
+        setAuthMessage(
+          `Ya eres parte de "${outcome.preview.team_nombre ?? 'este equipo'}". Cambiamos tu vista a ese equipo.`,
+        );
+        return;
+      }
+
+      // Estados no aceptables: mostramos explicación exacta del estado
+      const info = renderPreviewCopy(outcome.preview);
+      setAuthError(`${info.title}. ${info.detail}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'No se pudo procesar la invitación.';
+      const classified = classifyInvitationError(msg);
+      setAuthError(`${classified.title}. ${classified.detail}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateRemoteTeam(e: FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthMessage(null);
+    setBusy(true);
+    try {
+      const created = await authService.createRemoteTeamAndSelect(gateway, isOnline, {
+        nombre: newTeamName,
+      });
+      setNewTeamName('');
+      await onSessionChanged();
+      await onDataSynced();
+      setAuthMessage(`Equipo "${created.team.nombre}" creado. Ya eres su Administrador.`);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'No se pudo crear el equipo.');
     } finally {
       setBusy(false);
     }
@@ -225,79 +438,11 @@ export function AccountAndSyncPanel({
     try {
       await authService.signOut(gateway);
       setAuthMessage(
-        'Sesión cerrada. Las operaciones locales pendientes no se eliminaron para evitar pérdida de trabajo.',
+        'Sesión cerrada. Los datos ya guardados siguen disponibles en este dispositivo.',
       );
       await onSessionChanged();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'No se pudo cerrar la sesión.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleCreateRemoteTeam(e: FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthMessage(null);
-    setBusy(true);
-    try {
-      const created = await authService.createRemoteTeamAndSelect(gateway, isOnline, {
-        nombre: newTeamName,
-      });
-      setNewTeamName('');
-      await onSessionChanged();
-      await onDataSynced();
-      setAuthMessage(
-        `Equipo remoto "${created.team.nombre}" creado con tu membresía de Administrador activa.`,
-      );
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo crear el equipo remoto.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleCreateInvitation(e: FormEvent) {
-    e.preventDefault();
-    if (!activeTeamId || !activeRemoteMembership) return;
-    setAuthError(null);
-    setAuthMessage(null);
-    setGeneratedRawToken(null);
-    setBusy(true);
-    try {
-      const res = await authService.createInvitationWithOneTimeToken(gateway, isOnline, {
-        teamId: activeTeamId,
-        rolSugerido: inviteRole,
-        expiresInHours: 72,
-        emailDestino: inviteEmail || undefined,
-        actorMembership: activeRemoteMembership,
-      });
-      setGeneratedRawToken(res.rawToken);
-      setInviteEmail('');
-      setAuthMessage(
-        'Invitación creada. El servidor almacenó únicamente su hash; comparte este código de un solo uso ahora.',
-      );
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo crear la invitación.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleAcceptInvitation(e: FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthMessage(null);
-    setBusy(true);
-    try {
-      await authService.acceptInvitationByToken(gateway, isOnline, acceptToken);
-      setAcceptToken('');
-      setAuthMessage(
-        'Invitación aceptada. Se creó una solicitud pendiente de aprobación administrativa.',
-      );
-      await onSessionChanged();
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo aceptar la invitación.');
     } finally {
       setBusy(false);
     }
@@ -310,13 +455,20 @@ export function AccountAndSyncPanel({
     setSyncReport(null);
     setBusy(true);
     try {
-      const report = await syncService.synchronizeTeam(gateway, activeTeamId, { isOnline });
-      setSyncReport(report);
+      const report = onRunManualSync
+        ? await onRunManualSync()
+        : await syncService.synchronizeTeam(gateway, activeTeamId, { isOnline });
+      if (report) {
+        setSyncReport(report);
+      }
       await loadSyncState();
       await onDataSynced();
+      setAuthMessage('Sincronización completada.');
     } catch (err) {
       await loadSyncState();
-      setAuthError(err instanceof Error ? err.message : 'Error durante la sincronización.');
+      setAuthError(
+        err instanceof Error ? err.message : 'No se pudo sincronizar en este momento.',
+      );
     } finally {
       setBusy(false);
     }
@@ -344,7 +496,7 @@ export function AccountAndSyncPanel({
       });
       setSelectedConflictId(null);
       setMergedJson('');
-      setAuthMessage(`Conflicto resuelto (${decision}) y auditado.`);
+      setAuthMessage('Conflicto resuelto correctamente.');
       await loadSyncState();
       await onDataSynced();
     } catch (err) {
@@ -354,7 +506,7 @@ export function AccountAndSyncPanel({
     }
   }
 
-  async function handleSubmitJoinRequest(e: FormEvent) {
+  async function handleSubmitDirectJoinRequest(e: FormEvent) {
     e.preventDefault();
     if (!joinTeamIdInput.trim()) {
       setAuthError('Ingresa el identificador del equipo al que deseas solicitar ingreso.');
@@ -372,51 +524,10 @@ export function AccountAndSyncPanel({
       );
       setJoinTeamIdInput('');
       setJoinMessageInput('');
-      setAuthMessage('Solicitud enviada al Administrador del equipo.');
+      setAuthMessage('Solicitud enviada al administrador del equipo.');
       await onSessionChanged();
-      await loadSyncState();
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'No se pudo enviar la solicitud.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleReviewJoinRequest(req: JoinRequest, approve: boolean) {
-    if (!activeRemoteMembership) return;
-    setAuthError(null);
-    setAuthMessage(null);
-    setBusy(true);
-    try {
-      await authService.reviewJoinRequest(gateway, isOnline, {
-        request: req,
-        approve,
-        rolAsignado: reviewRoleByReq[req.id] ?? 'integrante',
-        actorMembership: activeRemoteMembership,
-      });
-      setAuthMessage(approve ? 'Solicitud aprobada y membresía activada.' : 'Solicitud rechazada.');
-      if (activeTeamId) {
-        await syncService.synchronizeTeam(gateway, activeTeamId, { isOnline });
-      }
-      await loadSyncState();
-      await onDataSynced();
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo revisar la solicitud.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRevokeInvitation(inv: Invitation) {
-    if (!activeRemoteMembership) return;
-    setAuthError(null);
-    setBusy(true);
-    try {
-      await authService.revokeInvitation(gateway, isOnline, inv, activeRemoteMembership);
-      setAuthMessage('Invitación revocada.');
-      await loadSyncState();
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo revocar la invitación.');
     } finally {
       setBusy(false);
     }
@@ -449,11 +560,11 @@ export function AccountAndSyncPanel({
         newEstado: 'retirada',
         actorMembership: activeRemoteMembership,
       });
-      setAuthMessage('Te has retirado voluntariamente del equipo.');
+      setAuthMessage('Saliste del equipo correctamente.');
       await onSessionChanged();
       await onDataSynced();
     } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo procesar la retirada.');
+      setAuthError(err instanceof Error ? err.message : 'No se pudo procesar tu salida.');
     } finally {
       setBusy(false);
     }
@@ -480,8 +591,8 @@ export function AccountAndSyncPanel({
       });
       setMigrationResult(
         res.already_imported
-          ? `Lote ${res.batch_id} ya había sido importado (idempotente). Los datos locales se conservan intactos.`
-          : `Importación registrada (lote ${res.batch_id}: ${res.summary.songsCount} canciones, ${res.summary.setlistsCount} setlists, ${res.summary.localMembersCount} perfiles locales sin cuentas falsas). Tus datos locales permanecen conservados.`,
+          ? `Lote ya importado (${res.summary.songsCount} canciones, ${res.summary.setlistsCount} setlists).`
+          : `Respaldo subido al equipo (${res.summary.songsCount} canciones, ${res.summary.setlistsCount} setlists).`,
       );
       await loadSyncState();
       await onDataSynced();
@@ -492,813 +603,746 @@ export function AccountAndSyncPanel({
     }
   }
 
-  const pendingConflicts = conflicts.filter((c) => c.estado === 'pendiente');
-  const resolvedConflicts = conflicts.filter((c) => c.estado !== 'pendiente');
-  const activeConflict = pendingConflicts.find((c) => c.id === selectedConflictId) ?? null;
+  const pendingOpsCount = operations.filter((op) => op.estado !== 'sincronizada').length;
+  const openConflicts = conflicts.filter((c) => c.estado === 'pendiente');
+  const activeTeamsCount = remoteTeams.filter((t) => t.membership.estado === 'activa').length;
 
   return (
     <div className="page-stack">
       <PageHeader
-        title="Cuenta y sincronización entre dispositivos"
-        subtitle="IndexedDB sigue siendo la base de lectura y trabajo offline; el servidor verifica sesión, membresía, roles, revisiones y conflictos."
+        title="Mi cuenta"
+        subtitle="Tu perfil de acceso, invitaciones recibidas y copia al día con tu equipo."
         action={
-          <Button variant="secondary" size="sm" onClick={onBackHome}>
-            Volver a Inicio
-          </Button>
+          <div className="detail-actions">
+            <StatusIndicator
+              tone={syncStatus === 'error' ? 'danger' : isOnline ? 'success' : 'neutral'}
+              label={syncStatusLabel ?? (isOnline ? 'En línea' : 'Sin conexión')}
+              pulse={syncStatus === 'sincronizando'}
+            />
+            <Button variant="secondary" size="sm" onClick={onBackHome}>
+              Volver al inicio
+            </Button>
+          </div>
         }
       />
 
-      {configurationError && (
-        <InlineNotice tone="danger" role="alert">
-          {configurationError}
+      {!gateway && (
+        <InlineNotice tone="warning" role="status">
+          Backend remoto no configurado en este entorno
+          {configurationError ? ` (${configurationError})` : ''}. Trabajas únicamente en este
+          dispositivo.
         </InlineNotice>
       )}
-      {!gateway && !configurationError && (
-        <InlineNotice tone="warning" title="Backend remoto no configurado en este entorno:" role="status">
-          Copia <code>.env.example</code> a <code>.env.local</code> con{' '}
-          <code>VITE_SUPABASE_URL</code> y <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> después de
-          crear tu proyecto en Supabase y aplicar las migraciones de{' '}
-          <code>supabase/migrations/</code>. Mientras tanto, la aplicación continúa operando
-          únicamente en IndexedDB local.
-        </InlineNotice>
-      )}
+
       {authError && (
         <InlineNotice tone="danger" role="alert">
           {authError}
         </InlineNotice>
       )}
+
       {authMessage && (
-        <InlineNotice tone="info" role="status">
+        <InlineNotice tone="success" role="status">
           {authMessage}
         </InlineNotice>
       )}
 
-      {/* 1. AUTENTICACIÓN Y SESIÓN (Stitch Screen 1: Acceso y bienvenida) */}
-      {!session ? (
-        <Surface variant="elevated" className="st-auth-shell" >
-          <div className="st-auth-topbar">
-            <div className="brand-wordmark">
-              <span className="brand-badge-jn" aria-hidden="true">
-                JN
-              </span>
-              <span className="brand-mark">JN PLAY</span>
-            </div>
-            <button
-              type="button"
-              className="st-link-action"
-              onClick={() => setInviteSheetOpen(true)}
-            >
-              Tengo una invitación
-            </button>
-          </div>
-
-          <div className="mmw-page-header-copy">
-            <h2>Tu música lista, con o sin señal</h2>
-            <p className="page-subtitle">
-              Accede a las canciones, setlists y servicios de tu equipo de alabanza desde cualquier lugar.
-            </p>
-          </div>
-
-          <div className="st-tabs" role="group" aria-label="Opciones de cuenta">
-            <button
-              type="button"
-              className={`st-tab ${authMode === 'login' ? 'st-tab--active' : ''}`}
-              aria-pressed={authMode === 'login'}
-              onClick={() => setAuthMode('login')}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              className={`st-tab ${authMode === 'signup' ? 'st-tab--active' : ''}`}
-              aria-pressed={authMode === 'signup'}
-              onClick={() => setAuthMode('signup')}
-            >
-              Crear cuenta
-            </button>
-          </div>
-
-          <form className="form-stack" onSubmit={handleAuthSubmit} noValidate>
-            {authMode === 'signup' && (
-              <TextField
-                id="auth-nombre"
-                label="Nombre completo"
-                required
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                placeholder="Tu nombre"
-              />
-            )}
-            <TextField
-              id="auth-email"
-              label="Correo electrónico"
-              required
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@correo.org"
-            />
-            {authMode !== 'reset' && (
-              <FormField id="auth-password" label="Contraseña" required>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <input
-                    id="auth-password"
-                    className="mmw-input"
-                    required
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    minLength={8}
-                    style={{ paddingRight: '46px' }}
-                  />
-                  <button
-                    type="button"
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    style={{
-                      position: 'absolute',
-                      right: '4px',
-                      width: '38px',
-                      height: '38px',
-                      border: 0,
-                      background: 'transparent',
-                      color: 'var(--text-secondary)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <AppIcon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
-                  </button>
-                </div>
-              </FormField>
-            )}
-            {authMode === 'login' && (
-              <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '-4px' }}>
-                <button
-                  type="button"
-                  className="st-link-action"
-                  onClick={() => {
-                    setAuthMode('reset');
-                    setRecoverySheetOpen(true);
-                  }}
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </div>
-            )}
-            <div className="form-actions">
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                fullWidth
-                disabled={busy || !gateway || !isOnline}
-              >
-                {authMode === 'login'
-                  ? 'Iniciar sesión'
-                  : authMode === 'signup'
-                    ? 'Crear cuenta'
-                    : 'Enviar recuperación'}
-              </Button>
-            </div>
-          </form>
-
-          {localTeams.length > 0 && onSelectTeam && (
-            <div
-              style={{
-                paddingTop: 'var(--space-4)',
-                borderTop: '1px solid var(--border-subtle)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 'var(--space-2)',
-              }}
-            >
-              <span className="mmw-field-hint">Equipos disponibles localmente en este dispositivo</span>
-              <ul className="mmw-list">
-                {localTeams.map((team) => (
-                  <li key={team.id} className="mmw-list-row">
-                    <button
-                      type="button"
-                      className="mmw-list-row-trigger"
-                      onClick={async () => {
-                        await onSelectTeam(team.id);
-                        onBackHome();
-                      }}
-                    >
-                      <div className="mmw-list-row-main">
-                        <span className="mmw-list-row-title">{team.nombre}</span>
-                        <span className="mmw-list-row-sub">
-                          {team.id === activeTeamId ? 'Equipo activo actual' : 'Seleccionar equipo'}
-                        </span>
-                      </div>
-                      <AppIcon name="chevron_right" size={18} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+      {/* 1. Banner contextual cuando la persona abrió un enlace de invitación (?invite=) */}
+      {pendingInviteToken && (
+        <Surface variant="spotlight" className="form-stack">
+          <SectionHeader
+            title="Invitación a un equipo"
+            subtitle={
+              invitePreviewLoading
+                ? 'Verificando enlace…'
+                : invitePreview
+                  ? renderPreviewCopy(invitePreview).title
+                  : 'Enlace de invitación detectado'
+            }
+          />
+          {invitePreview && (
+            <InlineNotice tone={renderPreviewCopy(invitePreview).tone} role="status">
+              {renderPreviewCopy(invitePreview).detail}
+            </InlineNotice>
           )}
-
-          <OverlayDialog
-            open={inviteSheetOpen}
-            title="Ingresar con invitación"
-            variant="sheet"
-            onClose={() => setInviteSheetOpen(false)}
-          >
-            <form
-              className="form-stack"
-              onSubmit={async (e) => {
-                await handleAcceptInvitation(e);
-                setInviteSheetOpen(false);
-              }}
-            >
-              <p className="field-help">
-                Pega el código o enlace de invitación enviado por el Administrador de tu equipo. Necesitas iniciar sesión antes de aceptarlo.
-              </p>
-              <TextField
-                id="sheet-accept-inv-token"
-                label="Código o token de invitación"
-                required
-                value={acceptToken}
-                onChange={(e) => setAcceptToken(e.target.value)}
-                placeholder="Pega el código de invitación"
-              />
-              <Button type="submit" variant="primary" fullWidth disabled={busy || !gateway || !isOnline}>
-                Aceptar invitación
+          {!invitePreview && !invitePreviewLoading && (
+            <p className="field-help">
+              {isOnline
+                ? session
+                  ? 'Confirma abajo para enviar tu solicitud al administrador del equipo.'
+                  : 'Inicia sesión o crea tu cuenta abajo para completar tu ingreso automáticamente.'
+                : 'Sin conexión en este momento. Conservamos tu invitación para cuando vuelvas a estar en línea.'}
+            </p>
+          )}
+          <div className="form-actions">
+            {session && (!invitePreview || invitePreview.status === 'valid') && (
+              <Button
+                variant="primary"
+                disabled={busy || !isOnline || !gateway}
+                onClick={() => void handleJoinWithToken(pendingInviteToken)}
+              >
+                Enviar mi solicitud de ingreso
               </Button>
-            </form>
-          </OverlayDialog>
+            )}
+            {session && invitePreview?.status === 'already_active' && invitePreview.team_id && (
+              <Button
+                variant="primary"
+                onClick={async () => {
+                  if (onSelectTeam && invitePreview.team_id) {
+                    await onSelectTeam(invitePreview.team_id);
+                  }
+                  onClearPendingInvite?.();
+                  onBackHome();
+                }}
+              >
+                Entrar al equipo
+              </Button>
+            )}
+            {onClearPendingInvite && (
+              <Button variant="ghost" size="sm" onClick={onClearPendingInvite}>
+                Ocultar invitación
+              </Button>
+            )}
+          </div>
+        </Surface>
+      )}
 
-          <OverlayDialog
-            open={recoverySheetOpen}
-            title="Recuperar acceso"
-            variant="sheet"
-            onClose={() => {
-              setRecoverySheetOpen(false);
-              setAuthMode('login');
-            }}
-          >
-            <form
-              className="form-stack"
-              onSubmit={async (e) => {
-                setAuthMode('reset');
-                await handleAuthSubmit(e);
+      {/* 2. Tu cuenta (Iniciar sesión / Crear cuenta o Perfil conectado) */}
+      <Surface variant="elevated" className="form-stack">
+        {!session ? (
+          <>
+            <SectionHeader
+              title="Accede a tu cuenta"
+              subtitle={
+                pendingInviteToken
+                  ? 'Inicia sesión o crea una cuenta para aceptar tu invitación.'
+                  : 'Conecta tu cuenta para compartir canciones, setlists y agenda con tu equipo.'
+              }
+            />
+            <SegmentedControl
+              label="Modo de acceso"
+              value={authMode}
+              onChange={(val) => {
+                setAuthError(null);
+                setAuthMode(val);
               }}
-            >
-              <p className="field-help">
-                Te enviaremos un enlace seguro a tu correo si está registrado en la plataforma.
-              </p>
+              options={[
+                { value: 'login', label: 'Iniciar sesión' },
+                { value: 'signup', label: 'Crear cuenta' },
+              ]}
+            />
+            <form className="form-stack" onSubmit={(e) => void handleAuthSubmit(e)} noValidate>
+              {authMode === 'signup' && (
+                <TextField
+                  id="auth-nombre"
+                  label="Tu nombre completo"
+                  required
+                  type="text"
+                  value={nombre}
+                  onChange={(e) => setNombre(e.target.value)}
+                  placeholder="Ej. María Pérez"
+                />
+              )}
               <TextField
-                id="sheet-recovery-email"
+                id="auth-email"
                 label="Correo electrónico"
                 required
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="tu@correo.org"
+                placeholder="nombre@iglesia.org"
               />
-              <Button type="submit" variant="primary" fullWidth disabled={busy || !gateway || !isOnline}>
-                Enviar recuperación
-              </Button>
+              <div className="form-stack">
+                <TextField
+                  id="auth-password"
+                  label="Contraseña"
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                />
+                <div className="form-actions">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    onClick={() => setShowPassword((v) => !v)}
+                  >
+                    <AppIcon name={showPassword ? 'visibility_off' : 'visibility'} size={16} />
+                    <span>{showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}</span>
+                  </Button>
+                </div>
+              </div>
+              <div className="form-actions">
+                <Button type="submit" variant="primary" disabled={busy || !gateway || !isOnline}>
+                  {authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+                </Button>
+                {authMode === 'login' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setRecoverySheetOpen(true)}
+                  >
+                    ¿Olvidaste tu contraseña?
+                  </Button>
+                )}
+              </div>
             </form>
-          </OverlayDialog>
-        </Surface>
-      ) : (
-        <Surface variant="elevated" className="form-stack">
-          <SectionHeader
-            title="Estado de cuenta y sesión"
-            action={
-              <Chip tone="success">
-                {`Conectado: ${session.email}`}
-              </Chip>
-            }
-          />
+          </>
+        ) : (
           <div className="form-stack">
-            <dl className="status-grid">
-              <div className="status-metric">
-                <dt>Correo</dt>
-                <dd>{session.email}</dd>
-              </div>
-              <div className="status-metric">
-                <dt>Verificación de correo</dt>
-                <dd>{session.emailVerified ? 'Verificado' : 'Pendiente'}</dd>
-              </div>
-              <div className="status-metric">
-                <dt>Rol en equipo activo</dt>
-                <dd>
-                  {activeRemoteMembership
-                    ? `${activeRemoteMembership.rol ?? 'sin rol'} (${activeRemoteMembership.estado})`
-                    : 'Sin membresía remota vinculada al equipo local actual'}
-                </dd>
-              </div>
-            </dl>
+            <SectionHeader
+              title={session.email}
+              subtitle={
+                session.emailVerified ? 'Cuenta verificada y conectada' : 'Correo pendiente de confirmar'
+              }
+              action={
+                <div className="detail-actions">
+                  <Chip tone={session.emailVerified ? 'success' : 'warning'}>
+                    {session.emailVerified ? 'Verificada' : 'Por confirmar'}
+                  </Chip>
+                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => void handleSignOut()}>
+                    Cerrar sesión
+                  </Button>
+                </div>
+              }
+            />
 
-            <form className="form-grid-2" onSubmit={handleChangePassword}>
-              <TextField
-                id="auth-new-pass"
-                label="Cambiar contraseña (mín. 8 caracteres)"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-              <div className="form-actions mmw-field-align-end">
-                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
-                  Actualizar contraseña
-                </Button>
-                <Button variant="danger" disabled={busy} onClick={() => void handleSignOut()}>
-                  Cerrar sesión
-                </Button>
-              </div>
-            </form>
+            <details>
+              <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
+                Cambiar mi contraseña
+              </summary>
+              <form
+                className="form-grid-2 sub-form"
+                style={{ marginTop: 'var(--space-3)' }}
+                onSubmit={(e) => void handleChangePassword(e)}
+                noValidate
+              >
+                <TextField
+                  id="auth-new-password"
+                  label="Nueva contraseña"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                />
+                <div className="form-actions mmw-field-align-end">
+                  <Button type="submit" variant="secondary" size="sm" disabled={busy || !isOnline}>
+                    Guardar contraseña
+                  </Button>
+                </div>
+              </form>
+            </details>
           </div>
-        </Surface>
-      )}
+        )}
+      </Surface>
 
-      {/* 2. EQUIPOS REMOTOS E INVITACIONES */}
+      {/* 3. Tus equipos, solicitudes enviadas y cómo empezar */}
       {session && (
         <Surface variant="elevated" className="form-stack">
           <SectionHeader
-            title="Equipos remotos e incorporación"
-            subtitle={`Equipos remotos donde tienes membresía: ${remoteTeams.length}.`}
+            title={activeTeamsCount === 0 ? 'Empieza con tu equipo' : 'Tus equipos'}
+            subtitle={
+              activeTeamsCount === 0
+                ? 'Crea un equipo nuevo o únete con el enlace que te compartió tu líder.'
+                : 'Cambia entre los equipos a los que perteneces o crea uno nuevo.'
+            }
           />
 
-          {remoteTeams.length > 0 && (
-            <ul className="mmw-list" aria-label="Tus equipos remotos">
-              {remoteTeams.map((entry) => (
-                <ListRow
-                  key={entry.team.id}
-                  title={entry.team.nombre}
-                  subtitle={
-                    <span>
-                      ID para solicitud directa: <code>{entry.team.id}</code>
-                    </span>
-                  }
-                  trailing={
-                    <div className="detail-actions">
-                      <Chip tone="accent">
-                        {entry.membership.rol ?? 'sin rol'} · {entry.membership.estado}
+          {/* Estado real de solicitudes enviadas por este usuario */}
+          {myJoinRequests.length > 0 && (
+            <div className="form-stack">
+              <h3>Tus solicitudes de ingreso</h3>
+              <ul className="mmw-list" aria-label="Mis solicitudes de ingreso">
+                {myJoinRequests.map(({ request, team_nombre, membership_estado, membership_rol }) => (
+                  <ListRow
+                    key={request.id}
+                    title={team_nombre}
+                    subtitle={`Enviada el ${formatDisplayDate(request.created_at.slice(0, 10))}`}
+                    trailing={
+                      <Chip
+                        tone={
+                          request.estado === 'aprobada'
+                            ? 'success'
+                            : request.estado === 'rechazada'
+                              ? 'danger'
+                              : 'warning'
+                        }
+                      >
+                        {request.estado === 'aprobada'
+                          ? `Aprobada · ${getHumanRoleLabel(membership_rol)}`
+                          : request.estado === 'rechazada'
+                            ? 'Rechazada'
+                            : membership_estado === 'activa'
+                              ? 'Activa'
+                              : 'Pendiente de aprobación'}
                       </Chip>
-                      {onSelectTeam && entry.team.id !== activeTeamId && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => void onSelectTeam(entry.team.id)}
-                        >
-                          Usar este equipo
-                        </Button>
-                      )}
-                      {entry.team.id === activeTeamId && <Chip tone="success">Activo</Chip>}
-                    </div>
-                  }
-                />
-              ))}
+                    }
+                  />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* Lista de equipos donde ya tiene membresía */}
+          {remoteTeams.length > 0 && (
+            <ul className="mmw-list" aria-label="Equipos de tu cuenta">
+              {remoteTeams.map((entry) => {
+                const isCurrent = entry.team.id === activeTeamId;
+                const isActive = entry.membership.estado === 'activa';
+                return (
+                  <ListRow
+                    key={entry.membership.id}
+                    title={entry.team.nombre}
+                    subtitle={
+                      isActive
+                        ? `Tu rol: ${getHumanRoleLabel(entry.membership.rol)}`
+                        : getHumanMembershipStateLabel(entry.membership.estado)
+                    }
+                    trailing={
+                      <div className="detail-actions">
+                        <Chip tone={isActive ? 'success' : 'warning'}>
+                          {isActive ? 'Activo' : getHumanMembershipStateLabel(entry.membership.estado)}
+                        </Chip>
+                        {isActive && (
+                          <Button
+                            variant={isCurrent ? 'primary' : 'secondary'}
+                            size="sm"
+                            onClick={async () => {
+                              if (onSelectTeam) await onSelectTeam(entry.team.id);
+                              onOpenTeamPage?.();
+                            }}
+                          >
+                            {isCurrent ? 'Ir a Equipo' : 'Seleccionar'}
+                          </Button>
+                        )}
+                      </div>
+                    }
+                  />
+                );
+              })}
             </ul>
           )}
 
-          <FormSection title="Crear o unirse a un equipo">
-            <form className="form-grid-2" onSubmit={handleCreateRemoteTeam}>
-              <TextField
-                id="remote-team-name"
-                label="Crear nuevo equipo remoto (serás Administrador)"
-                value={newTeamName}
-                onChange={(e) => setNewTeamName(e.target.value)}
-                placeholder="Ej. Alabanza Central"
-              />
-              <div className="form-actions mmw-field-align-end">
-                <Button type="submit" variant="primary" disabled={busy || !isOnline}>
-                  Crear equipo remoto
-                </Button>
-              </div>
-            </form>
+          {/* Dos opciones simples: Crear equipo o Unirse con enlace/código */}
+          <div className="sub-form form-stack">
+            <SegmentedControl
+              label="Cómo quieres continuar"
+              value={onboardingTab}
+              onChange={(val) => setOnboardingTab(val)}
+              options={[
+                { value: 'create', label: 'Crear un equipo' },
+                { value: 'join', label: 'Tengo un enlace o código' },
+              ]}
+            />
 
-            <form className="form-grid-2" onSubmit={handleAcceptInvitation}>
-              <TextField
-                id="accept-inv-token"
-                label="Tengo un código o token de invitación"
-                value={acceptToken}
-                onChange={(e) => setAcceptToken(e.target.value)}
-                placeholder="Pega el código de invitación"
-              />
-              <div className="form-actions mmw-field-align-end">
-                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
-                  Aceptar invitación
-                </Button>
-              </div>
-            </form>
-          </FormSection>
-
-          <FormSection title="Solicitar unirme sin invitación (por ID de equipo)">
-            <form className="form-stack" onSubmit={handleSubmitJoinRequest}>
-              <div className="form-grid-2">
+            {onboardingTab === 'create' ? (
+              <form
+                className="form-grid-2"
+                onSubmit={(e) => void handleCreateRemoteTeam(e)}
+                noValidate
+              >
                 <TextField
-                  id="join-team-id"
-                  label="ID del equipo"
-                  value={joinTeamIdInput}
-                  onChange={(e) => setJoinTeamIdInput(e.target.value)}
-                  placeholder="UUID del equipo"
+                  id="create-remote-team-name"
+                  label="Nombre del equipo"
+                  required
+                  type="text"
+                  value={newTeamName}
+                  onChange={(e) => setNewTeamName(e.target.value)}
+                  placeholder="Ej. Alabanza Domingo"
                 />
+                <div className="form-actions mmw-field-align-end">
+                  <Button type="submit" variant="primary" disabled={busy || !isOnline}>
+                    Crear equipo remoto
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <form
+                className="form-stack"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleJoinWithToken(inviteInput);
+                }}
+                noValidate
+              >
                 <TextField
-                  id="join-msg"
-                  label="Mensaje para el Administrador (opcional)"
-                  value={joinMessageInput}
-                  onChange={(e) => setJoinMessageInput(e.target.value)}
-                  placeholder="Ej. Soy guitarrista del turno AM"
+                  id="accept-invitation-token"
+                  label="Pega el enlace o código de invitación"
+                  type="text"
+                  value={inviteInput}
+                  onChange={(e) => setInviteInput(e.target.value)}
+                  placeholder="https://.../?invite=... o código recibido"
+                  hint="Acepta tanto el enlace completo que te compartieron por WhatsApp como el código suelto."
                 />
-              </div>
-              <div className="form-actions">
-                <Button type="submit" variant="secondary" disabled={busy || !isOnline}>
-                  Enviar solicitud de ingreso
-                </Button>
-              </div>
-            </form>
-          </FormSection>
+                <div className="form-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    disabled={busy || !isOnline || !inviteInput.trim()}
+                  >
+                    Verificar y enviar solicitud
+                  </Button>
+                </div>
 
-          {activeRemoteMembership?.rol === 'administrador' &&
-            activeRemoteMembership.estado === 'activa' && (
-              <>
-                <FormSection title="Emitir invitación (token de un solo uso con hash en servidor)">
-                  <form className="form-stack" onSubmit={handleCreateInvitation}>
-                    <div className="form-grid-2">
-                      <TextField
-                        id="inv-email"
-                        label="Correo destinatario (opcional)"
-                        type="email"
-                        value={inviteEmail}
-                        onChange={(e) => setInviteEmail(e.target.value)}
-                      />
-                      <SelectField
-                        id="inv-role"
-                        label="Rol sugerido"
-                        value={inviteRole}
-                        onChange={(e) => setInviteRole(e.target.value as TeamRole)}
-                      >
-                        {TEAM_ROLES.map((r) => (
-                          <option key={r} value={r}>
-                            {r}
-                          </option>
-                        ))}
-                      </SelectField>
-                    </div>
+                <details>
+                  <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
+                    ¿No tienes enlace? Solicitar acceso con ID del equipo
+                  </summary>
+                  <div className="form-stack" style={{ marginTop: 'var(--space-2)' }}>
+                    <TextField
+                      id="direct-join-team-id"
+                      label="ID del equipo"
+                      type="text"
+                      value={joinTeamIdInput}
+                      onChange={(e) => setJoinTeamIdInput(e.target.value)}
+                      placeholder="Identificador compartido por el administrador"
+                    />
+                    <TextField
+                      id="direct-join-msg"
+                      label="Mensaje opcional"
+                      type="text"
+                      value={joinMessageInput}
+                      onChange={(e) => setJoinMessageInput(e.target.value)}
+                      placeholder="Ej. Toco guitarra los domingos"
+                    />
                     <div className="form-actions">
-                      <Button type="submit" variant="primary" disabled={busy || !isOnline}>
-                        Generar invitación segura
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy || !isOnline || !joinTeamIdInput.trim()}
+                        onClick={(e) => void handleSubmitDirectJoinRequest(e)}
+                      >
+                        Enviar solicitud directa
                       </Button>
                     </div>
-                    {generatedRawToken && (
-                      <InlineNotice tone="info" role="status">
-                        Código de invitación (se muestra una sola vez):{' '}
-                        <code>{generatedRawToken}</code>
-                      </InlineNotice>
-                    )}
-                  </form>
-                </FormSection>
-
-                {invitations.filter((i) => i.estado === 'pendiente').length > 0 && (
-                  <FormSection
-                    title={`Invitaciones pendientes (${invitations.filter((i) => i.estado === 'pendiente').length})`}
-                  >
-                    <ul className="mmw-list">
-                      {invitations
-                        .filter((i) => i.estado === 'pendiente')
-                        .map((inv) => (
-                          <ListRow
-                            key={inv.id}
-                            title={inv.email_destino ?? 'Invitación abierta'}
-                            subtitle={`Rol: ${inv.rol_sugerido}`}
-                            trailing={
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                disabled={busy || !isOnline}
-                                onClick={() => void handleRevokeInvitation(inv)}
-                              >
-                                Revocar
-                              </Button>
-                            }
-                          />
-                        ))}
-                    </ul>
-                  </FormSection>
-                )}
-
-                <FormSection
-                  title={`Solicitudes de ingreso pendientes (${
-                    joinRequests.filter((r) => r.estado === 'pendiente').length
-                  })`}
-                >
-                  {joinRequests.filter((r) => r.estado === 'pendiente').length === 0 ? (
-                    <EmptyState
-                      title="Sin solicitudes pendientes"
-                      description="Pulsa «Sincronizar ahora» para buscar nuevas solicitudes."
-                    />
-                  ) : (
-                    <ul className="mmw-list">
-                      {joinRequests
-                        .filter((r) => r.estado === 'pendiente')
-                        .map((req) => (
-                          <ListRow
-                            key={req.id}
-                            title={`Usuario ${req.solicitante_user_id}`}
-                            subtitle={req.mensaje || undefined}
-                            trailing={
-                              <div className="detail-actions">
-                                <select
-                                  aria-label={`Rol para solicitud ${req.id}`}
-                                  className="mmw-input mmw-select input-compact"
-                                  value={reviewRoleByReq[req.id] ?? 'integrante'}
-                                  onChange={(e) =>
-                                    setReviewRoleByReq((prev) => ({
-                                      ...prev,
-                                      [req.id]: e.target.value as TeamRole,
-                                    }))
-                                  }
-                                >
-                                  {TEAM_ROLES.map((r) => (
-                                    <option key={r} value={r}>
-                                      {r}
-                                    </option>
-                                  ))}
-                                </select>
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  disabled={busy || !isOnline}
-                                  onClick={() => void handleReviewJoinRequest(req, true)}
-                                >
-                                  Aprobar
-                                </Button>
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  disabled={busy || !isOnline}
-                                  onClick={() => void handleReviewJoinRequest(req, false)}
-                                >
-                                  Rechazar
-                                </Button>
-                              </div>
-                            }
-                          />
-                        ))}
-                    </ul>
-                  )}
-                </FormSection>
-              </>
+                  </div>
+                </details>
+              </form>
             )}
+          </div>
 
           {activeRemoteMembership?.estado === 'activa' && (
-            <div className="sub-form form-actions">
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={busy || !isOnline}
-                onClick={() => void handleWithdrawSelf()}
-              >
-                Retirarme voluntariamente de este equipo
+            <div className="form-actions">
+              <Button variant="ghost" size="sm" disabled={busy || !isOnline} onClick={() => void handleWithdrawSelf()}>
+                Salir de este equipo
               </Button>
             </div>
           )}
         </Surface>
       )}
 
-      {/* 3. SINCRONIZACIÓN BIDIRECCIONAL Y CONFLICTOS */}
-      <Surface variant="elevated" className="form-stack">
+      {/* 4. Sincronización simple para el usuario + resolución de conflictos si existen */}
+      <Surface variant="subtle" className="form-stack">
         <SectionHeader
-          title="Sincronización bidireccional y cola local"
-          subtitle={`Cursor incremental del equipo: #${cursorSeq} · Operaciones en cola: ${
-            operations.filter((o) => o.estado !== 'sincronizada').length
-          }`}
+          title="Sincronización"
+          subtitle={
+            syncStatusCaption ??
+            'La aplicación guarda automáticamente tus cambios aunque trabajes sin conexión.'
+          }
           action={
             <Button
-              variant="primary"
-              disabled={busy || !gateway || !session || !activeTeamId || !isOnline}
+              variant="secondary"
+              size="sm"
+              disabled={busy || !isOnline || !gateway || !session || !activeTeamId}
               onClick={() => void handleSyncNow()}
             >
-              Sincronizar ahora
+              <AppIcon name="sync" size={16} />
+              <span>Sincronizar ahora</span>
             </Button>
           }
         />
 
-        {syncReport && (
-          <InlineNotice tone="info" role="status">
-            Sincronización completada: {syncReport.pushedApplied} subidas aplicadas,{' '}
-            {syncReport.pushedConflicts} conflictos detectados, {syncReport.pulledApplied} cambios
-            remotos descargados (cursor #{syncReport.nextCursor}).
+        {lastSyncError && (
+          <InlineNotice tone="warning" role="alert">
+            {lastSyncError}
           </InlineNotice>
         )}
 
-        {operations.length === 0 ? (
-          <p className="empty-hint">No hay operaciones registradas para este equipo.</p>
-        ) : (
-          <ul className="mmw-list">
-            {operations.slice(0, 15).map((op) => (
-              <ListRow
-                key={op.id}
-                title={
-                  <span className="num">
-                    {op.entidad_tipo} · {op.operacion} (rev base {op.revision_base})
-                  </span>
-                }
-                subtitle={op.ultimo_error || undefined}
-                trailing={
-                  <div className="detail-actions">
-                    <Chip tone={op.estado === 'conflicto' ? 'danger' : 'neutral'}>
-                      {OP_STATE_LABELS[op.estado]}
-                    </Chip>
-                    {op.estado === 'error_recuperable' && (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() =>
-                          activeTeamId &&
-                          void syncService
-                            .retryRecoverableOperation(op.id, activeTeamId)
-                            .then(loadSyncState)
-                        }
-                      >
-                        Reintentar operación
-                      </Button>
-                    )}
-                  </div>
-                }
-              />
-            ))}
-          </ul>
+        <dl className="status-grid">
+          <div className="status-metric">
+            <dt>Estado actual</dt>
+            <dd>{syncStatusLabel ?? 'Al día'}</dd>
+          </div>
+          <div className="status-metric">
+            <dt>Cambios pendientes</dt>
+            <dd className="num">
+              {pendingOpsCount === 0
+                ? 'Ninguno'
+                : pendingOpsCount === 1
+                  ? '1 cambio por enviar'
+                  : `${pendingOpsCount} cambios por enviar`}
+            </dd>
+          </div>
+          <div className="status-metric">
+            <dt>Última actualización</dt>
+            <dd>
+              {lastSyncedAt
+                ? new Date(lastSyncedAt).toLocaleTimeString('es-ES', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                : 'Automática al conectar'}
+            </dd>
+          </div>
+        </dl>
+
+        {syncReport && (
+          <InlineNotice tone="info" role="status">
+            Sincronización completada: {syncReport.pushedApplied} enviados y{' '}
+            {syncReport.pulledApplied} actualizados desde el equipo.
+          </InlineNotice>
         )}
 
-        <FormSection title={`Conflictos de sincronización pendientes (${pendingConflicts.length})`}>
-          {pendingConflicts.length === 0 ? (
-            <p className="empty-hint">No hay conflictos concurrentes pendientes.</p>
-          ) : (
-            <ul className="mmw-list">
-              {pendingConflicts.map((conf) => (
-                <ListRow
-                  key={conf.id}
-                  title={`${conf.entidad_tipo} (${conf.entidad_id})`}
-                  trailing={
-                    <div className="detail-actions">
-                      <Chip tone="danger" className="num">
-                        Rev. base {conf.revision_base} vs remota {conf.revision_remota}
-                      </Chip>
+        {openConflicts.length > 0 && (
+          <div className="form-stack" style={{ marginTop: 'var(--space-2)' }}>
+            <h3>Cambios que necesitan tu decisión ({openConflicts.length})</h3>
+            <p className="field-help">
+              Dos dispositivos modificaron el mismo elemento mientras estaban sin conexión. Elige qué
+              versión conservar.
+            </p>
+            <ul className="mmw-list" aria-label="Conflictos pendientes">
+              {openConflicts.map((c) => {
+                const diffs = computeSyncConflictFieldDiffs(c);
+                const conflictFieldsLabel =
+                  diffs.map((d) => d.field).join(', ') || 'cambios múltiples';
+                const isSelected = selectedConflictId === c.id;
+                return (
+                  <ListRow
+                    key={c.id}
+                    title={`${c.entidad_tipo} (${conflictFieldsLabel})`}
+                    subtitle={`Versión del dispositivo vs. equipo`}
+                    meta={
+                      isSelected ? (
+                        <div className="form-stack sub-form" style={{ marginTop: 'var(--space-2)' }}>
+                          {diffs.map((d) => (
+                            <div key={d.field} className="arrangement-notes">
+                              <strong>{d.field}:</strong> En este dispositivo{' '}
+                              <code>{JSON.stringify(d.localValue)}</code> · En el equipo{' '}
+                              <code>{JSON.stringify(d.remoteValue)}</code>
+                            </div>
+                          ))}
+                          <TextAreaField
+                            id={`conflict-merge-${c.id}`}
+                            label="Edición combinada (JSON opcional)"
+                            value={mergedJson}
+                            onChange={(e) => setMergedJson(e.target.value)}
+                            rows={4}
+                          />
+                          <div className="form-actions">
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              disabled={busy || !isOnline}
+                              onClick={() => void handleResolveConflict(c, 'resuelto_local')}
+                            >
+                              Conservar mis cambios
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={busy || !isOnline}
+                              onClick={() => void handleResolveConflict(c, 'resuelto_remoto')}
+                            >
+                              Usar versión del equipo
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={busy || !isOnline || !mergedJson.trim()}
+                              onClick={() => void handleResolveConflict(c, 'resuelto_fusionado')}
+                            >
+                              Guardar mezcla
+                            </Button>
+                          </div>
+                        </div>
+                      ) : undefined
+                    }
+                    trailing={
                       <Button
                         variant="secondary"
                         size="sm"
                         onClick={() => {
-                          setSelectedConflictId(conf.id);
-                          setMergedJson(JSON.stringify(conf.datos_remotos, null, 2));
+                          setSelectedConflictId(isSelected ? null : c.id);
+                          setMergedJson(JSON.stringify(c.datos_locales, null, 2));
                         }}
                       >
-                        Comparar y resolver conflicto
+                        {isSelected ? 'Cerrar' : 'Revisar'}
                       </Button>
-                    </div>
-                  }
-                />
-              ))}
+                    }
+                  />
+                );
+              })}
             </ul>
-          )}
+          </div>
+        )}
 
-          {activeConflict && (
-            <Surface variant="subtle" className="form-stack">
-              <h4>Comparación explícita (sin último cambio ganador)</h4>
-              <ul className="mmw-list">
-                {computeSyncConflictFieldDiffs(activeConflict).map((diff) => (
-                  <li key={diff.field} className="mmw-list-row">
-                    <div className="mmw-list-row-static">
-                      <span className="label-muted">
-                        <strong>{diff.field}:</strong> local=<code>{JSON.stringify(diff.localValue)}</code>{' '}
-                        vs remoto=<code>{JSON.stringify(diff.remoteValue)}</code>
-                      </span>
-                    </div>
-                  </li>
+        <details>
+          <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
+            Opciones avanzadas y copia desde un equipo local previo
+          </summary>
+          <div className="form-stack" style={{ marginTop: 'var(--space-3)' }}>
+            {operations.length === 0 ? (
+              <EmptyState
+                title="Todo al día"
+                description="No hay cambios esperando para sincronizarse."
+              />
+            ) : (
+              <ul className="mmw-list" aria-label="Cola de cambios">
+                {operations.map((op) => (
+                  <ListRow
+                    key={op.id}
+                    title={`${op.entidad_tipo} (${op.operacion})`}
+                    subtitle={OP_STATE_LABELS[op.estado]}
+                    trailing={
+                      op.estado === 'error_recuperable' && activeTeamId ? (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={async () => {
+                            await syncService.retryRecoverableOperation(op.id, activeTeamId);
+                            await loadSyncState();
+                          }}
+                        >
+                          Reintentar
+                        </Button>
+                      ) : undefined
+                    }
+                  />
                 ))}
               </ul>
-              <TextAreaField
-                id="conflict-merge-json"
-                label="Fusión manual (JSON)"
-                rows={5}
-                value={mergedJson}
-                onChange={(e) => setMergedJson(e.target.value)}
-              />
-              <div className="form-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void handleResolveConflict(activeConflict, 'resuelto_local')}
-                >
-                  Conservar versión local
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void handleResolveConflict(activeConflict, 'resuelto_remoto')}
-                >
-                  Conservar versión remota
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={busy}
-                  onClick={() => void handleResolveConflict(activeConflict, 'resuelto_fusionado')}
-                >
-                  Guardar fusión manual
-                </Button>
-                <Button
-                  variant="danger"
-                  size="sm"
-                  onClick={() => setSelectedConflictId(null)}
-                >
-                  Cancelar
-                </Button>
-              </div>
-            </Surface>
-          )}
+            )}
 
-          {resolvedConflicts.length > 0 && (
-            <p className="label-muted num">
-              Historial de conflictos resueltos conservados: {resolvedConflicts.length}.
+            {localTeams.length > 0 && activeRemoteMembership && (
+              <div className="form-stack sub-form">
+                <h3>Subir biblioteca creada sin cuenta a este equipo</h3>
+                <p className="field-help">
+                  Útil si creaste canciones o setlists en este navegador antes de iniciar sesión. Los
+                  datos locales anteriores se conservan intactos.
+                </p>
+                <div className="form-grid-2">
+                  <SelectField
+                    id="migration-source-team"
+                    label="Espacio guardado en este dispositivo"
+                    value={sourceMigrationTeamId}
+                    onChange={(e) => {
+                      setSourceMigrationTeamId(e.target.value);
+                      setMigrationPreview(null);
+                    }}
+                  >
+                    {localTeams.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nombre}
+                      </option>
+                    ))}
+                  </SelectField>
+                  <div className="form-actions mmw-field-align-end">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => void handlePreviewMigration()}
+                    >
+                      Ver qué se copiará
+                    </Button>
+                  </div>
+                </div>
+                {migrationPreview && (
+                  <div className="form-stack">
+                    <p className="field-help">
+                      Canciones: {migrationPreview.summary.songsCount} · Setlists:{' '}
+                      {migrationPreview.summary.setlistsCount} · Servicios:{' '}
+                      {migrationPreview.summary.servicesCount}
+                    </p>
+                    <label style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+                      <input
+                        type="checkbox"
+                        checked={migrationBackupChecked}
+                        onChange={(e) => setMigrationBackupChecked(e.target.checked)}
+                      />
+                      <span>Confirmo copiar estos datos al equipo activo</span>
+                    </label>
+                    <div className="form-actions">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={!migrationBackupChecked || busy || !isOnline}
+                        onClick={() => void handleExecuteMigration()}
+                      >
+                        Copiar al equipo
+                      </Button>
+                    </div>
+                  </div>
+                )}
+                {migrationResult && (
+                  <InlineNotice tone="success" role="status">
+                    {migrationResult}
+                  </InlineNotice>
+                )}
+              </div>
+            )}
+
+            <p className="mmw-field-hint">
+              Referencia de sincronización: {cursorSeq}
             </p>
-          )}
-        </FormSection>
+          </div>
+        </details>
       </Surface>
 
-      {/* 4. MIGRACIÓN CONTROLADA DE DATOS LOCALES */}
-      {session && activeTeamId && (
-        <Surface variant="elevated" className="form-stack">
-          <SectionHeader
-            title="Migración de datos locales al entorno remoto"
-            subtitle="Importación idempotente preservando UUIDs. Los integrantes locales sin cuenta se mantienen como perfiles locales pendientes de vinculación por correo verificado; nunca se borran tus datos locales automáticamente."
+      <OverlayDialog
+        open={recoverySheetOpen}
+        title="Recuperar acceso"
+        variant="sheet"
+        onClose={() => setRecoverySheetOpen(false)}
+      >
+        <p className="field-help" style={{ marginBottom: 'var(--space-3)' }}>
+          Te enviaremos un enlace a tu correo para elegir una contraseña nueva.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setAuthError(null);
+            setAuthMessage(null);
+            setBusy(true);
+            try {
+              await authService.requestPasswordReset(gateway, isOnline, email);
+              setRecoverySheetOpen(false);
+              setAuthMessage(
+                'Si ese correo tiene una cuenta, recibirás instrucciones para cambiar tu contraseña.',
+              );
+            } catch (err) {
+              setAuthError(
+                err instanceof Error ? err.message : 'No se pudo enviar la solicitud de acceso.',
+              );
+            } finally {
+              setBusy(false);
+            }
+          }}
+          noValidate
+        >
+          <TextField
+            id="recovery-email-input"
+            label="Correo de tu cuenta"
+            required
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="nombre@iglesia.org"
           />
-
-          {localTeams.length > 1 && (
-            <SelectField
-              id="mig-source-team"
-              label="Equipo local de origen a importar"
-              value={sourceMigrationTeamId}
-              onChange={(e) => {
-                setSourceMigrationTeamId(e.target.value);
-                setMigrationPreview(null);
-              }}
-            >
-              {localTeams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.nombre}
-                </option>
-              ))}
-            </SelectField>
-          )}
-
           <div className="form-actions">
-            <Button variant="secondary" onClick={() => void handlePreviewMigration()}>
-              Analizar datos locales a migrar
+            <Button type="button" variant="secondary" onClick={() => setRecoverySheetOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" disabled={busy || !gateway || !isOnline}>
+              Enviar instrucciones
             </Button>
           </div>
-
-          {migrationPreview && (
-            <div className="sub-form form-stack">
-              <div className="badge-row num">
-                <Chip>Canciones: {migrationPreview.summary.songsCount}</Chip>
-                <Chip>Arreglos: {migrationPreview.summary.arrangementsCount}</Chip>
-                <Chip>Setlists: {migrationPreview.summary.setlistsCount}</Chip>
-                <Chip>Versiones: {migrationPreview.summary.setlistVersionsCount}</Chip>
-                <Chip>
-                  Integrantes locales sin cuenta: {migrationPreview.summary.localMembersCount}
-                </Chip>
-              </div>
-              <label className="checkbox-inline">
-                <input
-                  type="checkbox"
-                  checked={migrationBackupChecked}
-                  onChange={(e) => setMigrationBackupChecked(e.target.checked)}
-                />
-                Confirmo que generé un respaldo JSON previo antes de importar.
-              </label>
-              <div className="form-actions">
-                <Button
-                  variant="primary"
-                  disabled={
-                    busy ||
-                    !migrationBackupChecked ||
-                    !isOnline ||
-                    activeRemoteMembership?.rol !== 'administrador'
-                  }
-                  onClick={() => void handleExecuteMigration()}
-                >
-                  Importar lote al equipo remoto
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {migrationResult && (
-            <InlineNotice tone="info" role="status">
-              {migrationResult}
-            </InlineNotice>
-          )}
-        </Surface>
-      )}
+        </form>
+      </OverlayDialog>
     </div>
   );
 }

@@ -27,10 +27,13 @@ import {
   canRemoveOrDemoteAdmin,
 } from '../../src/domain/permissions';
 import {
+  InvitationPreviewResult,
   LocalWorkspaceMigrationPayload,
+  MyJoinRequestSummary,
   RemoteBackendGateway,
   RemoteSessionInfo,
   SyncPushOutcomeItem,
+  TeamGovernanceSnapshot,
 } from '../../src/infrastructure/remote/backendGateway';
 
 interface StoredAuthAccount {
@@ -38,6 +41,7 @@ interface StoredAuthAccount {
   user: User;
   password: string;
   verified: boolean;
+  lastEmailRedirectTo?: string;
 }
 
 /**
@@ -108,6 +112,13 @@ export class InMemoryRemoteProtocolServer {
     return acc;
   }
 
+  verifyRegisteredAccount(email: string): void {
+    const acc = this.accountsByEmail.get(email.trim().toLowerCase());
+    if (acc) {
+      acc.verified = true;
+    }
+  }
+
   createDeviceGateway(initialEmail?: string): RemoteBackendGateway {
     const server = this;
     let currentSession: RemoteSessionInfo | null = null;
@@ -161,12 +172,12 @@ export class InMemoryRemoteProtocolServer {
         return () => listeners.delete(cb);
       },
 
-      async signUp({ nombre, email, password }) {
+      async signUp({ nombre, email, password, emailRedirectTo }) {
         const cleanEmail = email.trim().toLowerCase();
         if (server.accountsByEmail.has(cleanEmail)) {
           throw new Error('El correo ya está registrado.');
         }
-        const acc = {
+        const acc: StoredAuthAccount = {
           authUserId: crypto.randomUUID(),
           user: {
             id: crypto.randomUUID(),
@@ -178,6 +189,7 @@ export class InMemoryRemoteProtocolServer {
           },
           password,
           verified: false,
+          lastEmailRedirectTo: emailRedirectTo,
         };
         server.accountsByEmail.set(cleanEmail, acc);
         return { session: null, requiresEmailVerification: true };
@@ -342,6 +354,96 @@ export class InMemoryRemoteProtocolServer {
         return inv;
       },
 
+      async previewInvitation(tokenHash): Promise<InvitationPreviewResult> {
+        if (server.simulateNetworkDrop) {
+          throw new Error('Network failed to fetch');
+        }
+        const inv = Array.from(server.invitations.values()).find((i) => i.token_hash === tokenHash);
+        if (!inv) {
+          return { status: 'not_found' };
+        }
+        const team = server.teams.get(inv.team_id);
+        const acc = currentSession
+          ? Array.from(server.accountsByEmail.values()).find(
+              (a) => a.authUserId === currentSession!.authUserId,
+            )
+          : undefined;
+        const existingMem = acc
+          ? Array.from(server.memberships.values()).find(
+              (m) => m.team_id === inv.team_id && m.user_id === acc.user.id,
+            )
+          : undefined;
+        const latestReq = acc
+          ? Array.from(server.joinRequests.values())
+              .filter(
+                (r) =>
+                  r.invitation_id === inv.id && r.solicitante_user_id === acc.user.id,
+              )
+              .sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+          : undefined;
+
+        if (existingMem && existingMem.estado === 'activa') {
+          return {
+            status: 'already_active',
+            team_id: inv.team_id,
+            team_nombre: team?.nombre,
+            membership_estado: existingMem.estado,
+            rol_asignado: existingMem.rol ?? undefined,
+          };
+        }
+        if (existingMem && (existingMem.estado === 'suspendida' || existingMem.estado === 'revocada')) {
+          return {
+            status: 'restricted_state',
+            team_id: inv.team_id,
+            team_nombre: team?.nombre,
+            membership_estado: existingMem.estado,
+          };
+        }
+        if (inv.estado === 'revocada') {
+          return { status: 'revoked', team_id: inv.team_id, team_nombre: team?.nombre };
+        }
+        if (
+          inv.estado === 'expirada' ||
+          (inv.estado === 'pendiente' && Date.parse(inv.expira_en) <= Date.now())
+        ) {
+          return {
+            status: 'expired',
+            team_id: inv.team_id,
+            team_nombre: team?.nombre,
+            expira_en: inv.expira_en,
+          };
+        }
+        if (inv.estado === 'aceptada') {
+          if (acc && inv.aceptada_por_user_id === acc.user.id) {
+            if (latestReq?.estado === 'rechazada') {
+              return {
+                status: 'request_rejected',
+                team_id: inv.team_id,
+                team_nombre: team?.nombre,
+                join_request_estado: 'rechazada',
+              };
+            }
+            return {
+              status: 'used_by_me',
+              team_id: inv.team_id,
+              team_nombre: team?.nombre,
+              rol_sugerido: inv.rol_sugerido,
+              join_request_estado: latestReq?.estado ?? 'pendiente',
+              membership_estado: existingMem?.estado,
+            };
+          }
+          return { status: 'used_by_other', team_id: inv.team_id, team_nombre: team?.nombre };
+        }
+        return {
+          status: 'valid',
+          team_id: inv.team_id,
+          team_nombre: team?.nombre,
+          rol_sugerido: inv.rol_sugerido,
+          expira_en: inv.expira_en,
+          requires_email_match: Boolean(inv.email_destino),
+        };
+      },
+
       async acceptInvitation(tokenHash) {
         const acc = requireAuthAccount();
         const inv = Array.from(server.invitations.values()).find((i) => i.token_hash === tokenHash);
@@ -420,7 +522,75 @@ export class InMemoryRemoteProtocolServer {
           };
           server.memberships.set(membership.id, membership);
         }
-        return { invitation: inv, join_request: req, membership };
+        const teamObj = server.teams.get(inv.team_id);
+        return {
+          invitation: inv,
+          join_request: req,
+          membership,
+          team: teamObj
+            ? { id: teamObj.id, nombre: teamObj.nombre, descripcion: teamObj.descripcion }
+            : undefined,
+        };
+      },
+
+      async listTeamGovernance(teamId): Promise<TeamGovernanceSnapshot> {
+        const mem = requireActiveMembership(teamId);
+        if (!canPerformPermissionAction('team:invite', { membership: mem })) {
+          throw new Error('RLS denegado: solo un Administrador activo puede consultar solicitudes e invitaciones.');
+        }
+        const members = Array.from(server.memberships.values())
+          .filter((m) => m.team_id === teamId)
+          .map((m) => {
+            const acc = Array.from(server.accountsByEmail.values()).find((a) => a.user.id === m.user_id);
+            const user: User = acc?.user ?? {
+              id: m.user_id,
+              nombre: 'Integrante',
+              es_registro_local: true,
+              created_at: m.created_at,
+              updated_at: m.updated_at,
+            };
+            const perfiles = Array.from(server.perfilesMusicales.values())
+              .map((p) => p.record)
+              .filter((p) => p.membership_id === m.id && p.team_id === teamId);
+            return { membership: m, user, perfiles };
+          });
+        const invitations = Array.from(server.invitations.values())
+          .filter((i) => i.team_id === teamId)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at));
+        const join_requests = Array.from(server.joinRequests.values())
+          .filter((r) => r.team_id === teamId)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((r) => {
+            const acc = Array.from(server.accountsByEmail.values()).find(
+              (a) => a.user.id === r.solicitante_user_id,
+            );
+            return {
+              request: r,
+              solicitante_nombre: acc?.user.nombre ?? 'Integrante sin nombre',
+              solicitante_email: acc?.user.email ?? null,
+            };
+          });
+        return { members, invitations, join_requests };
+      },
+
+      async listMyJoinRequests(): Promise<MyJoinRequestSummary[]> {
+        const acc = requireAuthAccount();
+        return Array.from(server.joinRequests.values())
+          .filter((r) => r.solicitante_user_id === acc.user.id)
+          .sort((a, b) => b.created_at.localeCompare(a.created_at))
+          .map((r) => {
+            const teamObj = server.teams.get(r.team_id);
+            const mem = Array.from(server.memberships.values()).find(
+              (m) => m.team_id === r.team_id && m.user_id === acc.user.id,
+            );
+            return {
+              request: r,
+              team_nombre: teamObj?.nombre ?? 'Equipo',
+              team_descripcion: teamObj?.descripcion ?? null,
+              membership_estado: mem?.estado ?? null,
+              membership_rol: mem?.rol ?? null,
+            };
+          });
       },
 
       async revokeInvitation(invitationId, teamId) {

@@ -173,3 +173,148 @@ export async function generateSecureInvitationToken(): Promise<{
   const tokenHash = await sha256HexClient(rawToken);
   return { rawToken, tokenHash };
 }
+
+/**
+ * Extrae y normaliza un token de invitación desde un código pegado o una URL completa (?invite=... o #...?invite=).
+ */
+export function extractInvitationToken(rawInput: string): string {
+  const trimmed = rawInput.trim();
+  if (!trimmed) return '';
+
+  let candidate = trimmed;
+
+  // 1. Si el usuario pegó una URL completa o parcial con parámetro invite
+  const inviteMatch = trimmed.match(/[?&#]invite=([^&#\s]+)/i) ?? trimmed.match(/^invite=([^&#\s]+)/i);
+  if (inviteMatch?.[1]) {
+    try {
+      candidate = decodeURIComponent(inviteMatch[1]);
+    } catch {
+      candidate = inviteMatch[1];
+    }
+  } else if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const fromQuery = parsed.searchParams.get('invite');
+      if (fromQuery) {
+        candidate = fromQuery;
+      } else if (parsed.hash) {
+        const hashQueryIndex = parsed.hash.indexOf('?');
+        if (hashQueryIndex >= 0) {
+          const fromHash = new URLSearchParams(parsed.hash.slice(hashQueryIndex + 1)).get('invite');
+          if (fromHash) candidate = fromHash;
+        }
+      }
+    } catch {
+      // Si no es una URL válida, continuamos con el candidato recortado.
+    }
+  }
+
+  const cleaned = candidate.replace(/\s+/g, '').trim();
+  // Los tokens generados por JN PLAY son hexadecimales de 48 caracteres; normalizamos a minúsculas solo si son hex.
+  if (/^[0-9a-f]{16,128}$/i.test(cleaned)) {
+    return cleaned.toLowerCase();
+  }
+  return cleaned;
+}
+
+export function buildInvitationUrl(rawToken: string, origin?: string): string {
+  const normalized = extractInvitationToken(rawToken);
+  const resolvedOrigin =
+    origin ?? (typeof window !== 'undefined' && window.location ? window.location.origin : '');
+  const basePath =
+    typeof window !== 'undefined' && window.location
+      ? window.location.pathname || '/'
+      : '/';
+  if (!resolvedOrigin) {
+    return `?invite=${encodeURIComponent(normalized)}`;
+  }
+  const url = new URL(basePath, resolvedOrigin);
+  url.searchParams.set('invite', normalized);
+  return url.toString();
+}
+
+export type FriendlyInvitationIssueKind =
+  | 'used_by_me'
+  | 'used_by_other'
+  | 'expired'
+  | 'revoked'
+  | 'already_active'
+  | 'restricted_state'
+  | 'email_mismatch'
+  | 'not_found'
+  | 'network'
+  | 'unknown';
+
+export interface FriendlyInvitationMessage {
+  kind: FriendlyInvitationIssueKind;
+  title: string;
+  detail: string;
+}
+
+export function classifyInvitationError(rawMessage: string): FriendlyInvitationMessage {
+  const msg = rawMessage.trim();
+  const lower = msg.toLowerCase();
+
+  if (lower.includes('consumida') || lower.includes('ya fue aceptada')) {
+    return {
+      kind: 'used_by_other',
+      title: 'Esta invitación ya se usó',
+      detail: 'Este enlace ya fue utilizado anteriormente. Pide al administrador del equipo un enlace nuevo si aún necesitas entrar.',
+    };
+  }
+  if (lower.includes('expir') || lower.includes('caduc')) {
+    return {
+      kind: 'expired',
+      title: 'Esta invitación venció',
+      detail: 'El enlace superó su fecha límite. Solicita al administrador del equipo que genere una invitación nueva.',
+    };
+  }
+  if (lower.includes('revoc')) {
+    return {
+      kind: 'revoked',
+      title: 'Invitación cancelada',
+      detail: 'El administrador canceló este enlace antes de que se usara. Pídele una invitación nueva si necesitas ingresar.',
+    };
+  }
+  if (lower.includes('ya cuentas con una membres') || lower.includes('ya pertenece') || lower.includes('activa')) {
+    return {
+      kind: 'already_active',
+      title: 'Ya formas parte de este equipo',
+      detail: 'Tu cuenta ya tiene acceso activo a este equipo. Entra directamente desde la lista de tus equipos.',
+    };
+  }
+  if (lower.includes('otro correo') || lower.includes('no coincide') || lower.includes('verific')) {
+    return {
+      kind: 'email_mismatch',
+      title: 'Usa el correo al que enviaron la invitación',
+      detail: msg || 'Esta invitación está reservada para otro correo electrónico o requiere verificar tu correo primero.',
+    };
+  }
+  if (lower.includes('suspend') || lower.includes('restring') || lower.includes('retir')) {
+    return {
+      kind: 'restricted_state',
+      title: 'Acceso restringido en este equipo',
+      detail: 'Tu historial en este equipo requiere revisión directa del administrador antes de volver a ingresar.',
+    };
+  }
+  if (lower.includes('no encontrada') || lower.includes('inválido') || lower.includes('invalido')) {
+    return {
+      kind: 'not_found',
+      title: 'No encontramos esa invitación',
+      detail: 'Revisa que copiaste el enlace o código completo, o pide al administrador que te comparta uno nuevo.',
+    };
+  }
+  if (lower.includes('failed to fetch') || lower.includes('network') || lower.includes('conexión')) {
+    return {
+      kind: 'network',
+      title: 'Sin conexión en este momento',
+      detail: 'Necesitas conexión a internet para verificar la invitación. Guardamos tu enlace para reintentar apenas vuelvas a estar en línea.',
+    };
+  }
+  return {
+    kind: 'unknown',
+    title: 'No se pudo completar la invitación',
+    detail: msg || 'Ocurrió un inconveniente al revisar la invitación. Intenta de nuevo en unos segundos.',
+  };
+}
+

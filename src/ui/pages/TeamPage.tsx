@@ -3,6 +3,10 @@ import { createAuthAndGovernanceService } from '../../application/authAndGoverna
 import { InstrumentCount, createTeamService } from '../../application/teamService';
 import { formatDisplayDate } from '../../domain/agendaDates';
 import {
+  getHumanMembershipStateLabel,
+  getHumanRoleLabel,
+} from '../../domain/labels';
+import {
   Membership,
   MembershipState,
   SKILL_LEVELS,
@@ -15,7 +19,13 @@ import {
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { validateMemberInput, validatePerfilMusicalInput } from '../../domain/teamAndServiceValidation';
 import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
-import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import {
+  RemoteBackendGateway,
+  RemoteSessionInfo,
+  RemoteTeamMembershipSummary,
+  TeamGovernanceSnapshot,
+} from '../../infrastructure/remote/backendGateway';
+import { TeamInviteDialog } from '../components/TeamInviteDialog';
 import {
   AppIcon,
   Button,
@@ -25,6 +35,7 @@ import {
   InlineNotice,
   ListRow,
   LoadingState,
+  OverlayDialog,
   PageHeader,
   SearchField,
   SectionHeader,
@@ -55,7 +66,12 @@ interface TeamPageProps {
   authService?: ReturnType<typeof createAuthAndGovernanceService>;
   gateway?: RemoteBackendGateway | null;
   isOnline?: boolean;
+  session?: RemoteSessionInfo | null;
   activeRemoteMembership?: Membership | null;
+  remoteTeams?: RemoteTeamMembershipSummary[];
+  onSelectTeam?: (teamId: string) => Promise<void>;
+  onTeamGovernanceUpdated?: () => Promise<void>;
+  onOpenAccount?: () => void;
   onPendingChange: () => Promise<void>;
   onGoHome: () => void;
 }
@@ -73,7 +89,12 @@ export const TeamPage = ({
   authService,
   gateway = null,
   isOnline = true,
+  session = null,
   activeRemoteMembership = null,
+  remoteTeams = [],
+  onSelectTeam,
+  onTeamGovernanceUpdated,
+  onOpenAccount,
   onPendingChange,
   onGoHome,
 }: TeamPageProps) => {
@@ -93,6 +114,13 @@ export const TeamPage = ({
   const [govState, setGovState] = useState<MembershipState>('activa');
   const [linkEmail, setLinkEmail] = useState('');
   const [linkRole, setLinkRole] = useState<TeamRole>('integrante');
+  const [governanceData, setGovernanceData] = useState<TeamGovernanceSnapshot | null>(null);
+  const [governanceLoading, setGovernanceLoading] = useState(false);
+  const [reviewRoleByReq, setReviewRoleByReq] = useState<Record<string, TeamRole>>({});
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [createTeamDialogOpen, setCreateTeamDialogOpen] = useState(false);
+  const [newRemoteTeamName, setNewRemoteTeamName] = useState('');
+  const [creatingTeamBusy, setCreatingTeamBusy] = useState(false);
 
   // Member form
   const [nombre, setNombre] = useState('');
@@ -170,16 +198,45 @@ export const TeamPage = ({
     [activeTeam, teamService],
   );
 
+  const canAdminTeam = Boolean(
+    authService &&
+      gateway &&
+      canPerformPermissionAction('team:review_join_requests', {
+        membership: activeRemoteMembership,
+      }),
+  );
+
+  const loadGovernance = useCallback(async () => {
+    if (!activeTeam || !authService || !gateway || !isOnline || !canAdminTeam) {
+      return;
+    }
+    try {
+      setGovernanceLoading(true);
+      const snapshot = await authService.loadTeamGovernanceState(gateway, isOnline, activeTeam.id);
+      setGovernanceData(snapshot);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudieron cargar las solicitudes pendientes del equipo.',
+      );
+    } finally {
+      setGovernanceLoading(false);
+    }
+  }, [activeTeam, authService, canAdminTeam, gateway, isOnline]);
+
   useEffect(() => {
     setView({ mode: 'list' });
     setSelectedMember(null);
+    setGovernanceData(null);
   }, [activeTeam?.id]);
 
   useEffect(() => {
     if (view.mode === 'list') {
       void loadList();
+      void loadGovernance();
     }
-  }, [loadList, view.mode]);
+  }, [loadGovernance, loadList, view.mode]);
 
   if (!activeTeam) {
     return (
@@ -187,13 +244,21 @@ export const TeamPage = ({
         <header className="page-header">
           <h1>Equipo</h1>
         </header>
-        <section className="panel-card">
+        <section className="panel-card form-stack">
           <p className="empty-hint">
-            Selecciona o crea un equipo local en Inicio para gestionar sus integrantes.
+            Selecciona o crea un equipo en <strong>Mi cuenta</strong> (o un equipo local en Inicio)
+            para invitar integrantes y gestionar sus perfiles.
           </p>
-          <button type="button" className="btn-primario" onClick={onGoHome}>
-            Ir a Inicio
-          </button>
+          <div className="form-actions">
+            {onOpenAccount && (
+              <Button variant="primary" onClick={onOpenAccount}>
+                Ir a Mi cuenta
+              </Button>
+            )}
+            <Button variant="secondary" onClick={onGoHome}>
+              Ir a Inicio
+            </Button>
+          </div>
         </section>
       </div>
     );
@@ -475,12 +540,10 @@ export const TeamPage = ({
             action={
               <div className="badge-row">
                 <Chip tone={isArchived ? 'danger' : 'accent'}>
-                  {isArchived ? 'Archivado / retirado' : `Estado: ${selectedMember.membership.estado}`}
+                  {getHumanMembershipStateLabel(selectedMember.membership.estado)}
                 </Chip>
                 <Chip>
-                  Rol de autorización:{' '}
-                  {selectedMember.membership.rol ??
-                    (activeRemoteMembership ? 'Sin rol asignado' : 'Sin asignar (Fase 4)')}
+                  Rol: {getHumanRoleLabel(selectedMember.membership.rol)}
                 </Chip>
               </div>
             }
@@ -522,20 +585,20 @@ export const TeamPage = ({
                 >
                   {TEAM_ROLES.map((r) => (
                     <option key={r} value={r}>
-                      {r}
+                      {getHumanRoleLabel(r)}
                     </option>
                   ))}
                 </SelectField>
                 <SelectField
                   id="gov-state-select"
-                  label="Estado de membresía"
+                  label="Estado de acceso"
                   value={govState}
                   onChange={(e) => setGovState(e.target.value as MembershipState)}
                 >
-                  <option value="activa">activa</option>
-                  <option value="suspendida">suspendida</option>
-                  <option value="revocada">revocada</option>
-                  <option value="retirada">retirada</option>
+                  <option value="activa">Activo</option>
+                  <option value="suspendida">Suspendido</option>
+                  <option value="revocada">Revocado</option>
+                  <option value="retirada">Retirado</option>
                 </SelectField>
                 <div className="form-actions mmw-field-align-end">
                   <Button
@@ -590,7 +653,7 @@ export const TeamPage = ({
                   >
                     {TEAM_ROLES.map((r) => (
                       <option key={r} value={r}>
-                        {r}
+                        {getHumanRoleLabel(r)}
                       </option>
                     ))}
                   </SelectField>
@@ -808,39 +871,116 @@ export const TeamPage = ({
     );
   }
 
+  const pendingJoinRequests = (governanceData?.join_requests ?? []).filter(
+    (entry) => entry.request.estado === 'pendiente',
+  );
+  const activeInvitations = (governanceData?.invitations ?? []).filter(
+    (inv) => inv.estado === 'pendiente',
+  );
+
   return (
     <div className="page-stack">
       <PageHeader
         title="Equipo"
-        subtitle="Equipo local · Sin autenticación remota"
+        subtitle={
+          activeRemoteMembership
+            ? `${activeTeam.nombre} · Tu rol: ${
+                activeRemoteMembership.estado === 'activa'
+                  ? getHumanRoleLabel(activeRemoteMembership.rol)
+                  : getHumanMembershipStateLabel(activeRemoteMembership.estado)
+              }`
+            : 'Gestión de integrantes y perfiles musicales'
+        }
         action={
-          <Button
-            variant="primary"
-            onClick={() => {
-              resetMemberForm();
-              setError(null);
-              setStatusMessage(null);
-              setView({ mode: 'create' });
-            }}
-          >
-            + Nuevo integrante
-          </Button>
+          <div className="detail-actions">
+            {canAdminTeam && (
+              <Button
+                variant="primary"
+                disabled={!isOnline}
+                onClick={() => {
+                  setError(null);
+                  setInviteDialogOpen(true);
+                }}
+              >
+                <AppIcon name="link" size={16} />
+                <span>Invitar integrante</span>
+              </Button>
+            )}
+            <Button
+              variant={canAdminTeam ? 'secondary' : 'primary'}
+              onClick={() => {
+                resetMemberForm();
+                setError(null);
+                setStatusMessage(null);
+                setView({ mode: 'create' });
+              }}
+            >
+              + Nuevo integrante
+            </Button>
+          </div>
         }
       />
 
-      <Surface variant="spotlight">
+      <Surface variant="spotlight" className="form-stack">
         <SectionHeader
           title={activeTeam.nombre}
           subtitle={activeTeam.descripcion || undefined}
           action={
-            <Chip tone="accent">
-              <span className="num">
-                {summary.totalActive}{' '}
-                {summary.totalActive === 1 ? 'registro local' : 'registros locales'}
-              </span>
-            </Chip>
+            <div className="badge-row">
+              <Chip tone="accent">
+                <span className="num">
+                  {summary.totalActive}{' '}
+                  {summary.totalActive === 1 ? 'integrante' : 'integrantes'}
+                </span>
+              </Chip>
+              {pendingJoinRequests.length > 0 && (
+                <Chip tone="warning">
+                  Solicitudes pendientes: {pendingJoinRequests.length}
+                </Chip>
+              )}
+            </div>
           }
         />
+
+        {(remoteTeams.length > 1 || (session && gateway)) && (
+          <div className="form-grid-2">
+            {remoteTeams.length > 1 && onSelectTeam && (
+              <SelectField
+                id="team-page-switcher"
+                label="Cambiar de equipo"
+                value={activeTeam.id}
+                onChange={(e) => void onSelectTeam(e.target.value)}
+              >
+                {remoteTeams.map((entry) => (
+                  <option key={entry.team.id} value={entry.team.id}>
+                    {entry.team.nombre} (
+                    {entry.membership.estado === 'activa'
+                      ? getHumanRoleLabel(entry.membership.rol)
+                      : getHumanMembershipStateLabel(entry.membership.estado)}
+                    )
+                  </option>
+                ))}
+              </SelectField>
+            )}
+            {session && gateway && (
+              <div className="form-actions mmw-field-align-end">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={!isOnline}
+                  onClick={() => setCreateTeamDialogOpen(true)}
+                >
+                  Crear otro equipo
+                </Button>
+                {onOpenAccount && (
+                  <Button variant="ghost" size="sm" onClick={onOpenAccount}>
+                    Mi cuenta
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
 
         {summary.instruments.length > 0 && (
           <div className="tag-list" aria-label="Resumen de instrumentos del equipo">
@@ -851,11 +991,224 @@ export const TeamPage = ({
             ))}
           </div>
         )}
-        <p className="field-help">
-          Los registros de integrantes se guardan únicamente en IndexedDB de este navegador. Las
-          invitaciones y roles se sincronizan al conectar tu cuenta en Equipo remoto.
-        </p>
       </Surface>
+
+      {canAdminTeam ? (
+        <Surface variant="elevated" className="form-stack">
+          <SectionHeader
+            title={`Solicitudes e invitaciones (${pendingJoinRequests.length} pendientes)`}
+            subtitle="Aprueba a las personas que usaron tu enlace y asigna el rol con el que participarán."
+            action={
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={!isOnline || governanceLoading}
+                onClick={() => void loadGovernance()}
+              >
+                {governanceLoading ? 'Actualizando…' : 'Actualizar'}
+              </Button>
+            }
+          />
+
+          {pendingJoinRequests.length === 0 && activeInvitations.length === 0 && !governanceLoading && (
+            <p className="empty-hint">
+              No hay solicitudes pendientes en este momento. Usa el botón{' '}
+              <strong>Invitar integrante</strong> arriba para generar y compartir un enlace con
+              alguien de tu equipo.
+            </p>
+          )}
+
+          {pendingJoinRequests.length > 0 && (
+            <ul className="mmw-list" aria-label="Solicitudes pendientes de aprobación">
+              {pendingJoinRequests.map(({ request, solicitante_nombre, solicitante_email }) => {
+                const linkedInvitation = activeInvitations.find(
+                  (i) => i.id === request.invitation_id,
+                ) ?? governanceData?.invitations.find((i) => i.id === request.invitation_id);
+                const selectedRol =
+                  reviewRoleByReq[request.id] ?? linkedInvitation?.rol_sugerido ?? 'integrante';
+                const requestDate = formatDisplayDate(request.created_at.slice(0, 10));
+                return (
+                  <ListRow
+                    key={request.id}
+                    title={solicitante_nombre}
+                    subtitle={
+                      <span>
+                        {request.invitation_id
+                          ? 'Mediante enlace de invitación'
+                          : 'Solicitud directa'}
+                        {' · '}
+                        {requestDate}
+                        {solicitante_email ? ` · ${solicitante_email}` : ''}
+                      </span>
+                    }
+                    meta={
+                      <div className="form-grid-2" style={{ marginTop: 'var(--space-2)' }}>
+                        {request.mensaje && (
+                          <p className="arrangement-notes">{request.mensaje}</p>
+                        )}
+                        <SelectField
+                          id={`req-role-${request.id}`}
+                          label="Rol al aprobar"
+                          value={selectedRol}
+                          onChange={(e) =>
+                            setReviewRoleByReq((prev) => ({
+                              ...prev,
+                              [request.id]: e.target.value as TeamRole,
+                            }))
+                          }
+                        >
+                          {TEAM_ROLES.map((r) => (
+                            <option key={r} value={r}>
+                              {getHumanRoleLabel(r)}
+                            </option>
+                          ))}
+                        </SelectField>
+                      </div>
+                    }
+                    trailing={
+                      <div className="detail-actions">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={!isOnline}
+                          onClick={async () => {
+                            if (!authService) return;
+                            setError(null);
+                            try {
+                              await authService.reviewJoinRequest(gateway, isOnline, {
+                                request,
+                                approve: true,
+                                rolAsignado: selectedRol,
+                                actorMembership: activeRemoteMembership!,
+                              });
+                              await Promise.all([
+                                loadGovernance(),
+                                loadList(),
+                                onPendingChange(),
+                                onTeamGovernanceUpdated ? onTeamGovernanceUpdated() : Promise.resolve(),
+                              ]);
+                              setStatusMessage(
+                                `${solicitante_nombre} ahora forma parte del equipo como ${getHumanRoleLabel(
+                                  selectedRol,
+                                )}.`,
+                              );
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'No se pudo aprobar la solicitud.',
+                              );
+                            }
+                          }}
+                        >
+                          Aprobar
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={!isOnline}
+                          onClick={async () => {
+                            if (!authService) return;
+                            setError(null);
+                            try {
+                              await authService.reviewJoinRequest(gateway, isOnline, {
+                                request,
+                                approve: false,
+                                actorMembership: activeRemoteMembership!,
+                              });
+                              await Promise.all([loadGovernance(), loadList()]);
+                              setStatusMessage(`Solicitud de ${solicitante_nombre} rechazada.`);
+                            } catch (err) {
+                              setError(
+                                err instanceof Error
+                                  ? err.message
+                                  : 'No se pudo rechazar la solicitud.',
+                              );
+                            }
+                          }}
+                        >
+                          Rechazar
+                        </Button>
+                      </div>
+                    }
+                  />
+                );
+              })}
+            </ul>
+          )}
+
+          {activeInvitations.length > 0 && (
+            <details>
+              <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
+                Enlaces de invitación activos ({activeInvitations.length})
+              </summary>
+              <ul className="mmw-list" aria-label="Invitaciones activas" style={{ marginTop: 'var(--space-2)' }}>
+                {activeInvitations.map((inv) => (
+                  <ListRow
+                    key={inv.id}
+                    title={`Rol sugerido: ${getHumanRoleLabel(inv.rol_sugerido)}`}
+                    subtitle={`Válida hasta ${formatDisplayDate(inv.expira_en.slice(0, 10))}${
+                      inv.email_destino ? ` · Para ${inv.email_destino}` : ' · Enlace abierto'
+                    }`}
+                    trailing={
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!isOnline}
+                        onClick={async () => {
+                          if (!authService) return;
+                          setError(null);
+                          try {
+                            await authService.revokeInvitation(
+                              gateway,
+                              isOnline,
+                              inv,
+                              activeRemoteMembership!,
+                            );
+                            await loadGovernance();
+                            setStatusMessage('Invitación cancelada.');
+                          } catch (err) {
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : 'No se pudo cancelar la invitación.',
+                            );
+                          }
+                        }}
+                      >
+                        Cancelar enlace
+                      </Button>
+                    }
+                  />
+                ))}
+              </ul>
+            </details>
+          )}
+        </Surface>
+      ) : (
+        <Surface variant="subtle" className="form-stack">
+          <SectionHeader
+            title="Invitar integrante y solicitudes"
+            subtitle={
+              !session
+                ? 'Inicia sesión en Mi cuenta para generar enlaces de invitación y aprobar solicitudes.'
+                : !activeRemoteMembership
+                  ? 'Este equipo está guardado solo en este dispositivo. Crea o selecciona un equipo conectado en Mi cuenta para invitar con enlace.'
+                  : activeRemoteMembership.estado !== 'activa'
+                    ? 'Tu solicitud en este equipo está pendiente de aprobación por un administrador.'
+                    : 'Solo un Administrador del equipo puede generar enlaces de invitación y aprobar solicitudes.'
+            }
+            action={
+              (!session || !activeRemoteMembership) && onOpenAccount ? (
+                <Button variant="primary" size="sm" onClick={onOpenAccount}>
+                  <AppIcon name="person" size={16} />
+                  <span>Ir a Mi cuenta</span>
+                </Button>
+              ) : undefined
+            }
+          />
+        </Surface>
+      )}
 
       <Surface variant="subtle" className="search-bar-card">
         <div className="search-controls">
@@ -898,7 +1251,7 @@ export const TeamPage = ({
       )}
 
       {loading ? (
-        <LoadingState label="Cargando integrantes desde IndexedDB…" />
+        <LoadingState label="Cargando integrantes…" />
       ) : members.length === 0 ? (
         <EmptyState
           title="No hay integrantes registrados"
@@ -948,10 +1301,24 @@ export const TeamPage = ({
                     </div>
                   </div>
                   <div className="mmw-list-row-trailing">
-                    <Chip tone={isArchived ? 'danger' : membership.rol ? 'success' : 'neutral'}>
+                    <Chip
+                      tone={
+                        isArchived
+                          ? 'danger'
+                          : membership.estado === 'pendiente'
+                            ? 'warning'
+                            : membership.rol
+                              ? 'success'
+                              : 'neutral'
+                      }
+                    >
                       {isArchived
                         ? 'Archivado'
-                        : membership.rol ?? 'Registro local'}
+                        : membership.estado === 'pendiente'
+                          ? 'Pendiente'
+                          : membership.rol
+                            ? getHumanRoleLabel(membership.rol)
+                            : 'Sin cuenta vinculada'}
                     </Chip>
                     <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
                   </div>
@@ -961,6 +1328,80 @@ export const TeamPage = ({
           })}
         </ul>
       )}
+
+      {authService && activeRemoteMembership && (
+        <TeamInviteDialog
+          open={inviteDialogOpen}
+          teamId={activeTeam.id}
+          teamName={activeTeam.nombre}
+          actorMembership={activeRemoteMembership}
+          gateway={gateway}
+          isOnline={isOnline}
+          authService={authService}
+          onCreated={async () => {
+            await loadGovernance();
+            setStatusMessage('Enlace de invitación creado.');
+          }}
+          onClose={() => setInviteDialogOpen(false)}
+        />
+      )}
+
+      <OverlayDialog
+        open={createTeamDialogOpen}
+        title="Crear nuevo equipo"
+        variant="sheet"
+        onClose={() => setCreateTeamDialogOpen(false)}
+      >
+        <p className="field-help" style={{ marginBottom: 'var(--space-3)' }}>
+          Serás el administrador inicial y podrás invitar a tus integrantes con un enlace.
+        </p>
+        <form
+          className="form-stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!authService || !newRemoteTeamName.trim()) return;
+            setCreatingTeamBusy(true);
+            setError(null);
+            try {
+              const created = await authService.createRemoteTeamAndSelect(gateway, isOnline, {
+                nombre: newRemoteTeamName,
+              });
+              setNewRemoteTeamName('');
+              setCreateTeamDialogOpen(false);
+              if (onTeamGovernanceUpdated) await onTeamGovernanceUpdated();
+              if (onSelectTeam) await onSelectTeam(created.team.id);
+              setStatusMessage(`Equipo "${created.team.nombre}" creado.`);
+            } catch (err) {
+              setError(err instanceof Error ? err.message : 'No se pudo crear el equipo.');
+            } finally {
+              setCreatingTeamBusy(false);
+            }
+          }}
+          noValidate
+        >
+          <TextField
+            id="team-page-create-name"
+            label="Nombre del equipo"
+            required
+            type="text"
+            value={newRemoteTeamName}
+            onChange={(e) => setNewRemoteTeamName(e.target.value)}
+            placeholder="Ej. Alabanza Domingo"
+          />
+          <div className="form-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setCreateTeamDialogOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" disabled={!isOnline || creatingTeamBusy}>
+              {creatingTeamBusy ? 'Creando…' : 'Crear equipo'}
+            </Button>
+          </div>
+        </form>
+      </OverlayDialog>
     </div>
   );
 };

@@ -17,11 +17,14 @@ import {
 import { readRemoteBackendEnv } from '../config/env';
 import { PullDeltaPayload } from '../idb/syncAndResourceRepository';
 import {
+  InvitationPreviewResult,
   LocalWorkspaceMigrationPayload,
+  MyJoinRequestSummary,
   RemoteBackendGateway,
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
   SyncPushOutcomeItem,
+  TeamGovernanceSnapshot,
 } from './backendGateway';
 
 function mapSupabaseSession(
@@ -70,11 +73,14 @@ export function createSupabaseBackendGateway(
       return () => data.subscription.unsubscribe();
     },
 
-    async signUp({ nombre, email, password }) {
+    async signUp({ nombre, email, password, emailRedirectTo }) {
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { nombre: nombre.trim() } },
+        options: {
+          data: { nombre: nombre.trim() },
+          ...(emailRedirectTo ? { emailRedirectTo } : {}),
+        },
       });
       throwIfSupabaseError(error);
       const mapped = mapSupabaseSession(data.session);
@@ -198,6 +204,14 @@ export function createSupabaseBackendGateway(
       return data as Invitation;
     },
 
+    async previewInvitation(tokenHash) {
+      const { data, error } = await client.rpc('rpc_preview_invitation', {
+        p_token_hash: tokenHash,
+      });
+      throwIfSupabaseError(error);
+      return data as InvitationPreviewResult;
+    },
+
     async acceptInvitation(tokenHash) {
       const { data, error } = await client.rpc('rpc_accept_invitation', {
         p_token_hash: tokenHash,
@@ -210,6 +224,7 @@ export function createSupabaseBackendGateway(
         invitation: Invitation;
         join_request: JoinRequest | null;
         membership: Membership | null;
+        team?: Pick<Team, 'id' | 'nombre' | 'descripcion'>;
       };
       if (parsed.accepted === false || parsed.expired) {
         throw new Error(parsed.error ?? 'La invitación ha expirado.');
@@ -221,6 +236,7 @@ export function createSupabaseBackendGateway(
         invitation: parsed.invitation,
         join_request: parsed.join_request,
         membership: parsed.membership,
+        team: parsed.team,
       };
     },
 
@@ -229,6 +245,20 @@ export function createSupabaseBackendGateway(
         p_invitation_id: invitationId,
       });
       throwIfSupabaseError(error);
+    },
+
+    async listTeamGovernance(teamId) {
+      const { data, error } = await client.rpc('rpc_list_team_governance', {
+        p_team_id: teamId,
+      });
+      throwIfSupabaseError(error);
+      return data as TeamGovernanceSnapshot;
+    },
+
+    async listMyJoinRequests() {
+      const { data, error } = await client.rpc('rpc_list_my_join_requests');
+      throwIfSupabaseError(error);
+      return (data ?? []) as MyJoinRequestSummary[];
     },
 
     async submitJoinRequest(teamId, mensaje) {

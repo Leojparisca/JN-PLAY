@@ -26,7 +26,11 @@ export type IconName =
   | 'sync'
   | 'settings'
   | 'check'
-  | 'edit';
+  | 'edit'
+  | 'person'
+  | 'link'
+  | 'content_copy'
+  | 'share';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -215,6 +219,36 @@ function renderPaths(name: IconName, filled: boolean) {
         <>
           <path d="M12 20h9" />
           <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+        </>
+      );
+    case 'person':
+      return (
+        <>
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 19.5c.8-3 3.5-4.5 7-4.5s6.2 1.5 7 4.5" />
+        </>
+      );
+    case 'link':
+      return (
+        <>
+          <path d="M10 13a5 5 0 0 0 7.5.5l2.5-2.5a5 5 0 0 0-7.1-7.1L11.5 5.3" />
+          <path d="M14 11a5 5 0 0 0-7.5-.5L4 13a5 5 0 0 0 7.1 7.1l1.4-1.4" />
+        </>
+      );
+    case 'content_copy':
+      return (
+        <>
+          <rect x="9" y="9" width="11" height="11" rx="2" />
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+        </>
+      );
+    case 'share':
+      return (
+        <>
+          <circle cx="18" cy="5" r="2.5" />
+          <circle cx="6" cy="12" r="2.5" />
+          <circle cx="18" cy="19" r="2.5" />
+          <path d="m8.2 10.9 7.6-4.4M8.2 13.1l7.6 4.4" />
         </>
       );
   }

@@ -1,8 +1,17 @@
 import { FormEvent, useState } from 'react';
 import { AnnouncementView } from '../../application/communicationsService';
 import { WorkspaceSnapshot } from '../../application/workspaceService';
+import {
+  AppSyncStatus,
+  getHumanRoleLabel,
+  getHumanSyncStatusCopy,
+} from '../../domain/labels';
 import { Membership, Service, Song } from '../../domain/models';
 import { canPerformPermissionAction } from '../../domain/permissions';
+import {
+  MyJoinRequestSummary,
+  RemoteTeamMembershipSummary,
+} from '../../infrastructure/remote/backendGateway';
 import {
   AppIcon,
   Button,
@@ -34,7 +43,10 @@ interface HomePageProps {
   onOpenStageMode?: (versionId: string) => void;
   unreadNotificationsCount?: number;
   visibleAnnouncements?: AnnouncementView[];
+  syncStatus?: AppSyncStatus;
   remoteSyncLabel?: string;
+  myJoinRequests?: MyJoinRequestSummary[];
+  remoteTeams?: RemoteTeamMembershipSummary[];
   onOpenCommunications?: () => void;
   onOpenAdmin?: (tab?: AdminSectionTab) => void;
   onOpenAccountAndSync?: () => void;
@@ -91,7 +103,10 @@ export const HomePage = ({
   onOpenStageMode,
   unreadNotificationsCount = 0,
   visibleAnnouncements = [],
+  syncStatus = 'solo_local',
   remoteSyncLabel,
+  myJoinRequests = [],
+  remoteTeams = [],
   onOpenCommunications,
   onOpenAdmin,
   onOpenAccountAndSync,
@@ -141,11 +156,19 @@ export const HomePage = ({
     ? workspace.activeTeam.nombre
     : 'Inicio';
 
+  const pendingRequestBanner = myJoinRequests.find((r) => r.request.estado === 'pendiente') ?? null;
+
+  const syncSummaryCopy = getHumanSyncStatusCopy(syncStatus, workspace.pendingSyncCount);
+
   const roleSubtitle = activeRemoteMembership
-    ? `Rol activo: ${activeRemoteMembership.rol ?? 'integrante'} (${activeRemoteMembership.estado})`
+    ? activeRemoteMembership.estado === 'activa'
+      ? `Tu rol: ${getHumanRoleLabel(activeRemoteMembership.rol)}`
+      : activeRemoteMembership.estado === 'pendiente'
+        ? 'Solicitud enviada · Pendiente de aprobación'
+        : `Membresía: ${activeRemoteMembership.estado}`
     : sessionEmail
       ? `Sesión: ${sessionEmail}`
-      : 'Espacio de trabajo musical offline-first';
+      : 'Tu espacio musical';
 
   return (
     <div className="page-stack">
@@ -157,14 +180,14 @@ export const HomePage = ({
           <h1>{greetingTitle}</h1>
           <p className="page-subtitle">
             {workspace.activeTeam?.descripcion ||
-              'Espacio de trabajo musical offline-first para ensayos, setlists y coordinación de equipo.'}
+              'Canciones, setlists y agenda disponibles aunque trabajes sin conexión.'}
           </p>
         </div>
         <div className="mmw-page-header-action" style={{ alignItems: 'center' }}>
           <StatusIndicator
-            tone={isOnline ? 'success' : 'neutral'}
-            label={isOnline ? 'En línea' : 'Modo local'}
-            pulse={isOnline && workspace.pendingSyncCount > 0}
+            tone={syncSummaryCopy.tone === 'danger' ? 'danger' : isOnline ? 'success' : 'neutral'}
+            label={remoteSyncLabel ?? syncSummaryCopy.label}
+            pulse={syncStatus === 'sincronizando' || (isOnline && workspace.pendingSyncCount > 0)}
           />
           {upcomingService?.setlist_version_id && onOpenStageMode && (
             <Button
@@ -178,6 +201,38 @@ export const HomePage = ({
           )}
         </div>
       </header>
+
+      {pendingRequestBanner && activeRemoteMembership?.estado !== 'activa' && (
+        <InlineNotice tone="info" role="status">
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 'var(--space-3)',
+              flexWrap: 'wrap',
+            }}
+          >
+            <div>
+              <strong>
+                Tu solicitud para unirte a {pendingRequestBanner.team_nombre} fue enviada.
+              </strong>{' '}
+              Un administrador del equipo debe aprobarla para darte acceso.
+            </div>
+            {onOpenAccountAndSync && (
+              <Button variant="secondary" size="sm" onClick={onOpenAccountAndSync}>
+                Ver estado en Mi cuenta
+              </Button>
+            )}
+          </div>
+        </InlineNotice>
+      )}
+
+      {!workspace.activeTeam && remoteTeams.length > 0 && (
+        <InlineNotice tone="info" role="status">
+          Tienes {remoteTeams.length} {remoteTeams.length === 1 ? 'equipo vinculado' : 'equipos vinculados'} en tu cuenta.
+        </InlineNotice>
+      )}
 
       <div className="st-desktop-home-grid">
         {/* Columna principal (7 cols en escritorio): Servicio focal + Repertorio + Equipo local */}
@@ -284,7 +339,7 @@ export const HomePage = ({
                     )}
                     {onOpenAccountAndSync && (
                       <Button variant="ghost" size="sm" onClick={onOpenAccountAndSync}>
-                        Cuenta y sincronización
+                        Mi cuenta
                       </Button>
                     )}
                     {onOpenAdmin && (
@@ -326,8 +381,8 @@ export const HomePage = ({
                   subtitle="Crea un equipo local para comenzar a organizar repertorio y servicios."
                 />
                 <p className="empty-hint">
-                  Aún no hay un equipo local configurado. Crea un equipo local para comenzar a
-                  guardar canciones aisladas por equipo en IndexedDB.
+                  Aún no hay un equipo configurado en este dispositivo. Crea uno aquí para empezar
+                  sin conexión o inicia sesión en Mi cuenta para unirte a tu equipo.
                 </p>
               </div>
             )}
@@ -540,55 +595,56 @@ export const HomePage = ({
       </div>
 
       <Surface variant="subtle">
-        <SectionHeader title="Almacenamiento local y estado de sincronización" />
+        <SectionHeader title="Sincronización y copia de seguridad" />
         <dl className="status-grid">
           <div className="status-metric">
-            <dt>Conexión actual</dt>
-            <dd>{isOnline ? 'En línea' : 'Sin conexión (modo local activo)'}</dd>
+            <dt>Estado</dt>
+            <dd>{remoteSyncLabel ?? syncSummaryCopy.label}</dd>
           </div>
           <div className="status-metric">
-            <dt>Persistencia local</dt>
-            <dd>IndexedDB (datos guardados en este navegador)</dd>
+            <dt>Conexión</dt>
+            <dd>{isOnline ? 'En línea' : 'Sin conexión (guardado en este dispositivo)'}</dd>
           </div>
           <div className="status-metric">
-            <dt>Operaciones pendientes</dt>
+            <dt>Cambios por enviar</dt>
             <dd className="num">
-              {workspace.pendingSyncCount}{' '}
-              {workspace.pendingSyncCount === 1
-                ? 'operación local en cola'
-                : 'operaciones locales en cola'}
+              {workspace.pendingSyncCount === 0
+                ? 'Todo al día'
+                : workspace.pendingSyncCount === 1
+                  ? '1 cambio pendiente'
+                  : `${workspace.pendingSyncCount} cambios pendientes`}
             </dd>
-          </div>
-          <div className="status-metric">
-            <dt>Sincronización remota</dt>
-            <dd>{remoteSyncLabel ?? 'No configurada todavía (Fase 4)'}</dd>
           </div>
           {workspace.storageInfo.supported && (
             <div className="status-metric">
-              <dt>Cuota estimada del navegador</dt>
+              <dt>Espacio usado en este dispositivo</dt>
               <dd className="num">
-                Usado: {formatBytes(workspace.storageInfo.usageBytes)} / Cuota:{' '}
+                {formatBytes(workspace.storageInfo.usageBytes)} /{' '}
                 {formatBytes(workspace.storageInfo.quotaBytes)}
               </dd>
             </div>
           )}
         </dl>
         <p className="field-help">
-          Aviso: los datos residen únicamente en IndexedDB de este dispositivo y navegador. El
-          almacenamiento local puede ser limpiado por el usuario o por políticas del navegador si
-          falta espacio; el respaldo remoto en servidor se implementará en la Fase 4.
+          Tus canciones, setlists y agenda quedan guardados en este dispositivo para usarlos en el
+          ensayo o en el escenario aunque no tengas internet.
         </p>
-        {onOpenAdmin && (
-          <div className="form-actions">
+        <div className="form-actions">
+          {onOpenAccountAndSync && (
+            <Button variant="secondary" size="sm" onClick={onOpenAccountAndSync}>
+              Ver Mi cuenta y sincronización
+            </Button>
+          )}
+          {onOpenAdmin && (
             <Button
               variant="secondary"
               size="sm"
               onClick={() => onOpenAdmin('respaldos')}
             >
-              Exportar o restaurar respaldo JSON
+              Exportar o restaurar respaldo
             </Button>
-          </div>
-        )}
+          )}
+        </div>
       </Surface>
     </div>
   );

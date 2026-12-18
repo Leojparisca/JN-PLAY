@@ -649,5 +649,35 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
       }
       await tx.done;
     },
+
+    async cacheGovernanceSnapshot(snapshot: {
+      users: User[];
+      memberships: Membership[];
+      perfiles: PerfilMusical[];
+      invitations: Invitation[];
+      joinRequests: JoinRequest[];
+    }): Promise<void> {
+      const db = await getJnPlayDb(dbName);
+      const tx = db.transaction(
+        ['users', 'memberships', 'perfiles_musicales', 'invitations', 'join_requests'],
+        'readwrite',
+      );
+      for (const u of snapshot.users) {
+        await tx.objectStore('users').put(stripNullish(u));
+      }
+      for (const m of snapshot.memberships) {
+        await tx.objectStore('memberships').put(stripNullish(m));
+      }
+      for (const p of snapshot.perfiles) {
+        await tx.objectStore('perfiles_musicales').put(stripNullish(p));
+      }
+      for (const inv of snapshot.invitations) {
+        await tx.objectStore('invitations').put(stripNullish(inv));
+      }
+      for (const req of snapshot.joinRequests) {
+        await tx.objectStore('join_requests').put(stripNullish(req));
+      }
+      await tx.done;
+    },
   };
 }
