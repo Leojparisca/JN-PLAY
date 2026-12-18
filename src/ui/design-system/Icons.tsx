@@ -28,6 +28,7 @@ export type IconName =
   | 'check'
   | 'edit'
   | 'person'
+  | 'bell'
   | 'link'
   | 'content_copy'
   | 'share';
@@ -73,6 +74,8 @@ export const AppIcon = ({
 
 function renderPaths(name: IconName, filled: boolean) {
   switch (name) {
+    case 'bell':
+      return <><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></>;
     case 'home':
       return filled ? (
         <path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-5.5h-5V21H5a1 1 0 0 1-1-1v-9.5Z" />

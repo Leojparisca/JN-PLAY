@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAgendaService } from '../../application/agendaService';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
 import { createSetlistService } from '../../application/setlistService';
@@ -60,6 +60,8 @@ type AgendaViewMode =
   | { mode: 'detail'; serviceId: string };
 
 interface AgendaPageProps {
+  requestedServiceId?: string | null;
+  onServiceOpened?: () => void;
   activeTeam: Team | null;
   agendaService: AgendaService;
   teamService: TeamService;
@@ -102,6 +104,8 @@ const RESPONSE_LABELS: Record<ParticipationResponse, string> = {
 };
 
 export const AgendaPage = ({
+  requestedServiceId,
+  onServiceOpened,
   activeTeam,
   agendaService,
   teamService,
@@ -121,6 +125,7 @@ export const AgendaPage = ({
     !activeRemoteMembership ||
     canPerformPermissionAction('service:assign', { membership: activeRemoteMembership });
   const [view, setView] = useState<AgendaViewMode>({ mode: 'agenda' });
+  const openedRequest = useRef<string | null>(null);
   const [agendaTab, setAgendaTab] = useState<'calendario' | 'cronologica'>('calendario');
   const [services, setServices] = useState<Service[]>([]);
   const [members, setMembers] = useState<TeamMemberDetails[]>([]);
@@ -240,6 +245,15 @@ export const AgendaPage = ({
     setView({ mode: 'agenda' });
     setActiveService(null);
   }, [activeTeam?.id]);
+
+  useEffect(() => {
+    if (!requestedServiceId) { openedRequest.current = null; return; }
+    if (!activeTeam || openedRequest.current === requestedServiceId) return;
+    openedRequest.current = requestedServiceId;
+    setView({ mode: 'detail', serviceId: requestedServiceId });
+    void loadServiceDetail(requestedServiceId);
+    onServiceOpened?.();
+  }, [requestedServiceId, activeTeam, loadServiceDetail, onServiceOpened]);
 
   useEffect(() => {
     if (view.mode === 'agenda' || view.mode === 'create' || view.mode === 'edit') {

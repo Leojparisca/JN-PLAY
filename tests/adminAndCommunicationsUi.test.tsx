@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { createAdminAndBackupService } from '../src/application/adminAndBackupService';
-import { Root } from '../src/components/Root';
+import { AppShell } from '../src/ui/components/AppShell';
+import { InMemoryRemoteProtocolServer } from './helpers/remoteProtocolHarness';
 import { createCommunicationsAndAuditRepositories } from '../src/infrastructure/idb/communicationsAndAuditRepository';
 import { createIndexedDbRepositories } from '../src/infrastructure/idb/repositories';
 
@@ -25,13 +26,11 @@ describe('Fase 3.5 - Interfaz de Comunicaciones, Administración, Auditoría y R
       });
     }
 
-    render(<Root dbName={dbName} />);
-
-    // 1. Crear equipo local y verificar acceso a Comunicaciones y Administración desde Inicio
-    fireEvent.change(await screen.findByLabelText(/Nombre del equipo local/i), {
-      target: { value: 'Equipo Local 3.5' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    const server = new InMemoryRemoteProtocolServer();
+    server.registerVerifiedAccount('Admin', 'admin@team.test', 'password123');
+    const gateway = server.createDeviceGateway('admin@team.test');
+    await gateway.createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Equipo Local 3.5' });
+    render(<AppShell dbName={dbName} remoteGateway={gateway} />);
     expect(await screen.findByRole('heading', { name: 'Equipo Local 3.5' })).toBeDefined();
 
     // 2. Crear una canción para comprobar contador real en Administración
@@ -61,7 +60,7 @@ describe('Fase 3.5 - Interfaz de Comunicaciones, Administración, Auditoría y R
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar configuración' }));
     expect(
-      await screen.findByText('Configuración del equipo actualizada localmente.'),
+      await screen.findByText(/Configuración del equipo actualizada oficialmente/i),
     ).toBeDefined();
 
     // 5. Ir a Comunicaciones -> crear anuncio vigente -> verificar notificación y marcar como leída
@@ -89,7 +88,7 @@ describe('Fase 3.5 - Interfaz de Comunicaciones, Administración, Auditoría y R
     // 6. Verificar historial de actividad (append-only)
     fireEvent.click(screen.getByRole('tab', { name: /Actividad/i }));
     expect(await screen.findByText('anuncio_creado')).toBeDefined();
-    expect(screen.getByText('equipo_configuracion_actualizada')).toBeDefined();
+    expect(server.auditEvents.some(e => e.accion === 'equipo_configuracion_actualizada_remota')).toBe(true);
 
     // 7. Respaldos: generar exportación y probar validación de archivo en UI
     fireEvent.click(screen.getByRole('tab', { name: 'Respaldos y restauración' }));

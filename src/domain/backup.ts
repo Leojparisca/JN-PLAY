@@ -362,6 +362,13 @@ export async function validateAndNormalizeBackup(
           return { ok: false, errors: ['Entrada inválida en `app_state` dentro del respaldo.'] };
         }
       }
+    } else if (storeName === 'sync_cursors') {
+      for (const entry of rawArr) {
+        if (!isObjectRecord(entry) || typeof entry.team_id !== 'string' || !entry.team_id.trim() ||
+          typeof entry.last_cursor_seq !== 'number' || entry.last_cursor_seq < 0) {
+          return { ok: false, errors: ['Entrada inválida en `sync_cursors` dentro del respaldo.'] };
+        }
+      }
     } else {
       for (const entry of rawArr) {
         if (!hasId(entry)) {

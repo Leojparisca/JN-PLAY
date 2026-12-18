@@ -436,6 +436,7 @@ export interface User {
   email?: string;
   telefono?: string;
   imagen_perfil?: string;
+  avatar_url?: string | null;
   es_registro_local: boolean;
   created_at: string;
   updated_at: string;

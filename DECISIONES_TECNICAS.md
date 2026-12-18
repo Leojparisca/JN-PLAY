@@ -202,6 +202,12 @@ Cada pieza cumple una función distinta y **no son tecnologías equivalentes**:
 
 ---
 
+## 7.4. Perfil y actividad personal
+
+La sección Perfil reutiliza la membresía activa y los datos de IndexedDB. La edición de identidad y fotografía requiere conexión. Las fotografías se almacenan en el bucket privado `profile-photos`, con rutas y políticas vinculadas al identificador de Auth.
+
+La instancia de desarrollo carece de tablas publicadas en Realtime. La aplicación recupera novedades mediante la sincronización incremental periódica y al reconectar. Las lecturas se registran por membresía en `notification_reads`. Los disparadores del servidor generan avisos idempotentes para cambios de actividad.
+
 ## 8. Riesgos Técnicos y Mitigaciones
 
 | Riesgo | Probabilidad | Impacto | Mitigación |

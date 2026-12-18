@@ -14,7 +14,7 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     expect(screen.getAllByRole('button', { name: 'Canciones' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('button', { name: 'Setlists' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('button', { name: 'Agenda' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('button', { name: 'Equipo' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Perfil' }).length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
     expect(await screen.findByRole('heading', { name: 'Setlists' })).toBeDefined();
@@ -22,8 +22,8 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Agenda' })[0]);
     expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeDefined();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Equipo' })).toBeDefined();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Perfil' })).toBeDefined();
   });
 
   it('permite crear equipo local, validar formulario, crear canción, añadir arreglo, transponer y archivar', async () => {
@@ -31,9 +31,9 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     render(<Root dbName={dbName} />);
 
     // 1. Crear contexto local de equipo en Inicio
-    const teamInput = await screen.findByLabelText(/Nombre del equipo local/i);
+    const teamInput = await screen.findByLabelText(/Nombre del equipo/i);
     fireEvent.change(teamInput, { target: { value: 'Alabanza Sur' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
 
     expect(await screen.findByRole('heading', { name: 'Alabanza Sur' })).toBeDefined();
 

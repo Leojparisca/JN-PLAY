@@ -60,6 +60,55 @@ export function createSupabaseBackendGateway(
   return {
     providerName: 'supabase',
 
+    async updateOwnProfile({ nombre, telefono, photo }) {
+      const { data: session, error: authError } = await client.auth.getUser();
+      throwIfSupabaseError(authError);
+      if (!session.user) throw new Error('Inicia sesión para editar tu perfil.');
+      if (!nombre.trim() || nombre.trim().length > 120) throw new Error('El nombre debe tener entre 1 y 120 caracteres.');
+      if (photo && (!['image/jpeg', 'image/png', 'image/webp'].includes(photo.type) || photo.size > 2 * 1024 * 1024)) {
+        throw new Error('Usa una imagen JPG, PNG o WebP de hasta 2 MB.');
+      }
+      const { data: current, error: readError } = await client.from('users').select('*').eq('auth_user_id', session.user.id).single();
+      throwIfSupabaseError(readError);
+      let path: string | null = current.avatar_url;
+      if (photo) {
+        path = `${session.user.id}/${crypto.randomUUID()}`;
+        const { error } = await client.storage.from('profile-photos').upload(path, photo, { contentType: photo.type });
+        throwIfSupabaseError(error);
+      } else if (photo === null) {
+        path = null;
+      }
+      const { data, error } = await client.from('users').update({
+        nombre: nombre.trim(), telefono: telefono?.trim() || null, avatar_url: path,
+      }).eq('auth_user_id', session.user.id).select().single();
+      if (error) {
+        if (photo && path) await client.storage.from('profile-photos').remove([path]);
+        throw new Error(error.message);
+      }
+      if (current.avatar_url && current.avatar_url !== path && current.avatar_url.startsWith(session.user.id + '/')) {
+        await client.storage.from('profile-photos').remove([current.avatar_url]);
+      }
+      return data as User;
+    },
+    async downloadProfilePhoto(path) {
+      const { data, error } = await client.storage.from('profile-photos').download(path);
+      throwIfSupabaseError(error);
+      if (!data) throw new Error('No se pudo cargar la fotografía.');
+      return data;
+    },
+    async listNotificationReads(membershipId) {
+      const { data, error } = await client.from('notification_reads').select('notification_id').eq('membership_id', membershipId);
+      throwIfSupabaseError(error);
+      return (data ?? []).map(row => row.notification_id as string);
+    },
+    async markNotificationRead(membershipId, notificationId) {
+      const { error } = await client.from('notification_reads').upsert(
+        { membership_id: membershipId, notification_id: notificationId },
+        { onConflict: 'membership_id,notification_id', ignoreDuplicates: true },
+      );
+      throwIfSupabaseError(error);
+    },
+
     async getSession() {
       const { data, error } = await client.auth.getSession();
       throwIfSupabaseError(error);

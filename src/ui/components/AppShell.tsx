@@ -24,6 +24,7 @@ import { createIndexedDbRepositories } from '../../infrastructure/idb/repositori
 import { createSetlistRepositories } from '../../infrastructure/idb/setlistRepository';
 import { createSyncAndResourceRepositories } from '../../infrastructure/idb/syncAndResourceRepository';
 import { createTeamAndServiceRepositories } from '../../infrastructure/idb/teamAndServiceRepository';
+import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
 import {
   clearPendingInviteToken,
   readPendingInviteToken,
@@ -51,6 +52,12 @@ import { SetlistsPage } from '../pages/SetlistsPage';
 import { SongsPage } from '../pages/SongsPage';
 import { StageModeView } from '../pages/StageModeView';
 import { TeamPage } from '../pages/TeamPage';
+import { ProfilePage } from '../pages/ProfilePage';
+import { NotificationPage } from '../pages/NotificationPage';
+import { CommunicationsPanel } from './CommunicationsPanel';
+import { useNotificationInbox } from '../hooks/useNotificationInbox';
+import { canPerformPermissionAction } from '../../domain/permissions';
+import { User } from '../../domain/models';
 
 interface AppShellProps {
   dbName?: string;
@@ -142,6 +149,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   const [activeSection, setActiveSection] = useState<NavSection>(() => readSectionFromHash());
   const [adminTab, setAdminTab] = useState<AdminSectionTab | null>(null);
+  const [showInbox, setShowInbox] = useState(false);
+  const [showCommunications, setShowCommunications] = useState(false);
+  const [showTeamAdmin, setShowTeamAdmin] = useState(false);
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const fromSearch = new URLSearchParams(window.location.search).get('invite');
@@ -166,15 +176,18 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     );
   });
   const [remoteSession, setRemoteSession] = useState<RemoteSessionInfo | null>(null);
+  const [accountUser, setAccountUser] = useState<User | null>(null);
   const [remoteTeams, setRemoteTeams] = useState<RemoteTeamMembershipSummary[]>([]);
   const [myJoinRequests, setMyJoinRequests] = useState<MyJoinRequestSummary[]>([]);
   const [workspace, setWorkspace] = useState<WorkspaceSnapshot | null>(null);
-  const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const [visibleAnnouncements, setVisibleAnnouncements] = useState<AnnouncementView[]>([]);
   const [teamServices, setTeamServices] = useState<Service[]>([]);
   const [teamSongs, setTeamSongs] = useState<Song[]>([]);
+  const [myAssignments, setMyAssignments] = useState<MemberAssignmentSummary[]>([]);
+  const [practiceSongs, setPracticeSongs] = useState<Array<{ id: string; title: string; key: string }>>([]);
   const [selectedSetlistId, setSelectedSetlistId] = useState<string | null>(null);
   const [requestedSongId, setRequestedSongId] = useState<string | null>(null);
+  const [requestedServiceId, setRequestedServiceId] = useState<string | null>(null);
   const [stageVersionId, setStageVersionId] = useState<string | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [isOnline, setIsOnline] = useState<boolean>(
@@ -188,16 +201,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   const loadCommunicationsSummary = useCallback(async (teamId: string | null) => {
     if (!teamId) {
-      setUnreadNotificationsCount(0);
       setVisibleAnnouncements([]);
       return;
     }
     try {
-      const [unreadCount, announcements] = await Promise.all([
-        communicationsService.countUnreadNotifications(teamId),
-        communicationsService.listAnnouncements(teamId),
-      ]);
-      setUnreadNotificationsCount(unreadCount);
+      const announcements = await communicationsService.listAnnouncements(teamId);
       setVisibleAnnouncements(
         announcements.filter((entry) => entry.lifecycle === 'visible'),
       );
@@ -247,12 +255,16 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       if (session) {
         const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : true;
         if (!onlineNow) {
+          const cached = await syncAndResourceRepos.getCachedTeamsForEmail(session.email);
+          setRemoteTeams(cached);
+          setAccountUser(cached[0]?.appUser ?? null);
           return;
         }
         const [list, requests] = await Promise.all([
           gw.listMyTeamsAndMemberships(),
           authAndGovernanceService.loadMyJoinRequests(gw, onlineNow).catch(() => []),
         ]);
+        setAccountUser(list[0]?.appUser ?? await gw.ensureAppUser());
         setRemoteTeams(list);
         setMyJoinRequests(requests);
         await syncAndResourceRepos.upsertRemoteTeamMembershipCache(list);
@@ -275,13 +287,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         }
         await refreshWorkspace();
       } else {
+        setAccountUser(null);
         setRemoteTeams([]);
         setMyJoinRequests([]);
       }
     } catch {
-      setRemoteSession(null);
-      setRemoteTeams([]);
-      setMyJoinRequests([]);
+      // A failed network request must not discard the locally cached session.
     }
   }, [
     authAndGovernanceService,
@@ -311,11 +322,43 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       remoteTeams.find((entry) => entry.team.id === workspace.activeTeam!.id)?.membership ?? null
     );
   }, [remoteTeams, workspace?.activeTeam]);
+  const inbox = useNotificationInbox(communicationsService, activeRemoteMembership, configuredRemote.gateway, isOnline);
+  const unreadNotificationsCount = inbox.unread;
+  const canAdminTeam = canPerformPermissionAction('team:admin_config', { membership: activeRemoteMembership });
+  const profileUser = remoteTeams.find(t => t.membership.id === activeRemoteMembership?.id)?.appUser ?? accountUser;
+  const updateProfileUser = (user: User) => {
+    setAccountUser(user);
+    setRemoteTeams(teams => teams.map(t => t.appUser.id === user.id ? { ...t, appUser: user } : t));
+    void syncAndResourceRepos.upsertRemoteTeamMembershipCache(
+      remoteTeams.filter(t => t.appUser.id === user.id).map(t => ({ ...t, appUser: user })),
+    );
+  };
+  useEffect(() => {
+    let cancelled = false;
+    setMyAssignments([]); setPracticeSongs([]);
+    if (activeRemoteMembership?.estado !== 'activa') return;
+    const m = activeRemoteMembership;
+    void teamService.getMemberAssignments(m.id, m.team_id).then(async list => {
+      const upcoming = list.filter(a => a.assignment.estado !== 'cancelada_admin' &&
+        a.service.estado !== 'cancelado' && a.service.fecha >= new Date().toLocaleDateString('sv-SE'));
+      if (cancelled) return;
+      setMyAssignments(upcoming);
+      const versionId = upcoming[0]?.service.setlist_version_id;
+      if (!versionId) return;
+      const version = await setlistService.getVersionDetails(versionId, m.team_id);
+      if (!cancelled) setPracticeSongs((version?.items ?? []).map(item => ({
+        id: item.song_id, title: item.snapshot_contenido_musical.song_titulo,
+        key: item.tonalidad_raiz + (item.tonalidad_modo === 'menor' ? 'm' : ''),
+      })));
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [activeRemoteMembership, teamService, setlistService, lastSyncedAt, workspace?.pendingSyncCount]);
 
   useEffect(() => {
     const onOnline = () => {
       lastFailedSyncKeyRef.current = null;
       setIsOnline(true);
+      void refreshRemoteSession();
     };
     const onOffline = () => setIsOnline(false);
     window.addEventListener('online', onOnline);
@@ -324,7 +367,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
+  }, [refreshRemoteSession]);
 
   const runTeamSyncNow = useCallback(async () => {
       const gw = configuredRemote.gateway;
@@ -411,6 +454,14 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     workspace?.activeTeam?.id,
     workspace?.pendingSyncCount,
   ]);
+
+  useEffect(() => {
+    if (!isOnline || !remoteSession || !activeRemoteMembership) return;
+    const timer = window.setInterval(() => {
+      void runTeamSyncNow().then(() => inbox.refresh());
+    }, 60000);
+    return () => window.clearInterval(timer);
+  }, [isOnline, remoteSession, activeRemoteMembership, runTeamSyncNow, inbox.refresh]);
 
   const appSyncStatus: AppSyncStatus = useMemo(() => {
     if (!configuredRemote.gateway || !remoteSession) {
@@ -511,6 +562,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   const navigate = (section: NavSection) => {
     setAdminTab(null);
+    setShowInbox(false);
+    setShowCommunications(false);
+    setShowTeamAdmin(false);
     setShowAccountAndSync(false);
     setActiveSection(section);
     writeSectionToHash(section);
@@ -561,7 +615,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 <button
                   type="button"
                   className={isCurrent ? 'nav-btn nav-btn-active' : 'nav-btn'}
-                  aria-current={isCurrent ? 'page' : undefined}
+                  aria-current={isCurrent && !showInbox ? 'page' : undefined}
                   onClick={() => navigate(item.id)}
                 >
                   <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
@@ -573,20 +627,22 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         </ul>
 
         <div className="nav-status-box">
-          {unreadNotificationsCount > 0 && (
+          {workspace?.activeTeam && (
             <button
               type="button"
               className="mmw-btn mmw-btn--secondary mmw-btn--sm"
               onClick={() => {
                 setShowAccountAndSync(false);
-                setAdminTab('comunicaciones');
+                setAdminTab(null);
+                setShowInbox(true);
+                setShowCommunications(false);
               }}
             >
-              <span>Notificaciones</span>
-              <span className="notif-badge">{unreadNotificationsCount}</span>
+              <AppIcon name="bell" size={18} /><span>Notificaciones</span>
+              {unreadNotificationsCount > 0 && <span className="notif-badge">{unreadNotificationsCount}</span>}
             </button>
           )}
-          <button
+          {canAdminTeam && <button
             type="button"
             className="mmw-btn mmw-btn--secondary mmw-btn--sm"
             onClick={() => {
@@ -596,7 +652,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           >
             <AppIcon name="settings" size={16} />
             <span>Administración y respaldos</span>
-          </button>
+          </button>}
           <button
             type="button"
             className="mmw-btn mmw-btn--secondary mmw-btn--sm"
@@ -643,17 +699,19 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
             </div>
           </div>
           <div className="mobile-topbar-actions">
-            {unreadNotificationsCount > 0 && (
+            {workspace?.activeTeam && (
               <button
                 type="button"
-                className="notif-badge"
+                className="notification-bell"
                 aria-label={`Notificaciones sin leer: ${unreadNotificationsCount}`}
                 onClick={() => {
                   setShowAccountAndSync(false);
-                  setAdminTab('comunicaciones');
+                  setAdminTab(null);
+                  setShowInbox(true);
+                  setShowCommunications(false);
                 }}
               >
-                {unreadNotificationsCount}
+                <AppIcon name="bell" />{unreadNotificationsCount > 0 && <span className="notif-badge">{unreadNotificationsCount}</span>}
               </button>
             )}
             <button
@@ -735,7 +793,22 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   navigate('inicio');
                 }}
               />
-            ) : adminTab ? (
+            ) : showCommunications && workspace.activeTeam && canPerformPermissionAction('announcement:write', { membership: activeRemoteMembership }) ? (
+              <CommunicationsPanel teamId={workspace.activeTeam.id} services={teamServices}
+                communicationsService={communicationsService}
+                onDataChanged={refreshWorkspace}
+                onNavigateToService={() => navigate('agenda')} />
+            ) : showInbox ? (
+              <NotificationPage items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
+                if (n.referencia_tipo === 'service' || n.referencia_tipo === 'service_assignment') {
+                  if (n.referencia_id && n.referencia_tipo === 'service') setRequestedServiceId(n.referencia_id);
+                  navigate('agenda');
+                }
+                else if (n.referencia_tipo === 'setlist') navigate('setlists');
+                else navigate('inicio');
+              }} onManage={canPerformPermissionAction('announcement:write', { membership: activeRemoteMembership })
+                ? () => { setShowInbox(false); setShowCommunications(true); } : undefined} />
+            ) : adminTab && canAdminTeam ? (
               <AdminPage
                 teamId={workspace.activeTeam?.id ?? null}
                 initialTab={adminTab}
@@ -770,7 +843,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     onCreateTeam={async (nombre, desc) => {
                       setSelectedSetlistId(null);
                       setStageVersionId(null);
-                      await workspaceService.createLocalTeam(nombre, desc);
+                      if (remoteSession && configuredRemote.gateway) {
+                        await authAndGovernanceService.createRemoteTeamAndSelect(configuredRemote.gateway, isOnline, { nombre, descripcion: desc });
+                        await refreshRemoteSession();
+                      } else {
+                        await workspaceService.createLocalTeam(nombre, desc);
+                      }
                       await refreshWorkspace();
                     }}
                     onSelectTeam={async (teamId) => {
@@ -786,6 +864,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     upcomingService={upcomingService}
                     nextRehearsal={nextRehearsal}
                     recentSongs={teamSongs.slice(0, 3)}
+                    myAssignments={myAssignments}
+                    practiceSongs={practiceSongs}
                     activeRemoteMembership={activeRemoteMembership}
                     sessionEmail={remoteSession?.email ?? null}
                     onOpenSong={(songId) => {
@@ -795,8 +875,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     onOpenStageMode={(versionId) => setStageVersionId(versionId)}
                     unreadNotificationsCount={unreadNotificationsCount}
                     visibleAnnouncements={visibleAnnouncements}
-                    onOpenCommunications={() => setAdminTab('comunicaciones')}
-                    onOpenAdmin={(tab = 'resumen') => setAdminTab(tab)}
+                    onOpenCommunications={() => setShowInbox(true)}
+                    onOpenAdmin={canAdminTeam ? (tab = 'resumen') => setAdminTab(tab) : undefined}
                     onOpenAccountAndSync={() => setShowAccountAndSync(true)}
                   />
                 )}
@@ -845,6 +925,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
               {activeSection === 'agenda' && (
                 <AgendaPage
+                  requestedServiceId={requestedServiceId}
+                  onServiceOpened={() => setRequestedServiceId(null)}
                   activeTeam={workspace.activeTeam}
                   agendaService={agendaService}
                   teamService={teamService}
@@ -859,8 +941,20 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 />
               )}
 
-              {activeSection === 'equipo' && (
-                <TeamPage
+              {activeSection === 'equipo' && !showTeamAdmin && (
+                <ProfilePage team={workspace.activeTeam} membership={activeRemoteMembership} user={profileUser}
+                  teams={remoteTeams} service={teamService} gateway={configuredRemote.gateway} online={isOnline}
+                  authenticated={Boolean(remoteSession)}
+                  onDataChanged={refreshWorkspace}
+                  onUpdated={updateProfileUser}
+                  onAdmin={() => { if (canAdminTeam) setShowTeamAdmin(true); }}
+                  onAccount={() => setShowAccountAndSync(true)}
+                  onSelectTeam={async id => { await workspaceService.selectActiveTeam(id); await refreshWorkspace(); }} />
+              )}
+              {activeSection === 'equipo' && showTeamAdmin && canAdminTeam && (
+                <><button type="button" className="st-back-link" onClick={() => setShowTeamAdmin(false)}>
+                  <AppIcon name="arrow_back" /> Volver a mi perfil
+                </button><TeamPage
                   activeTeam={workspace.activeTeam}
                   teamService={teamService}
                   authService={authAndGovernanceService}
@@ -882,7 +976,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   }}
                   onPendingChange={refreshWorkspace}
                   onGoHome={() => navigate('inicio')}
-                />
+                /></>
               )}
               </>
             )

@@ -24,6 +24,7 @@ import {
   TextField,
 } from '../design-system';
 import { AdminSectionTab } from './AdminPage';
+import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
 
 interface HomePageProps {
   workspace: WorkspaceSnapshot;
@@ -37,6 +38,8 @@ interface HomePageProps {
   upcomingService?: Service | null;
   nextRehearsal?: Service | null;
   recentSongs?: Song[];
+  myAssignments?: MemberAssignmentSummary[];
+  practiceSongs?: Array<{ id: string; title: string; key: string }>;
   activeRemoteMembership?: Membership | null;
   sessionEmail?: string | null;
   onOpenSong?: (songId: string) => void;
@@ -94,9 +97,11 @@ export const HomePage = ({
   onNavigateToSetlists,
   onNavigateToAgenda,
   onNavigateToTeam,
-  upcomingService = null,
+  upcomingService: teamUpcomingService = null,
   nextRehearsal = null,
   recentSongs = [],
+  myAssignments = [],
+  practiceSongs = [],
   activeRemoteMembership = null,
   sessionEmail = null,
   onOpenSong,
@@ -116,6 +121,8 @@ export const HomePage = ({
   const [showNewTeamForm, setShowNewTeamForm] = useState(workspace.teams.length === 0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const upcomingService = activeRemoteMembership?.rol === 'integrante'
+    ? myAssignments[0]?.service ?? null : teamUpcomingService;
 
   const canManageDirection = activeRemoteMembership
     ? canPerformPermissionAction('song:write', { membership: activeRemoteMembership }) ||
@@ -275,7 +282,7 @@ export const HomePage = ({
                         size="sm"
                         onClick={() => setShowNewTeamForm((v) => !v)}
                       >
-                        {showNewTeamForm ? 'Cerrar' : '+ Nuevo equipo local'}
+                        {showNewTeamForm ? 'Cerrar' : '+ Nuevo equipo'}
                       </Button>
                     )
                   )}
@@ -354,7 +361,7 @@ export const HomePage = ({
                       size="sm"
                       onClick={() => setShowNewTeamForm((v) => !v)}
                     >
-                      {showNewTeamForm ? 'Cerrar' : '+ Nuevo equipo local'}
+                      {showNewTeamForm ? 'Cerrar' : '+ Nuevo equipo'}
                     </Button>
                   )}
                 </div>
@@ -362,7 +369,7 @@ export const HomePage = ({
                 {workspace.teams.length > 1 && (
                   <SelectField
                     id="active-team-select"
-                    label="Cambiar equipo local"
+                    label="Cambiar equipo"
                     value={workspace.activeTeam.id}
                     onChange={(e) => onSelectTeam(e.target.value)}
                   >
@@ -377,8 +384,8 @@ export const HomePage = ({
             ) : (
               <div className="team-context-box">
                 <SectionHeader
-                  title="Contexto local de equipo"
-                  subtitle="Crea un equipo local para comenzar a organizar repertorio y servicios."
+                  title="Crear equipo"
+                  subtitle="Organiza el repertorio y los servicios de tu equipo."
                 />
                 <p className="empty-hint">
                   Aún no hay un equipo configurado en este dispositivo. Crea uno aquí para empezar
@@ -397,7 +404,7 @@ export const HomePage = ({
                 <div className="form-grid-2">
                   <TextField
                     id="new-team-name"
-                    label="Nombre del equipo local"
+                    label="Nombre del equipo"
                     required
                     type="text"
                     value={teamName}
@@ -415,15 +422,32 @@ export const HomePage = ({
                 </div>
                 <div className="form-actions">
                   <Button type="submit" variant="primary" loading={saving}>
-                    {saving ? 'Creando…' : 'Crear equipo local'}
+                    {saving ? 'Creando…' : 'Crear equipo'}
                   </Button>
                 </div>
               </form>
             )}
           </Surface>
 
-          {/* Repertorio para practicar (Stitch numbered hairline list) */}
-          {workspace.activeTeam && (
+          {activeRemoteMembership && myAssignments.length > 0 && (
+            <section className="field-band"><h2>Mis próximas asignaciones</h2>
+              <ul className="mmw-list">{myAssignments.slice(0, 5).map(a => <li className="mmw-list-row" key={a.assignment.id}>
+                <div><strong>{a.service.titulo}</strong><p>{a.service.fecha} · {a.assignment.funcion_musical}</p></div>
+                {onNavigateToAgenda && <Button variant="ghost" onClick={onNavigateToAgenda}>Ver agenda</Button>}
+              </li>)}</ul>
+            </section>
+          )}
+          {activeRemoteMembership && practiceSongs.length > 0 && (
+            <section className="field-band"><h2>Canciones del próximo servicio</h2>
+              <ul className="mmw-list">{practiceSongs.map(s => <li className="mmw-list-row" key={s.id}>
+                <button className="mmw-list-row-trigger" onClick={() => onOpenSong ? onOpenSong(s.id) : onNavigateToSongs()}>
+                  <strong>{s.title}</strong><span className="st-mono">{s.key}</span>
+                </button>
+              </li>)}</ul>
+            </section>
+          )}
+          {/* Repertorio de la biblioteca */}
+          {workspace.activeTeam && !activeRemoteMembership && (
             <section className="field-band">
               <div className="panel-header">
                 <h2>Repertorio para practicar</h2>
@@ -595,7 +619,11 @@ export const HomePage = ({
       </div>
 
       <Surface variant="subtle">
-        <SectionHeader title="Sincronización y copia de seguridad" />
+        <div className="panel-header"><strong>Estado de la aplicación</strong>
+          <StatusIndicator tone={syncSummaryCopy.tone} label={remoteSyncLabel ?? syncSummaryCopy.label} />
+        </div>
+        <details>
+        <summary>Ver detalles</summary>
         <dl className="status-grid">
           <div className="status-metric">
             <dt>Estado</dt>
@@ -629,6 +657,7 @@ export const HomePage = ({
           Tus canciones, setlists y agenda quedan guardados en este dispositivo para usarlos en el
           ensayo o en el escenario aunque no tengas internet.
         </p>
+        </details>
         <div className="form-actions">
           {onOpenAccountAndSync && (
             <Button variant="secondary" size="sm" onClick={onOpenAccountAndSync}>

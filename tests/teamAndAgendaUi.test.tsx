@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Root } from '../src/components/Root';
+import { AppShell } from '../src/ui/components/AppShell';
+import { InMemoryRemoteProtocolServer } from './helpers/remoteProtocolHarness';
 
 function uniqueDb(label: string): string {
   return `jn-play-f34-ui-${label}-${Math.random().toString(36).slice(2, 10)}`;
@@ -9,17 +10,16 @@ function uniqueDb(label: string): string {
 describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignaciones', () => {
   it('permite registrar integrante con perfil musical, crear servicio con versión de setlist, asignar, responder y cancelar conservando historial', async () => {
     const dbName = uniqueDb('integrated');
-    render(<Root dbName={dbName} />);
-
-    // 1. Crear equipo local
-    fireEvent.change(await screen.findByLabelText(/Nombre del equipo local/i), {
-      target: { value: 'Equipo Integrado 3.4' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    const server = new InMemoryRemoteProtocolServer();
+    server.registerVerifiedAccount('Admin', 'admin@team.test', 'password123');
+    const gateway = server.createDeviceGateway('admin@team.test');
+    await gateway.createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Equipo Integrado 3.4' });
+    render(<AppShell dbName={dbName} remoteGateway={gateway} />);
     expect(await screen.findByRole('heading', { name: 'Equipo Integrado 3.4' })).toBeDefined();
 
     // 2. Equipo: registrar integrante y dos perfiles musicales
-    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
     fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo integrante' }));
     fireEvent.change(screen.getByLabelText(/Nombre completo \*/i), {
       target: { value: 'Carlos Vega' },
@@ -98,9 +98,10 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     expect(screen.getByText('Cubierta')).toBeDefined();
 
     // 6. Cancelar servicio y verificar conservación de historial y vista cronológica
-    fireEvent.click(screen.getByRole('button', { name: 'Cancelar servicio' }));
+    await waitFor(() => expect(server.services.size).toBeGreaterThan(0), { timeout: 10000 });
+    fireEvent.click(screen.getByRole('button', { name: /Cancelar servicio/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar cancelación' }));
-    expect(await screen.findByText(/Servicio cancelado · Historial conservado/i)).toBeDefined();
+    expect(await screen.findByText(/Servicio cancelado. Se conservó el historial/i)).toBeDefined();
     expect(screen.getByText(/Historial de respuestas \(2\)/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: '← Volver a la agenda' }));

@@ -79,11 +79,12 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     fireEvent.change(await screen.findByLabelText(/Nombre del equipo/i), {
       target: { value: 'Alabanza Norte' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo remoto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
     expect(await screen.findByText(/Equipo "Alabanza Norte" creado/i)).toBeDefined();
 
     // Admin va a Equipo e invita con enlace
-    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Invitar integrante' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Generar enlace de invitación' }));
 
@@ -156,7 +157,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     // --- Admin abre Equipo y ve Solicitudes pendientes con el nombre real ("Sofía Músico") ---
     window.history.replaceState({}, '', '/');
     const adminReviewView = render(<AppShell dbName={adminDb} remoteGateway={adminGw} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
     expect((await screen.findAllByText('Sofía Músico')).length).toBeGreaterThan(0);
 
     const roleSelect = (await screen.findByLabelText('Rol al aprobar')) as HTMLSelectElement;

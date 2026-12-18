@@ -12,10 +12,10 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
     const dbName = uniqueDb('no-backend');
     render(<AppShell dbName={dbName} remoteGateway={null} />);
 
-    fireEvent.change(await screen.findByLabelText(/Nombre del equipo local/i), {
+    fireEvent.change(await screen.findByLabelText(/Nombre del equipo/i), {
       target: { value: 'Equipo Local Sin Backend' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
     expect(
@@ -45,11 +45,11 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
 
     expect(await screen.findByText('Sesión iniciada correctamente.')).toBeDefined();
 
-    // Crear equipo remoto con Administrador automático
+    // Crear equipo con Administrador automático
     fireEvent.change(screen.getByLabelText(/Nombre del equipo/i), {
       target: { value: 'Equipo UI Fase 4' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo remoto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
     expect(
       await screen.findByText(/Equipo "Equipo UI Fase 4" creado/i),
     ).toBeDefined();

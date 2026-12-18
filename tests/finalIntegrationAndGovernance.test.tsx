@@ -315,10 +315,9 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
       expect(await screen.findByRole('heading', { name: 'Equipo Gobernanza UI' })).toBeDefined();
     });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Administración y respaldos' })[0]);
-    fireEvent.click(await screen.findByRole('tab', { name: 'Respaldos y restauración' }));
-    expect(
-      await screen.findByText(/exportación y restauración completa del equipo está restringida al rol de/i),
-    ).toBeDefined();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Perfil' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Administrar equipo' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Administración y respaldos' })).toBeNull();
   });
 });

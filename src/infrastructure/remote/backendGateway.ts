@@ -122,6 +122,10 @@ export interface LocalWorkspaceMigrationPayload {
 }
 
 export interface RemoteBackendGateway {
+  updateOwnProfile?(input: { nombre: string; telefono?: string; photo?: File | null }): Promise<User>;
+  downloadProfilePhoto?(path: string): Promise<Blob>;
+  listNotificationReads?(membershipId: string): Promise<string[]>;
+  markNotificationRead?(membershipId: string, notificationId: string): Promise<void>;
   readonly providerName: 'supabase' | 'test-protocol';
 
   getSession(): Promise<RemoteSessionInfo | null>;

@@ -56,7 +56,7 @@ export function getHumanSyncStatusCopy(
       };
     case 'sincronizando':
       return {
-        label: 'Sincronizando...',
+        label: 'Actualizando…',
         caption: 'Actualizando la información con tu equipo.',
         tone: 'neutral',
       };

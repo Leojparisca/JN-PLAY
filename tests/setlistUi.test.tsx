@@ -11,10 +11,10 @@ describe('JN PLAY - Interfaz de Setlists y Planificación Musical', () => {
     const dbName = uniqueDb('full-flow');
     render(<Root dbName={dbName} />);
 
-    // 1. Crear equipo local
-    const teamInput = await screen.findByLabelText(/Nombre del equipo local/i);
+    // 1. Crear equipo
+    const teamInput = await screen.findByLabelText(/Nombre del equipo/i);
     fireEvent.change(teamInput, { target: { value: 'Equipo Setlists UI' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
     expect(await screen.findByRole('heading', { name: 'Equipo Setlists UI' })).toBeDefined();
 
     // 2. Crear una canción con arreglo en Canciones

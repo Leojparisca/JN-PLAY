@@ -495,7 +495,7 @@ export const TeamPage = ({
             <span>Volver al equipo</span>
           </button>
           <div className="detail-actions">
-            <Button
+            {canAdminTeam && <><Button
               variant="secondary"
               size="sm"
               onClick={() => {
@@ -513,7 +513,7 @@ export const TeamPage = ({
               }
             >
               {isArchived ? 'Reactivar registro' : 'Archivar registro'}
-            </Button>
+            </Button></>}
           </div>
         </div>
 
@@ -699,7 +699,7 @@ export const TeamPage = ({
           <SectionHeader
             title={`Perfiles musicales (${selectedMember.perfiles.length})`}
             subtitle="Los instrumentos y habilidades son independientes de los roles de permiso."
-            action={
+            action={canAdminTeam ?
               <Button
                 variant="primary"
                 size="sm"
@@ -709,7 +709,7 @@ export const TeamPage = ({
                 }}
               >
                 {showProfileForm ? 'Cerrar' : '+ Añadir perfil musical'}
-              </Button>
+              </Button> : undefined
             }
           />
 
@@ -791,7 +791,7 @@ export const TeamPage = ({
                   meta={
                     p.notas ? <p className="arrangement-notes">{p.notas}</p> : undefined
                   }
-                  trailing={
+                  trailing={canAdminTeam ?
                     <div className="detail-actions">
                       <Button
                         variant="secondary"
@@ -815,7 +815,7 @@ export const TeamPage = ({
                       >
                         Quitar
                       </Button>
-                    </div>
+                    </div> : undefined
                   }
                 />
               ))}
@@ -906,8 +906,8 @@ export const TeamPage = ({
                 <span>Invitar integrante</span>
               </Button>
             )}
-            <Button
-              variant={canAdminTeam ? 'secondary' : 'primary'}
+            {canAdminTeam && <Button
+              variant="secondary"
               onClick={() => {
                 resetMemberForm();
                 setError(null);
@@ -916,7 +916,7 @@ export const TeamPage = ({
               }}
             >
               + Nuevo integrante
-            </Button>
+            </Button>}
           </div>
         }
       />

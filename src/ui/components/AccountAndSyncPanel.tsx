@@ -955,7 +955,7 @@ export function AccountAndSyncPanel({
                 />
                 <div className="form-actions mmw-field-align-end">
                   <Button type="submit" variant="primary" disabled={busy || !isOnline}>
-                    Crear equipo remoto
+                    Crear equipo
                   </Button>
                 </div>
               </form>
@@ -1182,7 +1182,7 @@ export function AccountAndSyncPanel({
 
         <details>
           <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
-            Opciones avanzadas y copia desde un equipo local previo
+            Opciones avanzadas y copia desde este dispositivo
           </summary>
           <div className="form-stack" style={{ marginTop: 'var(--space-3)' }}>
             {operations.length === 0 ? (

@@ -636,6 +636,18 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
       await db.put('memberships', stripNullish(membership));
     },
 
+    async getCachedTeamsForEmail(email: string) {
+      const db = await getJnPlayDb(dbName);
+      const user = (await db.getAll('users')).find(u => u.email?.toLowerCase() === email.toLowerCase());
+      if (!user) return [];
+      const memberships = (await db.getAll('memberships')).filter(m => m.user_id === user.id);
+      const teams = await db.getAll('teams');
+      return memberships.flatMap(membership => {
+        const team = teams.find(t => t.id === membership.team_id);
+        return team ? [{ team, membership, appUser: user }] : [];
+      });
+    },
+
     async upsertRemoteTeamMembershipCache(
       items: Array<{ team: Team; membership: Membership; appUser: User }>,
     ): Promise<void> {

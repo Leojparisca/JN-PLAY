@@ -352,10 +352,10 @@ describe('JN PLAY - Modo Escenario', () => {
     render(<Root dbName={dbName} />);
 
     // Crear equipo
-    fireEvent.change(await screen.findByLabelText(/Nombre del equipo local/i), {
+    fireEvent.change(await screen.findByLabelText(/Nombre del equipo/i), {
       target: { value: 'Equipo Integración' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
     expect(await screen.findByRole('heading', { name: 'Equipo Integración' })).toBeDefined();
 
     // Crear canción y arreglo
