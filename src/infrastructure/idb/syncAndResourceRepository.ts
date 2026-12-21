@@ -61,6 +61,11 @@ export interface PullDeltaPayload {
   announcements: Announcement[];
   notifications: Notification[];
   sync_conflicts: SyncConflict[];
+  deleted_entities?: Array<{
+    entidad_tipo: 'song' | 'setlist';
+    entidad_id: string;
+    sync_cursor?: number;
+  }>;
 }
 
 function stripNullish<T extends object>(obj: T): T {
@@ -436,6 +441,84 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
             datos_base: conflict.datos_base ?? null,
           });
           appliedCount += 1;
+        }
+
+        // Aplicar eliminaciones permanentes remotas (tombstones)
+        for (const deleted of delta.deleted_entities ?? []) {
+          if (deleted.entidad_tipo === 'song') {
+            if (dirtyEntityKeys.has(`song:${deleted.entidad_id}`)) {
+              skippedDirtyCount += 1;
+              continue;
+            }
+            const existingSong = await tx.objectStore('songs').get(deleted.entidad_id);
+            if (!existingSong || existingSong.team_id !== teamId) continue;
+
+            const arrStore = tx.objectStore('arrangements');
+            const secStore = tx.objectStore('song_sections');
+            const lineStore = tx.objectStore('section_lines');
+            const chordStore = tx.objectStore('chord_placements');
+            for (const arr of await arrStore.index('by-song').getAll(deleted.entidad_id)) {
+              for (const sec of await secStore.index('by-arrangement').getAll(arr.id)) {
+                for (const line of await lineStore.index('by-section').getAll(sec.id)) {
+                  for (const chord of await chordStore.index('by-line').getAll(line.id)) {
+                    await chordStore.delete(chord.id);
+                  }
+                  await lineStore.delete(line.id);
+                }
+                await secStore.delete(sec.id);
+              }
+              await arrStore.delete(arr.id);
+            }
+            for (const st of await tx.objectStore('song_tags').index('by-song').getAll(deleted.entidad_id)) {
+              await tx.objectStore('song_tags').delete(st.id);
+            }
+            for (const res of await tx.objectStore('song_resources').index('by-song').getAll(deleted.entidad_id)) {
+              await tx.objectStore('local_resource_blobs').delete(res.id);
+              await tx.objectStore('song_resources').delete(res.id);
+            }
+            for (const draft of await tx.objectStore('setlist_draft_items').index('by-song').getAll(deleted.entidad_id)) {
+              await tx.objectStore('setlist_draft_items').delete(draft.id);
+            }
+            await tx.objectStore('songs').delete(deleted.entidad_id);
+            appliedCount += 1;
+          } else if (deleted.entidad_tipo === 'setlist') {
+            if (dirtyEntityKeys.has(`setlist:${deleted.entidad_id}`)) {
+              skippedDirtyCount += 1;
+              continue;
+            }
+            const existingSl = await tx.objectStore('setlists').get(deleted.entidad_id);
+            if (!existingSl || existingSl.team_id !== teamId) continue;
+
+            for (const svc of await tx.objectStore('services').index('by-team').getAll(teamId)) {
+              if (svc.setlist_id === deleted.entidad_id) {
+                await tx.objectStore('services').put({
+                  ...svc,
+                  setlist_id: null,
+                  setlist_version_id: null,
+                });
+              }
+            }
+            for (const item of await tx.objectStore('setlist_draft_items').index('by-setlist').getAll(deleted.entidad_id)) {
+              await tx.objectStore('setlist_draft_items').delete(item.id);
+            }
+            for (const col of await tx.objectStore('setlist_collaborators').index('by-setlist').getAll(deleted.entidad_id)) {
+              await tx.objectStore('setlist_collaborators').delete(col.id);
+            }
+            for (const prop of await tx.objectStore('change_proposals').index('by-setlist').getAll(deleted.entidad_id)) {
+              for (const ev of await tx.objectStore('proposal_decision_events').index('by-proposal').getAll(prop.id)) {
+                await tx.objectStore('proposal_decision_events').delete(ev.id);
+              }
+              await tx.objectStore('change_proposals').delete(prop.id);
+            }
+            for (const ver of await tx.objectStore('setlist_versions').index('by-setlist').getAll(deleted.entidad_id)) {
+              for (const vi of await tx.objectStore('setlist_version_items').index('by-version').getAll(ver.id)) {
+                await tx.objectStore('setlist_version_items').delete(vi.id);
+              }
+              await tx.objectStore('setlist_versions').delete(ver.id);
+            }
+            await tx.objectStore('setlists').delete(deleted.entidad_id);
+            appliedCount += 1;
+          }
         }
 
         await tx.objectStore('sync_cursors').put({

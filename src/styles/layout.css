@@ -135,7 +135,14 @@
   color: var(--text-secondary);
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--dur-micro) var(--ease-out);
+  touch-action: manipulation;
+  transition: color var(--dur-micro) var(--ease-out-expo),
+    transform var(--dur-micro) var(--ease-out-expo);
+}
+
+.nav-tab:active {
+  transform: scale(0.96);
+  transition-duration: 0ms;
 }
 
 .nav-tab-active {
@@ -234,6 +241,27 @@
   font-size: var(--text-sm);
   font-weight: 500;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--dur-micro) var(--ease-out-expo),
+    transform var(--dur-micro) var(--ease-out-expo);
+}
+
+.st-back-link:active {
+  transform: scale(0.97);
+  transition-duration: 0ms;
+}
+
+.jn-view-enter {
+  animation: mmw-view-enter var(--dur-short) var(--ease-out-expo) both;
+}
+
+/* Modo Escenario: cero animaciones decorativas para lectura estable en vivo */
+.stage-shell,
+.stage-shell *,
+.stage-shell *::before,
+.stage-shell *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 .st-back-link:hover {
@@ -732,9 +760,16 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
     border-radius: var(--radius-default);
-    transition: background-color var(--dur-micro) var(--ease-out),
-      color var(--dur-micro) var(--ease-out);
+    transition: background-color var(--dur-micro) var(--ease-out-expo),
+      color var(--dur-micro) var(--ease-out-expo),
+      transform var(--dur-micro) var(--ease-out-expo);
+  }
+
+  .nav-btn:active {
+    transform: scale(0.98);
+    transition-duration: 0ms;
   }
 
   @media (hover: hover) {

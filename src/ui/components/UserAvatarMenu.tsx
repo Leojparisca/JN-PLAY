@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { Team } from '../../domain/models';
 import { getFirstName } from '../../domain/homeInsights';
-import { AppIcon, Button, Chip, OverlayDialog } from '../design-system';
+import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import { AppIcon, Button, Chip, OverlayDialog, UserAvatar } from '../design-system';
 
 export interface UserAvatarMenuProps {
   userName: string;
   userEmail?: string;
   avatarUrl?: string;
+  gateway?: RemoteBackendGateway | null;
+  online?: boolean;
   activeTeam?: Team | null;
   teams: Team[];
   canAdminTeam: boolean;
@@ -23,17 +26,12 @@ export interface UserAvatarMenuProps {
   onSelectTeam: (teamId: string) => void;
 }
 
-const initialsFromName = (value: string): string => {
-  const parts = value.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'JN';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-};
-
 export const UserAvatarMenu = ({
   userName,
   userEmail,
   avatarUrl,
+  gateway = null,
+  online = true,
   activeTeam,
   teams,
   canAdminTeam,
@@ -50,7 +48,6 @@ export const UserAvatarMenu = ({
   onSelectTeam,
 }: UserAvatarMenuProps) => {
   const [open, setOpen] = useState(false);
-  const initials = initialsFromName(userName);
   const shortName = getFirstName(userName) || userName;
   const hasAttentionDot = syncNeedsAttention || unreadNotificationsCount > 0;
 
@@ -67,9 +64,13 @@ export const UserAvatarMenu = ({
         aria-label="Mi cuenta y perfil"
         onClick={() => setOpen(true)}
       >
-        <span className="jn-avatar-circle" aria-hidden="true">
-          {avatarUrl ? <img src={avatarUrl} alt={userName} /> : initials}
-        </span>
+        <UserAvatar
+          name={userName}
+          avatarUrl={avatarUrl}
+          gateway={gateway}
+          online={online}
+          size="md"
+        />
         {variant === 'sidebar' && (
           <span style={{ display: 'grid', minWidth: 0, flex: 1 }}>
             <strong
@@ -105,9 +106,13 @@ export const UserAvatarMenu = ({
       >
         <div className="stack-md">
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-            <span className="jn-avatar-circle jn-avatar-circle--lg" aria-hidden="true">
-              {avatarUrl ? <img src={avatarUrl} alt={userName} /> : initials}
-            </span>
+            <UserAvatar
+              name={userName}
+              avatarUrl={avatarUrl}
+              gateway={gateway}
+              online={online}
+              size="lg"
+            />
             <div style={{ display: 'grid', gap: '2px', minWidth: 0 }}>
               <strong>{userName}</strong>
               {userEmail && <span className="empty-hint">{userEmail}</span>}

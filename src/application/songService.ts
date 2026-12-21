@@ -1,6 +1,7 @@
 import {
   Arrangement,
   ArrangementWithStructure,
+  AuditLog,
   ChordPlacement,
   PendingSyncOperation,
   SectionLine,
@@ -232,6 +233,43 @@ export function createSongService(
         { activa: updated.activa, revision: updated.revision },
       );
       return songRepo.saveSong(updated, pendingOp);
+    },
+
+    countSongDraftReferences(songId: string, teamId: string): Promise<number> {
+      return songRepo.countDraftReferences(songId, teamId);
+    },
+
+    async deleteSong(
+      songId: string,
+      teamId: string,
+    ): Promise<{ removedFromDraftSetlists: number }> {
+      const existing = await songRepo.getById(songId, teamId);
+      if (!existing) {
+        throw new PersistenceError('NOT_FOUND', 'La canción no existe en el equipo activo.');
+      }
+
+      const now = new Date().toISOString();
+      const pendingOp = buildPendingOp(
+        teamId,
+        'song',
+        songId,
+        'permanent_delete',
+        existing.revision,
+        { id: songId, titulo: existing.titulo, revision: existing.revision },
+      );
+      const auditLog: AuditLog = {
+        id: generateId(),
+        team_id: teamId,
+        actor_user_id: null,
+        actor_membership_id: null,
+        accion: 'song_eliminada_permanente',
+        entidad_tipo: 'song',
+        entidad_id: songId,
+        contexto: { titulo: existing.titulo },
+        origen_evento: 'local',
+        created_at: now,
+      };
+      return songRepo.deleteSongPermanently(songId, teamId, pendingOp, auditLog);
     },
 
     async saveArrangement(

@@ -1,6 +1,7 @@
 import {
   Arrangement,
   ArrangementWithStructure,
+  AuditLog,
   ChordPlacement,
   PendingSyncOperation,
   SectionLine,
@@ -61,6 +62,13 @@ export interface SongRepository {
   getById(songId: string, teamId: string): Promise<Song | undefined>;
   getWithDetails(songId: string, teamId: string): Promise<SongWithDetails | undefined>;
   saveSong(song: Song, pendingOp: PendingSyncOperation, tagIds?: string[]): Promise<Song>;
+  countDraftReferences(songId: string, teamId: string): Promise<number>;
+  deleteSongPermanently(
+    songId: string,
+    teamId: string,
+    pendingOp: PendingSyncOperation,
+    auditLog: AuditLog,
+  ): Promise<{ removedFromDraftSetlists: number }>;
   listTagsByTeam(teamId: string): Promise<Tag[]>;
   listSongTagsMap(teamId: string): Promise<Record<string, Tag[]>>;
   ensureTag(teamId: string, nombre: string, tipo: Tag['tipo']): Promise<Tag>;
@@ -307,6 +315,141 @@ export function createIndexedDbRepositories(dbName = DEFAULT_DB_NAME): {
         return song;
       } catch (err) {
         throw mapStorageError(err, 'No se pudo guardar la canción en IndexedDB.');
+      }
+    },
+
+    async countDraftReferences(songId, teamId) {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const items = await db.getAllFromIndex('setlist_draft_items', 'by-song', songId);
+        if (items.length === 0) return 0;
+        const setlistIds = new Set<string>();
+        for (const item of items) {
+          const sl = await db.get('setlists', item.setlist_id);
+          if (sl && sl.team_id === teamId) {
+            setlistIds.add(sl.id);
+          }
+        }
+        return setlistIds.size;
+      } catch (err) {
+        throw mapStorageError(err, 'Error al verificar referencias de la canción en setlists.');
+      }
+    },
+
+    async deleteSongPermanently(songId, teamId, pendingOp, auditLog) {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const tx = db.transaction(
+          [
+            'songs',
+            'arrangements',
+            'song_sections',
+            'section_lines',
+            'chord_placements',
+            'song_tags',
+            'song_resources',
+            'local_resource_blobs',
+            'setlist_draft_items',
+            'setlists',
+            'pending_sync_operations',
+            'audit_logs',
+          ],
+          'readwrite',
+        );
+
+        const song = await tx.objectStore('songs').get(songId);
+        if (!song || song.team_id !== teamId) {
+          throw new PersistenceError('NOT_FOUND', 'La canción no existe en el equipo activo.');
+        }
+
+        // 1. Limpiar arreglos, secciones, líneas y acordes (sin tocar setlist_version_items)
+        const arrStore = tx.objectStore('arrangements');
+        const secStore = tx.objectStore('song_sections');
+        const lineStore = tx.objectStore('section_lines');
+        const chordStore = tx.objectStore('chord_placements');
+        const arrangements = await arrStore.index('by-song').getAll(songId);
+        const deletedArrIds = new Set(arrangements.map((a) => a.id));
+
+        for (const arr of arrangements) {
+          const sections = await secStore.index('by-arrangement').getAll(arr.id);
+          for (const sec of sections) {
+            const lines = await lineStore.index('by-section').getAll(sec.id);
+            for (const line of lines) {
+              const chords = await chordStore.index('by-line').getAll(line.id);
+              for (const chord of chords) {
+                await chordStore.delete(chord.id);
+              }
+              await lineStore.delete(line.id);
+            }
+            await secStore.delete(sec.id);
+          }
+          await arrStore.delete(arr.id);
+        }
+
+        // 2. Limpiar etiquetas y recursos locales
+        const songTagsStore = tx.objectStore('song_tags');
+        for (const link of await songTagsStore.index('by-song').getAll(songId)) {
+          await songTagsStore.delete(link.id);
+        }
+
+        const resStore = tx.objectStore('song_resources');
+        const blobStore = tx.objectStore('local_resource_blobs');
+        for (const res of await resStore.index('by-song').getAll(songId)) {
+          await blobStore.delete(res.id);
+          await resStore.delete(res.id);
+        }
+
+        // 3. Retirar de borradores activos de setlist y reordenar posiciones restantes
+        const draftStore = tx.objectStore('setlist_draft_items');
+        const setlistStore = tx.objectStore('setlists');
+        const draftRefs = await draftStore.index('by-song').getAll(songId);
+        const affectedSetlistIds = new Set<string>();
+        for (const ref of draftRefs) {
+          const sl = await setlistStore.get(ref.setlist_id);
+          if (sl && sl.team_id === teamId) {
+            affectedSetlistIds.add(sl.id);
+            await draftStore.delete(ref.id);
+          }
+        }
+        const now = new Date().toISOString();
+        for (const slId of affectedSetlistIds) {
+          const sl = await setlistStore.get(slId);
+          if (!sl) continue;
+          const remaining = (await draftStore.index('by-setlist').getAll(slId)).sort(
+            (a, b) => a.posicion - b.posicion,
+          );
+          for (let i = 0; i < remaining.length; i += 1) {
+            if (remaining[i].posicion !== i) {
+              await draftStore.put({ ...remaining[i], posicion: i, updated_at: now });
+            }
+          }
+          await setlistStore.put({
+            ...sl,
+            revision_borrador: sl.revision_borrador + 1,
+            updated_at: now,
+          });
+        }
+
+        // 4. Eliminar operaciones pendientes obsoletas de arreglos hijos sin sincronizar
+        const syncStore = tx.objectStore('pending_sync_operations');
+        for (const op of await syncStore.index('by-team').getAll(teamId)) {
+          if (
+            op.estado !== 'sincronizada' &&
+            op.entidad_tipo === 'arrangement' &&
+            deletedArrIds.has(op.entidad_id)
+          ) {
+            await syncStore.delete(op.id);
+          }
+        }
+
+        await tx.objectStore('songs').delete(songId);
+        await syncStore.put(pendingOp);
+        await tx.objectStore('audit_logs').put(auditLog);
+        await tx.done;
+
+        return { removedFromDraftSetlists: affectedSetlistIds.size };
+      } catch (err) {
+        throw mapStorageError(err, 'No se pudo eliminar permanentemente la canción.');
       }
     },
 

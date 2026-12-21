@@ -17,12 +17,16 @@ import {
   TeamMemberDetails,
 } from '../../domain/models';
 import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
-import { MyJoinRequestSummary } from '../../infrastructure/remote/backendGateway';
-import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface } from '../design-system';
+import {
+  MyJoinRequestSummary,
+  RemoteBackendGateway,
+} from '../../infrastructure/remote/backendGateway';
+import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface, UserAvatar } from '../design-system';
 
 export interface HomePageProps {
   workspace: WorkspaceSnapshot;
   isOnline: boolean;
+  gateway?: RemoteBackendGateway | null;
   syncStatus?: AppSyncStatus;
   onSelectTeam?: (teamId: string) => Promise<void>;
   onNavigateToSongs: () => void;
@@ -62,15 +66,10 @@ function getCoverEnergyClass(bpm?: number | null): string {
   return bpm <= 85 ? 'jn-song-cover--worship' : 'jn-song-cover--praise';
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'JN';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-}
-
 export const HomePage = ({
   workspace,
+  isOnline,
+  gateway = null,
   onNavigateToSongs,
   onNavigateToSetlists,
   onNavigateToAgenda,
@@ -168,7 +167,7 @@ export const HomePage = ({
     return {
       id: entry.assignment.id,
       name,
-      avatarUrl: member?.user.avatar_url ?? undefined,
+      avatarUrl: member?.user.avatar_url ?? member?.user.imagen_perfil ?? undefined,
       role: entry.assignment.funcion_musical,
     };
   });
@@ -325,7 +324,7 @@ export const HomePage = ({
               title="Primeros pasos"
               subtitle="Prepara tu repertorio y prueba el Modo Escenario en minutos."
             />
-            <ul className="jn-checklist">
+            <ul className="jn-checklist jn-stagger-group">
               <li className={`jn-checklist-item ${step1Done ? 'jn-checklist-item--done' : ''}`}>
                 <span>1. Agrega tu primera canción</span>
                 {step1Done ? (
@@ -417,13 +416,13 @@ export const HomePage = ({
                             className="jn-facepile-item"
                             title={`${m.name} (${m.role})`}
                           >
-                            <span className="jn-avatar-circle jn-avatar-circle--sm">
-                              {m.avatarUrl ? (
-                                <img src={m.avatarUrl} alt={m.name} />
-                              ) : (
-                                getInitials(m.name)
-                              )}
-                            </span>
+                            <UserAvatar
+                              name={m.name}
+                              avatarUrl={m.avatarUrl}
+                              gateway={gateway}
+                              online={isOnline}
+                              size="sm"
+                            />
                           </span>
                         ))}
                       </div>
@@ -441,7 +440,10 @@ export const HomePage = ({
                       </span>
                     </div>
                     <div className="jn-progress-track" aria-hidden="true">
-                      <div className="jn-progress-fill" style={{ width: `${prepPercent}%` }} />
+                      <div
+                        className="jn-progress-fill"
+                        style={{ transform: `scaleX(${Math.max(0, Math.min(1, prepPercent / 100))})` }}
+                      />
                     </div>
                   </div>
 

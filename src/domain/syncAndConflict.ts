@@ -20,6 +20,7 @@ export function sortPendingOperationsTopologically(
     create: 0,
     update: 1,
     soft_delete: 2,
+    permanent_delete: 3,
   };
   const entityOrder: Record<string, number> = {
     team: 0,

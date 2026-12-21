@@ -45,14 +45,8 @@ import {
   SwitchControl,
   TextField,
   UnderlineTabs,
+  UserAvatar,
 } from '../design-system';
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'JN';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 type TeamService = ReturnType<typeof createTeamService>;
 
@@ -533,24 +527,35 @@ export const TeamPage = ({
         )}
 
         <Surface variant="spotlight">
-          <SectionHeader
-            title={selectedMember.user.nombre}
-            subtitle={
-              selectedMember.user.es_registro_local
-                ? 'Registro local · Sin cuenta verificada'
-                : 'Cuenta verificada'
-            }
-            action={
-              <div className="badge-row">
-                <Chip tone={isArchived ? 'danger' : 'accent'}>
-                  {getHumanMembershipStateLabel(selectedMember.membership.estado)}
-                </Chip>
-                <Chip>
-                  Rol: {getHumanRoleLabel(selectedMember.membership.rol)}
-                </Chip>
-              </div>
-            }
-          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-3)' }}>
+            <UserAvatar
+              name={selectedMember.user.nombre}
+              avatarUrl={selectedMember.user.avatar_url ?? selectedMember.user.imagen_perfil}
+              gateway={gateway}
+              online={isOnline}
+              size="lg"
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <SectionHeader
+                title={selectedMember.user.nombre}
+                subtitle={
+                  selectedMember.user.es_registro_local
+                    ? 'Registro local · Sin cuenta verificada'
+                    : 'Cuenta verificada'
+                }
+                action={
+                  <div className="badge-row">
+                    <Chip tone={isArchived ? 'danger' : 'accent'}>
+                      {getHumanMembershipStateLabel(selectedMember.membership.estado)}
+                    </Chip>
+                    <Chip>
+                      Rol: {getHumanRoleLabel(selectedMember.membership.rol)}
+                    </Chip>
+                  </div>
+                }
+              />
+            </div>
+          </div>
 
           <h2>Datos de contacto</h2>
           <dl className="meta-strip">
@@ -1293,21 +1298,13 @@ export const TeamPage = ({
                       flex: '1 1 220px',
                     }}
                   >
-                    <span
-                      className={`st-avatar ${isArchived ? 'st-avatar--subtle' : 'st-avatar--accent'}`}
-                      style={{ overflow: 'hidden' }}
-                      aria-hidden="true"
-                    >
-                      {user.avatar_url ? (
-                        <img
-                          src={user.avatar_url}
-                          alt={user.nombre}
-                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                        />
-                      ) : (
-                        getInitials(user.nombre)
-                      )}
-                    </span>
+                    <UserAvatar
+                      name={user.nombre}
+                      avatarUrl={user.avatar_url ?? user.imagen_perfil}
+                      gateway={gateway}
+                      online={isOnline}
+                      size="md"
+                    />
                     <div className="mmw-list-row-main">
                       <span className="mmw-list-row-title">{user.nombre}</span>
                       <div

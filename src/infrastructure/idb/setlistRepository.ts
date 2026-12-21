@@ -1,4 +1,5 @@
 import {
+  AuditLog,
   PendingSyncOperation,
   SectionLineWithChords,
   Setlist,
@@ -48,6 +49,13 @@ export interface SetlistRepository {
     newSetlist: Setlist,
     pendingOp: PendingSyncOperation,
   ): Promise<SetlistWithDraftItems>;
+  countLinkedServices(setlistId: string, teamId: string): Promise<number>;
+  deleteSetlistPermanently(
+    setlistId: string,
+    teamId: string,
+    pendingOp: PendingSyncOperation,
+    auditLog: AuditLog,
+  ): Promise<{ unlinkedServicesCount: number }>;
 }
 
 /**
@@ -348,6 +356,110 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
         return { setlist: newSetlist, items: draftItems, versionsCount: 0 };
       } catch (err) {
         throw mapStorageError(err, 'No se pudo crear el nuevo borrador desde la versión.');
+      }
+    },
+
+    async countLinkedServices(setlistId, teamId) {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const services = await db.getAllFromIndex('services', 'by-team', teamId);
+        return services.filter((s) => s.setlist_id === setlistId).length;
+      } catch (err) {
+        throw mapStorageError(err, 'Error al verificar servicios vinculados al setlist.');
+      }
+    },
+
+    async deleteSetlistPermanently(setlistId, teamId, pendingOp, auditLog) {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const tx = db.transaction(
+          [
+            'setlists',
+            'setlist_draft_items',
+            'setlist_versions',
+            'setlist_version_items',
+            'setlist_collaborators',
+            'change_proposals',
+            'proposal_decision_events',
+            'services',
+            'pending_sync_operations',
+            'audit_logs',
+          ],
+          'readwrite',
+        );
+
+        const existing = await tx.objectStore('setlists').get(setlistId);
+        if (!existing || existing.team_id !== teamId) {
+          throw new PersistenceError('NOT_FOUND', 'El setlist no existe en el equipo activo.');
+        }
+
+        // 1. Desvincular servicios asociados sin eliminar el servicio
+        const servicesStore = tx.objectStore('services');
+        const teamServices = await servicesStore.index('by-team').getAll(teamId);
+        const now = new Date().toISOString();
+        let unlinkedServicesCount = 0;
+        for (const svc of teamServices) {
+          if (svc.setlist_id === setlistId) {
+            await servicesStore.put({
+              ...svc,
+              setlist_id: null,
+              setlist_version_id: null,
+              updated_at: now,
+            });
+            unlinkedServicesCount += 1;
+          }
+        }
+
+        // 2. Eliminar borradores, colaboradores, propuestas, eventos y versiones locales
+        const draftStore = tx.objectStore('setlist_draft_items');
+        for (const item of await draftStore.index('by-setlist').getAll(setlistId)) {
+          await draftStore.delete(item.id);
+        }
+
+        const collabStore = tx.objectStore('setlist_collaborators');
+        for (const col of await collabStore.index('by-setlist').getAll(setlistId)) {
+          await collabStore.delete(col.id);
+        }
+
+        const propStore = tx.objectStore('change_proposals');
+        const eventStore = tx.objectStore('proposal_decision_events');
+        const deletedProposalIds = new Set<string>();
+        for (const prop of await propStore.index('by-setlist').getAll(setlistId)) {
+          deletedProposalIds.add(prop.id);
+          for (const ev of await eventStore.index('by-proposal').getAll(prop.id)) {
+            await eventStore.delete(ev.id);
+          }
+          await propStore.delete(prop.id);
+        }
+
+        const verStore = tx.objectStore('setlist_versions');
+        const verItemStore = tx.objectStore('setlist_version_items');
+        for (const ver of await verStore.index('by-setlist').getAll(setlistId)) {
+          for (const vItem of await verItemStore.index('by-version').getAll(ver.id)) {
+            await verItemStore.delete(vItem.id);
+          }
+          await verStore.delete(ver.id);
+        }
+
+        const syncStore = tx.objectStore('pending_sync_operations');
+        for (const op of await syncStore.index('by-team').getAll(teamId)) {
+          if (
+            op.estado !== 'sincronizada' &&
+            op.entidad_tipo === 'change_proposal' &&
+            deletedProposalIds.has(op.entidad_id)
+          ) {
+            await syncStore.delete(op.id);
+          }
+        }
+
+        await tx.objectStore('setlists').delete(setlistId);
+        await syncStore.put(pendingOp);
+        await tx.objectStore('audit_logs').put(auditLog);
+        await tx.done;
+
+        return { unlinkedServicesCount };
+      } catch (err) {
+        throw mapStorageError(err, 'No se pudo eliminar permanentemente el setlist.');
       }
     },
   };

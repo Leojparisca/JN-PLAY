@@ -34,7 +34,13 @@ import {
 } from '../../domain/models';
 
 export const DEFAULT_DB_NAME = 'jn-play-local';
-export const CURRENT_DB_VERSION = 5;
+export const CURRENT_DB_VERSION = 6;
+
+export interface ProfilePhotoBlobEntry {
+  path: string;
+  blob: Blob;
+  updated_at: string;
+}
 
 export interface AppStateEntry {
   key: string;
@@ -282,6 +288,10 @@ export interface JnPlayDBSchema extends DBSchema {
       'by-proposal': string;
     };
   };
+  profile_photo_blobs: {
+    key: string;
+    value: ProfilePhotoBlobEntry;
+  };
 }
 
 export type PersistenceErrorCode =
@@ -472,6 +482,9 @@ export function getJnPlayDb(dbName = DEFAULT_DB_NAME): Promise<IDBPDatabase<JnPl
           'by-proposal',
           'proposal_id',
         );
+      }
+      if (oldVersion < 6) {
+        db.createObjectStore('profile_photo_blobs', { keyPath: 'path' });
       }
     },
     blocked() {

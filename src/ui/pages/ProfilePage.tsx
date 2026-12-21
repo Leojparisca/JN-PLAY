@@ -5,7 +5,11 @@ import { getHumanRoleLabel } from '../../domain/labels';
 import { Membership, Team, TeamMemberDetails, User } from '../../domain/models';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway, RemoteTeamMembershipSummary } from '../../infrastructure/remote/backendGateway';
-import { Button, InlineNotice, Surface, TextField } from '../design-system';
+import { Button, InlineNotice, Surface, TextField, UserAvatar } from '../design-system';
+import {
+  invalidateProfilePhotoCache,
+  seedProfilePhotoCache,
+} from '../hooks/useProfilePhoto';
 
 interface Props {
   team: Team | null;
@@ -33,7 +37,6 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
   const [photo, setPhoto] = useState<File | null | undefined>();
   const [preparingPhoto, setPreparingPhoto] = useState(false);
   const photoRequest = useRef(0);
-  const [photoUrl, setPhotoUrl] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [musicEdit, setMusicEdit] = useState<string | null>(null);
@@ -56,25 +59,21 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
     return () => { active = false; };
   }, [team, membership, service]);
 
-  useEffect(() => {
-    let active = true;
-    let url: string | undefined;
-    setPhotoUrl(undefined);
-    const path = user?.avatar_url;
-    if (path && gateway?.downloadProfilePhoto && online) {
-      void gateway.downloadProfilePhoto(path).then(blob => {
-        if (active) { url = URL.createObjectURL(blob); setPhotoUrl(url); }
-      }).catch(() => {});
-    }
-    return () => { active = false; if (url) URL.revokeObjectURL(url); };
-  }, [user?.avatar_url, gateway, online]);
-
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!canEditIdentity || !online || preparingPhoto || !gateway?.updateOwnProfile) return;
     setBusy(true); setError('');
     try {
+      const prevAvatar = user?.avatar_url;
       const updated = await gateway.updateOwnProfile({ nombre: name, telefono: phone, photo });
+      if (prevAvatar && prevAvatar !== updated.avatar_url) {
+        await invalidateProfilePhotoCache(prevAvatar);
+      }
+      if (photo instanceof File && updated.avatar_url) {
+        await seedProfilePhotoCache(updated.avatar_url, photo);
+      } else if (photo === null || !updated.avatar_url) {
+        await invalidateProfilePhotoCache(updated.avatar_url ?? prevAvatar);
+      }
       onUpdated(updated); setEditing(false); setPhoto(undefined);
     } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo guardar el perfil.'); }
     finally { setBusy(false); }
@@ -102,8 +101,16 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
     {!user ? <Surface><p>Inicia sesión para consultar tu perfil personal.</p>
       <Button variant="primary" onClick={onAccount}>Ir a mi cuenta</Button></Surface> : <>
       <Surface variant="spotlight" className="profile-identity">
-        {photoUrl ? <img className="profile-avatar" src={photoUrl} alt="Tu fotografía" /> :
-          <span className="profile-avatar" aria-hidden="true">{user.nombre.slice(0, 2).toUpperCase()}</span>}
+        <UserAvatar
+          name={user.nombre}
+          avatarUrl={user.avatar_url ?? user.imagen_perfil}
+          gateway={gateway}
+          online={online}
+          size="xl"
+          alt="Tu fotografía"
+          decorative={false}
+          className="profile-avatar"
+        />
         <div><h2>{user.nombre}</h2><p>{user.email}</p>
           {membership && <p>{getHumanRoleLabel(membership.rol)} · {team?.nombre}</p>}</div>
         {canEditIdentity && <Button variant="secondary" disabled={!online || !gateway?.updateOwnProfile}

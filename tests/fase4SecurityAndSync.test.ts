@@ -99,13 +99,14 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
     v4Db.close();
     closeAllDbConnections();
 
-    expect(CURRENT_DB_VERSION).toBe(5);
-    const v5Db = await getJnPlayDb(dbName);
-    expect(v5Db.version).toBe(5);
-    expect(v5Db.objectStoreNames.contains('sync_conflicts')).toBe(true);
-    expect(v5Db.objectStoreNames.contains('song_resources')).toBe(true);
-    expect(v5Db.objectStoreNames.contains('invitations')).toBe(true);
-    expect((await v5Db.get('announcements', 'ann-v4'))?.titulo).toBe('V4 intacto');
+    expect(CURRENT_DB_VERSION).toBe(6);
+    const v6Db = await getJnPlayDb(dbName);
+    expect(v6Db.version).toBe(6);
+    expect(v6Db.objectStoreNames.contains('sync_conflicts')).toBe(true);
+    expect(v6Db.objectStoreNames.contains('song_resources')).toBe(true);
+    expect(v6Db.objectStoreNames.contains('invitations')).toBe(true);
+    expect(v6Db.objectStoreNames.contains('profile_photo_blobs')).toBe(true);
+    expect((await v6Db.get('announcements', 'ann-v4'))?.titulo).toBe('V4 intacto');
   });
 
   it('verifica autorización negativa, último administrador, autoaprobación bloqueada e invitaciones hash de un solo uso', async () => {

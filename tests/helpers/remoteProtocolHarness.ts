@@ -71,6 +71,7 @@ export class InMemoryRemoteProtocolServer {
   readonly collaborators = new Map<string, SetlistCollaborator>();
   readonly proposals = new Map<string, ChangeProposal>();
   readonly conflicts = new Map<string, { record: SyncConflict; cursor: number }>();
+  readonly deletions = new Map<string, { team_id: string; entidad_tipo: 'song' | 'setlist'; entidad_id: string; cursor: number }>();
   readonly receipts = new Map<string, SyncPushOutcomeItem>();
   readonly resources = new Map<string, { meta: SongResource; bytes: ArrayBuffer }>();
   readonly migrationBatches = new Map<string, LocalWorkspaceMigrationPayload>();
@@ -927,6 +928,48 @@ export class InMemoryRemoteProtocolServer {
               });
               continue;
             }
+            if (op.operacion === 'permanent_delete') {
+              if (!canPerformPermissionAction('song:delete', { membership: mem })) {
+                finishOp(idemKey, {
+                  operation_id: op.id,
+                  outcome: 'rejected_auth',
+                  persisted: false,
+                  error: 'Tu rol actual no permite eliminar canciones permanentemente.',
+                });
+                continue;
+              }
+              if (existing) {
+                for (const [arrId, arrEntry] of Array.from(server.arrangements.entries())) {
+                  if (arrEntry.record.song_id === op.entidad_id && arrEntry.record.team_id === teamId) {
+                    server.arrangements.delete(arrId);
+                    server.arrangementSections.delete(arrId);
+                  }
+                }
+                for (const [itemId, item] of Array.from(server.setlistDraftItems.entries())) {
+                  if (item.song_id === op.entidad_id) {
+                    server.setlistDraftItems.delete(itemId);
+                  }
+                }
+                for (const [resId, resEntry] of Array.from(server.resources.entries())) {
+                  if (resEntry.meta.song_id === op.entidad_id && resEntry.meta.team_id === teamId) {
+                    server.resources.delete(resId);
+                  }
+                }
+                server.songs.delete(op.entidad_id);
+              }
+              server.deletions.set(`song:${op.entidad_id}`, {
+                team_id: teamId,
+                entidad_tipo: 'song',
+                entidad_id: op.entidad_id,
+                cursor: server.nextCursor(),
+              });
+              finishOp(
+                idemKey,
+                { operation_id: op.id, outcome: 'applied', persisted: true, resulting_revision: existing?.record.revision ?? 1 },
+                'song_eliminada_sync',
+              );
+              continue;
+            }
             if (existing && existing.record.revision !== op.revision_base) {
               finishOp(idemKey, makeConflict(op, 'song', existing.record.revision, { ...existing.record }));
               continue;
@@ -1119,6 +1162,65 @@ export class InMemoryRemoteProtocolServer {
                 persisted: false,
                 error: 'El setlist pertenece a otro equipo.',
               });
+              continue;
+            }
+            if (op.operacion === 'permanent_delete') {
+              if (mem.rol !== 'administrador' && mem.rol !== 'director_musical') {
+                finishOp(idemKey, {
+                  operation_id: op.id,
+                  outcome: 'rejected_auth',
+                  persisted: false,
+                  error: 'Solo administradores y directores musicales pueden eliminar setlists permanentemente.',
+                });
+                continue;
+              }
+              if (existing) {
+                for (const [svcId, svcEntry] of Array.from(server.services.entries())) {
+                  if (svcEntry.record.team_id === teamId && svcEntry.record.setlist_id === op.entidad_id) {
+                    server.services.set(svcId, {
+                      record: {
+                        ...svcEntry.record,
+                        setlist_id: null,
+                        setlist_version_id: null,
+                        revision: svcEntry.record.revision + 1,
+                      },
+                      cursor: server.nextCursor(),
+                    });
+                  }
+                }
+                for (const [itemId, item] of Array.from(server.setlistDraftItems.entries())) {
+                  if (item.setlist_id === op.entidad_id) {
+                    server.setlistDraftItems.delete(itemId);
+                  }
+                }
+                for (const [verId, verEntry] of Array.from(server.versions.entries())) {
+                  if (verEntry.record.setlist_id === op.entidad_id && verEntry.record.team_id === teamId) {
+                    server.versions.delete(verId);
+                  }
+                }
+                for (const [colId, col] of Array.from(server.collaborators.entries())) {
+                  if (col.setlist_id === op.entidad_id && col.team_id === teamId) {
+                    server.collaborators.delete(colId);
+                  }
+                }
+                for (const [propId, prop] of Array.from(server.proposals.entries())) {
+                  if (prop.setlist_id === op.entidad_id && prop.team_id === teamId) {
+                    server.proposals.delete(propId);
+                  }
+                }
+                server.setlists.delete(op.entidad_id);
+              }
+              server.deletions.set(`setlist:${op.entidad_id}`, {
+                team_id: teamId,
+                entidad_tipo: 'setlist',
+                entidad_id: op.entidad_id,
+                cursor: server.nextCursor(),
+              });
+              finishOp(
+                idemKey,
+                { operation_id: op.id, outcome: 'applied', persisted: true, resulting_revision: existing?.record.revision_borrador ?? 1 },
+                'setlist_eliminado_sync',
+              );
               continue;
             }
             if (existing && existing.record.revision_borrador !== op.revision_base) {
@@ -1919,6 +2021,13 @@ export class InMemoryRemoteProtocolServer {
           announcements,
           notifications,
           sync_conflicts: conflicts,
+          deleted_entities: Array.from(server.deletions.values())
+            .filter((d) => d.team_id === teamId && d.cursor > cursor)
+            .map((d) => ({
+              entidad_tipo: d.entidad_tipo,
+              entidad_id: d.entidad_id,
+              sync_cursor: d.cursor,
+            })),
         };
       },
 

@@ -63,6 +63,7 @@ import {
   Surface,
   TextField,
   UnderlineTabs,
+  UserAvatar,
 } from '../design-system';
 
 type AgendaService = ReturnType<typeof createAgendaService>;
@@ -150,6 +151,7 @@ export const AgendaPage = ({
   const [weeklyItems, setWeeklyItems] = useState<WeeklyScheduleExportItem[]>([]);
   const [weeklyLoading, setWeeklyLoading] = useState(false);
   const [copiedWhatsAppText, setCopiedWhatsAppText] = useState<string | null>(null);
+  const [copiedWhatsAppRecently, setCopiedWhatsAppRecently] = useState(false);
   const [services, setServices] = useState<Service[]>([]);
   const [members, setMembers] = useState<TeamMemberDetails[]>([]);
   const [setlists, setSetlists] = useState<SetlistListSummary[]>([]);
@@ -1183,6 +1185,7 @@ export const AgendaPage = ({
                 <Button
                   variant="primary"
                   size="sm"
+                  className={copiedWhatsAppRecently ? 'jn-copy-btn--copied' : undefined}
                   disabled={weeklyItems.length === 0}
                   onClick={async () => {
                     const text = formatWeeklyScheduleWhatsApp({
@@ -1194,14 +1197,16 @@ export const AgendaPage = ({
                       if (navigator.clipboard?.writeText) {
                         await navigator.clipboard.writeText(text);
                       }
+                      setCopiedWhatsAppRecently(true);
+                      window.setTimeout(() => setCopiedWhatsAppRecently(false), 1800);
                       setStatusMessage('Texto del cronograma copiado para WhatsApp.');
                     } catch {
                       setStatusMessage('Texto listo abajo para copiar manualmente.');
                     }
                   }}
                 >
-                  <AppIcon name="content_copy" size={16} />
-                  <span>Copiar texto para WhatsApp</span>
+                  <AppIcon name={copiedWhatsAppRecently ? 'check' : 'content_copy'} size={16} />
+                  <span>{copiedWhatsAppRecently ? 'Copiado' : 'Copiar texto para WhatsApp'}</span>
                 </Button>
                 <Button
                   variant="secondary"
@@ -1299,6 +1304,13 @@ export const AgendaPage = ({
                       <div className="jn-preset-chips">
                         {activeAssigns.map((a) => (
                           <span key={a.assignment.id} className="jn-preset-chip" style={{ cursor: 'default' }}>
+                            <UserAvatar
+                              name={a.member.user.nombre}
+                              avatarUrl={a.member.user.avatar_url ?? a.member.user.imagen_perfil}
+                              gateway={gateway}
+                              online={isOnline}
+                              size="sm"
+                            />
                             <AppIcon
                               name={getMusicalFunctionIcon(a.assignment.funcion_musical)}
                               size={14}

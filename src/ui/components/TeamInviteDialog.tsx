@@ -1,4 +1,4 @@
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
 import { TEAM_ROLE_DESCRIPTIONS, getHumanRoleLabel } from '../../domain/labels';
 import { Invitation, Membership, TEAM_ROLES, TeamRole } from '../../domain/models';
@@ -45,6 +45,12 @@ export function TeamInviteDialog({
   const [creating, setCreating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1800);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
 
   if (!open) return null;
 
@@ -219,9 +225,14 @@ export function TeamInviteDialog({
             </Surface>
 
             <div className="form-actions">
-              <Button type="button" variant="primary" onClick={() => void handleCopy()}>
-                <AppIcon name="content_copy" size={16} />
-                <span>{copied ? 'Enlace copiado' : 'Copiar enlace'}</span>
+              <Button
+                type="button"
+                variant="primary"
+                className={copied ? 'jn-copy-btn--copied' : undefined}
+                onClick={() => void handleCopy()}
+              >
+                <AppIcon name={copied ? 'check' : 'content_copy'} size={16} />
+                <span>{copied ? 'Copiado' : 'Copiar enlace'}</span>
               </Button>
               <Button type="button" variant="secondary" onClick={() => void handleShare()}>
                 <AppIcon name="share" size={16} />

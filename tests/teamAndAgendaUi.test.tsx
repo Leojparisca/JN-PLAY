@@ -71,10 +71,8 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     fireEvent.change(screen.getByLabelText(/Setlist asociado/i), {
       target: { value: (setlistOption as HTMLOptionElement).value },
     });
-    const versionOption = await screen.findByRole('option', { name: /v1 · Publicada oficialmente/i });
-    fireEvent.change(screen.getByLabelText(/Versión concreta del setlist/i), {
-      target: { value: (versionOption as HTMLOptionElement).value },
-    });
+    expect(await screen.findByText(/Versión seleccionada: v1 · Publicada oficialmente/i)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente: equipo/i }));
     fireEvent.change(screen.getByLabelText('Nueva función requerida'), {
       target: { value: 'Piano' },
     });

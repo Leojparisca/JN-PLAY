@@ -23,6 +23,7 @@ import {
   EmptyState,
   InlineNotice,
   LoadingState,
+  OverlayDialog,
   PageHeader,
   SearchField,
   SectionHeader,
@@ -77,6 +78,9 @@ export const SongsPage = ({
   const canWriteSongs =
     !activeRemoteMembership ||
     canPerformPermissionAction('song:write', { membership: activeRemoteMembership });
+  const canDeleteSongs =
+    !activeRemoteMembership ||
+    canPerformPermissionAction('song:delete', { membership: activeRemoteMembership });
   const [view, setView] = useState<SongsViewState>({ mode: 'list' });
   const [items, setItems] = useState<SongListItem[]>([]);
   const [teamTags, setTeamTags] = useState<Tag[]>([]);
@@ -89,6 +93,9 @@ export const SongsPage = ({
   const [details, setDetails] = useState<SongWithDetails | null>(null);
   const [selectedArrangementId, setSelectedArrangementId] = useState<string>('');
   const [detailTab, setDetailTab] = useState<'cifrado' | 'recursos'>('cifrado');
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleteDraftRefs, setDeleteDraftRefs] = useState(0);
+  const [deletingSong, setDeletingSong] = useState(false);
 
   const loadList = useCallback(async () => {
     if (!activeTeam) {
@@ -207,6 +214,34 @@ export const SongsPage = ({
     }
   };
 
+  const openDeleteConfirm = async (songId: string) => {
+    setError(null);
+    try {
+      const refs = await songService.countSongDraftReferences(songId, activeTeam.id);
+      setDeleteDraftRefs(refs);
+      setConfirmDeleteOpen(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo preparar la eliminación.');
+    }
+  };
+
+  const handlePermanentDelete = async () => {
+    if (!details || deletingSong) return;
+    setDeletingSong(true);
+    setError(null);
+    try {
+      await songService.deleteSong(details.song.id, activeTeam.id);
+      setConfirmDeleteOpen(false);
+      setDetails(null);
+      await Promise.all([loadList(), onPendingChange()]);
+      setView({ mode: 'list' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar la canción.');
+    } finally {
+      setDeletingSong(false);
+    }
+  };
+
   const handleSaveArrangement = async (
     input: ArrangementInput,
     sections: SectionDraftInput[],
@@ -307,10 +342,67 @@ export const SongsPage = ({
                 >
                   {details.song.activa ? 'Archivar' : 'Restaurar'}
                 </Button>
+                {canDeleteSongs && (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => void openDeleteConfirm(details.song.id)}
+                  >
+                    Eliminar permanentemente
+                  </Button>
+                )}
               </>
             )}
           </div>
         </div>
+
+        <OverlayDialog
+          open={confirmDeleteOpen}
+          title="Eliminar canción permanentemente"
+          onClose={() => setConfirmDeleteOpen(false)}
+        >
+          <div className="form-stack">
+            <p>
+              <strong>¿Eliminar "{details.song.titulo}" de forma permanente?</strong> Esta acción
+              es irreversible y borrará la canción, sus arreglos y sus recursos locales.
+            </p>
+            {deleteDraftRefs > 0 && (
+              <InlineNotice tone="warning" role="status">
+                Esta canción está incluida en {deleteDraftRefs}{' '}
+                {deleteDraftRefs === 1 ? 'setlist en borrador' : 'setlists en borrador'}. Se
+                retirará de esos borradores sin alterar versiones congeladas anteriores.
+              </InlineNotice>
+            )}
+            <div className="form-actions">
+              <Button
+                variant="danger"
+                loading={deletingSong}
+                onClick={() => void handlePermanentDelete()}
+              >
+                Confirmar eliminación permanente
+              </Button>
+              {details.song.activa && (
+                <Button
+                  variant="secondary"
+                  disabled={deletingSong}
+                  onClick={async () => {
+                    setConfirmDeleteOpen(false);
+                    await handleToggleArchive(details.song.id, true);
+                  }}
+                >
+                  Archivar en su lugar
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                disabled={deletingSong}
+                onClick={() => setConfirmDeleteOpen(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        </OverlayDialog>
 
         {error && (
           <InlineNotice tone="danger" role="alert">

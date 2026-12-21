@@ -137,6 +137,7 @@ export const SetlistsPage = ({
   const localWorkspace = !activeRemoteMembership && activeTeam?.created_by == null;
   const canManage = localWorkspace || canPerformPermissionAction('setlist:edit_draft', { membership: activeRemoteMembership });
   const canPublish = canPerformPermissionAction('setlist:publish_official', { membership: activeRemoteMembership });
+  const canDeleteSetlists = localWorkspace || canPerformPermissionAction('setlist:delete', { membership: activeRemoteMembership });
   const canEditList = (id: string) => canManage ||
     (summaries.find(s => s.setlist.id === id)?.setlist.estado !== 'publicado' &&
       canPerformPermissionAction('setlist:edit_draft', {
@@ -155,6 +156,9 @@ export const SetlistsPage = ({
   const [metaName, setMetaName] = useState('');
   const [metaDesc, setMetaDesc] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmPermanentDelete, setConfirmPermanentDelete] = useState(false);
+  const [linkedServicesForDelete, setLinkedServicesForDelete] = useState(0);
+  const [deletingSetlist, setDeletingSetlist] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [governanceDialogOpen, setGovernanceDialogOpen] = useState(false);
 
@@ -512,6 +516,36 @@ export const SetlistsPage = ({
       setStatusMessage('Setlist archivado en modo solo lectura.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo archivar el setlist.');
+    }
+  };
+
+  const openPermanentDeleteConfirm = async () => {
+    if (!activeDetails) return;
+    setError(null);
+    try {
+      const count = await setlistService.countLinkedServices(activeDetails.setlist.id, activeTeam.id);
+      setLinkedServicesForDelete(count);
+      setConfirmPermanentDelete(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo preparar la eliminación.');
+    }
+  };
+
+  const handlePermanentDeleteSetlist = async () => {
+    if (!activeDetails || deletingSetlist) return;
+    setDeletingSetlist(true);
+    setError(null);
+    try {
+      await setlistService.deleteSetlist(activeDetails.setlist.id, activeTeam.id);
+      setConfirmPermanentDelete(false);
+      onSelectSetlistId(null);
+      await Promise.all([loadList(), onPendingChange()]);
+      setStatusMessage('Setlist eliminado permanentemente.');
+      setView({ mode: 'list' });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar el setlist.');
+    } finally {
+      setDeletingSetlist(false);
     }
   };
 
@@ -1023,6 +1057,17 @@ export const SetlistsPage = ({
                 Archivar
               </Button>
             )}
+            {canDeleteSetlists && (
+              <Button
+                variant="danger"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  void openPermanentDeleteConfirm();
+                }}
+              >
+                Eliminar permanentemente
+              </Button>
+            )}
           </div>
         </OverlayDialog>
 
@@ -1136,6 +1181,55 @@ export const SetlistsPage = ({
           </div>
         </OverlayDialog>
 
+        <OverlayDialog
+          open={confirmPermanentDelete}
+          title="Eliminar setlist permanentemente"
+          onClose={() => setConfirmPermanentDelete(false)}
+        >
+          <div className="form-stack">
+            <p>
+              <strong>¿Eliminar "{activeDetails.setlist.nombre}" permanentemente?</strong> Esta
+              acción es irreversible y borrará el setlist, sus borradores, historial de versiones,
+              colaboradores y propuestas.
+            </p>
+            {linkedServicesForDelete > 0 && (
+              <InlineNotice tone="warning" role="status">
+                Este setlist está vinculado a {linkedServicesForDelete}{' '}
+                {linkedServicesForDelete === 1 ? 'servicio' : 'servicios'}. Se desvinculará de esos
+                servicios sin eliminarlos de la agenda.
+              </InlineNotice>
+            )}
+            <div className="form-actions">
+              <Button
+                variant="danger"
+                loading={deletingSetlist}
+                onClick={() => void handlePermanentDeleteSetlist()}
+              >
+                Confirmar eliminación permanente
+              </Button>
+              {isEditable && !archived && (
+                <Button
+                  variant="secondary"
+                  disabled={deletingSetlist}
+                  onClick={async () => {
+                    setConfirmPermanentDelete(false);
+                    await handleArchive();
+                  }}
+                >
+                  Archivar en su lugar
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                disabled={deletingSetlist}
+                onClick={() => setConfirmPermanentDelete(false)}
+              >
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        </OverlayDialog>
+
         <Surface variant="spotlight">
           {!editingMeta ? (
             <>
@@ -1232,7 +1326,7 @@ export const SetlistsPage = ({
                   description="Añade canciones de la biblioteca del equipo para definir orden, arreglo, tonalidad y BPM."
                 />
               ) : (
-                <ol className="mmw-list">
+                <ol className="mmw-list jn-stagger-group">
                   {activeDetails.items.map((item, idx) => {
                     const sDetails = songDetailsMap[item.song_id];
                     const selectedArr = sDetails?.arreglos.find((a) => a.id === item.arrangement_id);

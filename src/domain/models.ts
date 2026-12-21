@@ -48,7 +48,7 @@ export type ChordQuality = (typeof CHORD_QUALITIES)[number];
 export const TAG_TYPES = ['etiqueta', 'categoria'] as const;
 export type TagType = (typeof TAG_TYPES)[number];
 
-export const SYNC_OPERATIONS = ['create', 'update', 'soft_delete'] as const;
+export const SYNC_OPERATIONS = ['create', 'update', 'soft_delete', 'permanent_delete'] as const;
 export type SyncOperationType = (typeof SYNC_OPERATIONS)[number];
 
 export const SYNC_STATUSES = [

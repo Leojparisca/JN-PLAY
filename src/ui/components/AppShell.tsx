@@ -797,7 +797,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               variant="sidebar"
               userName={avatarDisplayName}
               userEmail={remoteSession?.email ?? profileUser?.email ?? undefined}
-              avatarUrl={profileUser?.avatar_url ?? undefined}
+              avatarUrl={profileUser?.avatar_url ?? profileUser?.imagen_perfil ?? undefined}
+              gateway={configuredRemote.gateway}
+              online={isOnline}
               activeTeam={workspace?.activeTeam}
               teams={workspace?.teams ?? []}
               canAdminTeam={canAdminTeam}
@@ -907,7 +909,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 variant="compact"
                 userName={avatarDisplayName}
                 userEmail={remoteSession?.email ?? profileUser?.email ?? undefined}
-                avatarUrl={profileUser?.avatar_url ?? undefined}
+                avatarUrl={profileUser?.avatar_url ?? profileUser?.imagen_perfil ?? undefined}
+                gateway={configuredRemote.gateway}
+                online={isOnline}
                 activeTeam={workspace?.activeTeam}
                 teams={workspace?.teams ?? []}
                 canAdminTeam={canAdminTeam}
@@ -1057,7 +1061,21 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               </div>
             </div>
           ) : workspace ? (
-            showAccountAndSync ? (
+            <div
+              key={
+                showAccountAndSync
+                  ? 'acc'
+                  : showProfile
+                    ? 'prof'
+                    : showCommunications
+                      ? 'comm'
+                      : showInbox
+                        ? 'inbox'
+                        : adminTab ?? activeSection
+              }
+              className="jn-view-enter"
+            >
+              {showAccountAndSync ? (
               <AccountAndSyncPanel
                 gateway={configuredRemote.gateway}
                 configurationError={configuredRemote.configurationError}
@@ -1181,6 +1199,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   <HomePage
                     workspace={workspace}
                     isOnline={isOnline}
+                    gateway={configuredRemote.gateway}
                     syncStatus={appSyncStatus}
                     myJoinRequests={myJoinRequests}
                     onSelectTeam={async (teamId) => {
@@ -1336,7 +1355,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 />
               )}
               </>
-            )
+            )}
+            </div>
           ) : null}
         </main>
       </div>

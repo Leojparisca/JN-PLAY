@@ -1,4 +1,5 @@
 import {
+  AuditLog,
   PendingSyncOperation,
   Setlist,
   SetlistDraftItem,
@@ -164,6 +165,46 @@ export function createSetlistService(
         { estado: 'archivado', archived_at: now },
       );
       return setlistRepo.saveSetlist(archived, pendingOp);
+    },
+
+    countLinkedServices(setlistId: string, teamId: string): Promise<number> {
+      return setlistRepo.countLinkedServices(setlistId, teamId);
+    },
+
+    async deleteSetlist(
+      setlistId: string,
+      teamId: string,
+    ): Promise<{ unlinkedServicesCount: number }> {
+      const details = await setlistRepo.getWithDraftItems(setlistId, teamId);
+      if (!details) {
+        throw new PersistenceError('NOT_FOUND', 'El setlist no existe en el equipo activo.');
+      }
+
+      const now = new Date().toISOString();
+      const pendingOp = buildPendingOp(
+        teamId,
+        setlistId,
+        'permanent_delete',
+        details.setlist.revision_borrador,
+        {
+          id: setlistId,
+          nombre: details.setlist.nombre,
+          revision_borrador: details.setlist.revision_borrador,
+        },
+      );
+      const auditLog: AuditLog = {
+        id: generateId(),
+        team_id: teamId,
+        actor_user_id: null,
+        actor_membership_id: null,
+        accion: 'setlist_eliminado_permanente',
+        entidad_tipo: 'setlist',
+        entidad_id: setlistId,
+        contexto: { nombre: details.setlist.nombre },
+        origen_evento: 'local',
+        created_at: now,
+      };
+      return setlistRepo.deleteSetlistPermanently(setlistId, teamId, pendingOp, auditLog);
     },
 
     restoreArchivedSetlist(): never {

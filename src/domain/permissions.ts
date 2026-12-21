@@ -15,6 +15,7 @@ export type PermissionAction =
   | 'song:read'
   | 'song:write'
   | 'song:archive'
+  | 'song:delete'
   | 'song:upload_resource'
   | 'setlist:read'
   | 'setlist:edit_draft'
@@ -22,6 +23,7 @@ export type PermissionAction =
   | 'setlist:approve_proposal'
   | 'setlist:publish_official'
   | 'setlist:restore_archived'
+  | 'setlist:delete'
   | 'setlist:manage_collaborators'
   | 'service:read'
   | 'service:write'
@@ -86,12 +88,14 @@ export function canPerformPermissionAction(
 
     case 'song:write':
     case 'song:archive':
+    case 'song:delete':
     case 'song:upload_resource':
     case 'service:write':
     case 'service:assign':
     case 'announcement:write':
     case 'sync:resolve_conflict':
     case 'setlist:manage_collaborators':
+    case 'setlist:delete':
       return role === 'administrador' || role === 'director_musical';
 
     case 'setlist:edit_draft':
