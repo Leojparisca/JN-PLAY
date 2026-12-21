@@ -5,6 +5,10 @@ export interface RemoteBackendEnvConfig {
   configurationError?: string;
 }
 
+export function readVapidPublicKey(): string | null {
+  return import.meta.env.VITE_VAPID_PUBLIC_KEY?.trim() || null;
+}
+
 /**
  * Lee únicamente variables públicas VITE_* permitidas en el navegador.
  * Rechaza cualquier indicio de clave de servicio/administrativa expuesta en cliente.

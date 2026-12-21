@@ -1,16 +1,21 @@
 import { useState } from 'react';
 import { Notification } from '../../domain/models';
 import { Button } from '../design-system';
+import { PushSettings } from '../components/PushSettings';
+import { Membership } from '../../domain/models';
+import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 
-export function NotificationPage({ items, reads, onRead, onOpen, onManage }: {
+export function NotificationPage({ items, reads, onRead, onOpen, onManage, membership = null, gateway = null, online = false }: {
   items: Notification[]; reads: string[]; onRead: (id: string) => Promise<void>;
   onOpen: (notification: Notification) => void;
   onManage?: () => void;
+  membership?: Membership | null; gateway?: RemoteBackendGateway | null; online?: boolean;
 }) {
   const [pendingOnly, setPendingOnly] = useState(false);
   const visible = pendingOnly ? items.filter(n => !reads.includes(n.id)) : items;
   return <div className="page-stack">
     <header className="page-header"><div><span className="mmw-field-hint">Mi actividad</span><h1>Notificaciones</h1></div></header>
+    <PushSettings membership={membership} gateway={gateway} online={online} />
     <div className="form-actions">
       {onManage && <Button variant="secondary" onClick={onManage}>Gestionar avisos</Button>}
       <Button variant={pendingOnly ? 'secondary' : 'primary'} onClick={() => setPendingOnly(false)}>Todas</Button>

@@ -99,9 +99,9 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
     v4Db.close();
     closeAllDbConnections();
 
-    expect(CURRENT_DB_VERSION).toBe(6);
+    expect(CURRENT_DB_VERSION).toBe(7);
     const v6Db = await getJnPlayDb(dbName);
-    expect(v6Db.version).toBe(6);
+    expect(v6Db.version).toBe(7);
     expect(v6Db.objectStoreNames.contains('sync_conflicts')).toBe(true);
     expect(v6Db.objectStoreNames.contains('song_resources')).toBe(true);
     expect(v6Db.objectStoreNames.contains('invitations')).toBe(true);

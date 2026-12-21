@@ -141,6 +141,7 @@ export function createAgendaService(
         id: generateId(),
         team_id: input.team_id,
         tipo_evento: input.tipo_evento,
+        estado_planificacion: input.estado_planificacion ?? 'confirmado',
         titulo: input.titulo.trim(),
         fecha: input.fecha.trim(),
         hora_inicio: input.hora_inicio.trim(),
@@ -220,6 +221,7 @@ export function createAgendaService(
       const updated: Service = {
         ...existing,
         tipo_evento: input.tipo_evento,
+        estado_planificacion: input.estado_planificacion ?? existing.estado_planificacion ?? 'confirmado',
         titulo: input.titulo.trim(),
         fecha: input.fecha.trim(),
         hora_inicio: input.hora_inicio.trim(),
@@ -307,6 +309,7 @@ export function createAgendaService(
 
       const now = new Date().toISOString();
       const assignment: Assignment = {
+        reemplaza_a_assignment_id: input.reemplaza_a_assignment_id,
         id: generateId(),
         service_id: input.service_id,
         team_id: input.team_id,

@@ -122,6 +122,10 @@ export interface LocalWorkspaceMigrationPayload {
 }
 
 export interface RemoteBackendGateway {
+  emitTeamInsights?(teamId: string, alerts: Array<{ kind: string; subject: string }>): Promise<void>;
+  savePushSubscription?(membership: Membership, subscription: PushSubscription): Promise<void>;
+  hasPushSubscription?(membershipId: string, endpoint: string): Promise<boolean>;
+  deletePushSubscription?(endpoint: string): Promise<void>;
   updateOwnProfile?(input: { nombre: string; telefono?: string; photo?: File | null }): Promise<User>;
   downloadProfilePhoto?(path: string): Promise<Blob>;
   listNotificationReads?(membershipId: string): Promise<string[]>;

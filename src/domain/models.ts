@@ -303,7 +303,10 @@ export interface PendingSyncOperation {
     | 'announcement'
     | 'song_resource'
     | 'change_proposal'
-    | 'setlist_collaborator';
+    | 'setlist_collaborator'
+    | 'rehearsal_attendance'
+    | 'song_practice_check'
+    | 'monthly_schedule_proposal';
   entidad_id: string;
   operacion: SyncOperationType;
   revision_base: number;
@@ -489,6 +492,7 @@ export interface ServiceVestimenta {
 }
 
 export interface Service {
+  estado_planificacion?: 'propuesta' | 'confirmado';
   id: string;
   team_id: string;
   tipo_evento: ServiceEventType;
@@ -515,6 +519,7 @@ export interface Service {
 }
 
 export interface Assignment {
+  reemplaza_a_assignment_id?: string | null;
   id: string;
   service_id: string;
   team_id: string;
@@ -523,6 +528,43 @@ export interface Assignment {
   estado: AssignmentStatus;
   notas?: string;
   creado_por: string | null;
+  revision: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RehearsalAttendance {
+  id: string;
+  team_id: string;
+  service_id: string;
+  membership_id: string;
+  estado: 'presente' | 'tardanza' | 'justificado' | 'ausente';
+  nota?: string | null;
+  registrado_por: string | null;
+  registrado_en: string;
+  revision: number;
+  updated_at: string;
+}
+
+export interface SongPracticeCheck {
+  id: string;
+  team_id: string;
+  service_id: string;
+  song_id: string;
+  membership_id: string;
+  practicada: boolean;
+  practicada_en: string | null;
+  updated_at: string;
+  revision: number;
+}
+
+export interface MonthlyScheduleProposal {
+  id: string;
+  team_id: string;
+  mes_iso: string;
+  estado: 'borrador' | 'publicada' | 'cerrada';
+  publicada_en: string | null;
+  publicada_por: string | null;
   revision: number;
   created_at: string;
   updated_at: string;

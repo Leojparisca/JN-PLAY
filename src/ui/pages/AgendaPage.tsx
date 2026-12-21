@@ -46,6 +46,8 @@ import {
 import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { ServiceForm } from '../components/ServiceForm';
+import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { VestimentaBlock } from '../components/VestimentaBlock';
 import { downloadOrShareWeeklyScheduleImage } from '../utils/weeklyScheduleImage';
 import {
@@ -77,6 +79,7 @@ type AgendaViewMode =
   | { mode: 'detail'; serviceId: string };
 
 interface AgendaPageProps {
+  dbName?: string;
   requestedServiceId?: string | null;
   onServiceOpened?: () => void;
   activeTeam: Team | null;
@@ -121,6 +124,7 @@ const RESPONSE_LABELS: Record<ParticipationResponse, string> = {
 };
 
 export const AgendaPage = ({
+  dbName = DEFAULT_DB_NAME,
   requestedServiceId,
   onServiceOpened,
   activeTeam,
@@ -518,6 +522,10 @@ export const AgendaPage = ({
 
     return (
       <div className="page-stack">
+        {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+          services={services} serviceId={svc.id} mode="attendance" onChanged={onPendingChange} />}
+        {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+          services={services} serviceId={svc.id} mode="practice" onChanged={onPendingChange} />}
         <div className="st-sticky-detail-bar">
           <button
             type="button"
@@ -1033,7 +1041,7 @@ export const AgendaPage = ({
         value={agendaTab}
         onChange={setAgendaTab}
         items={[
-          { id: 'calendario', label: 'Calendario mensual' },
+          { id: 'calendario', label: 'Mes' },
           { id: 'cronologica', label: 'Vista cronológica', count: services.length },
           { id: 'semana', label: 'Semana' },
         ]}
@@ -1053,6 +1061,9 @@ export const AgendaPage = ({
 
       {agendaTab === 'calendario' ? (
         <div className="page-stack">
+          {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+            services={services} mode="month" onChanged={onPendingChange} agenda={agendaService}
+            monthIso={`${calYear}-${String(calMonth0 + 1).padStart(2, '0')}`} />}
           <Surface variant="elevated">
             <div className="mmw-calendar-nav">
               <Button

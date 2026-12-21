@@ -2,16 +2,21 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { compressProfileImage } from '../../domain/profileImage';
 import { createTeamService } from '../../application/teamService';
 import { getHumanRoleLabel } from '../../domain/labels';
-import { Membership, Team, TeamMemberDetails, User } from '../../domain/models';
+import { Membership, Service, Team, TeamMemberDetails, User } from '../../domain/models';
+import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway, RemoteTeamMembershipSummary } from '../../infrastructure/remote/backendGateway';
 import { Button, InlineNotice, Surface, TextField, UserAvatar } from '../design-system';
+import { PushSettings } from '../components/PushSettings';
 import {
   invalidateProfilePhotoCache,
   seedProfilePhotoCache,
 } from '../hooks/useProfilePhoto';
 
 interface Props {
+  dbName?: string;
+  services?: Service[];
   team: Team | null;
   membership: Membership | null;
   user: User | null;
@@ -27,7 +32,7 @@ interface Props {
   onDataChanged: () => Promise<void>;
 }
 
-export function ProfilePage({ team, membership, user, teams, service, gateway, online, authenticated,
+export function ProfilePage({ dbName = DEFAULT_DB_NAME, services = [], team, membership, user, teams, service, gateway, online, authenticated,
   onSelectTeam, onUpdated, onAdmin, onAccount, onDataChanged }: Props) {
   const [details, setDetails] = useState<TeamMemberDetails>();
   const [assignments, setAssignments] = useState<Awaited<ReturnType<typeof service.getMemberAssignments>>>([]);
@@ -98,6 +103,9 @@ export function ProfilePage({ team, membership, user, teams, service, gateway, o
     <header className="page-header"><div><span className="mmw-field-hint">JN PLAY · Mi espacio</span>
       <h1>Perfil</h1></div></header>
     {error && <InlineNotice tone="danger" role="alert">{error}</InlineNotice>}
+    <PushSettings membership={membership} gateway={gateway} online={online} />
+    {membership && <TeamActivityPanel dbName={dbName} member={membership} services={services}
+      mode="progress" onChanged={onDataChanged} />}
     {!user ? <Surface><p>Inicia sesión para consultar tu perfil personal.</p>
       <Button variant="primary" onClick={onAccount}>Ir a mi cuenta</Button></Surface> : <>
       <Surface variant="spotlight" className="profile-identity">

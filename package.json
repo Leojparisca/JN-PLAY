@@ -30,6 +30,7 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
-    "idb": "^8.0.4"
+    "idb": "^8.0.4",
+    "workbox-precaching": "^7.4.1"
   }
 }

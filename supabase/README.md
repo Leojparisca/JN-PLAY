@@ -21,3 +21,14 @@ Estas migraciones están listas para ejecutarse en PostgreSQL / Supabase, pero *
    - Copia `.env.example` a `.env.local` (ignorado en `.gitignore`).
    - Completa únicamente `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (`anon` / publishable key).
    - **Nunca** coloques la clave `service_role` en `.env*` del frontend.
+
+## Activar Web Push
+
+1. Genera un par VAPID con `npx web-push generate-vapid-keys`. Conserva la clave privada en un gestor de secretos.
+2. Configura `VITE_VAPID_PUBLIC_KEY` en Vercel y los secretos de Supabase `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (por ejemplo, `mailto:admin@example.org`) y `PUSH_WEBHOOK_SECRET` (un valor aleatorio largo). Usa `supabase secrets set` y evita guardar secretos en Git.
+3. Despliega con `supabase functions deploy send-push-notification --no-verify-jwt`. La función exige el secreto compartido en `x-webhook-secret`.
+4. En Database Webhooks crea un webhook para INSERT de `public.notifications`, con URL `https://<project-ref>.supabase.co/functions/v1/send-push-notification` y la cabecera `x-webhook-secret` con el mismo secreto. Prueba desde un dispositivo con la PWA instalada y permiso concedido.
+
+Para enviar recordatorios aunque la aplicación esté cerrada, configura una tarea de `pg_cron` con `pg_net` que haga POST a esa misma URL con `{"mode":"scheduled"}` y la cabecera `x-webhook-secret`. Guarda el secreto en Vault. El proceso crea avisos idempotentes y el webhook se encarga del envío. El cálculo programado interpreta las horas de los servicios en UTC. Ajusta esa conversión si el equipo usa otra zona horaria.
+
+La migración nueva debe aplicarse antes de desplegar la función y la PWA. La prueba SQL de `tests/team_activity_smoke.sql` está destinada a una base local desechable y revierte sus datos de prueba.

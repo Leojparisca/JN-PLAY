@@ -22,8 +22,13 @@ import {
   RemoteBackendGateway,
 } from '../../infrastructure/remote/backendGateway';
 import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface, UserAvatar } from '../design-system';
+import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 
 export interface HomePageProps {
+  dbName?: string;
+  onActivityChanged?: () => Promise<void>;
+  agenda?: ReturnType<typeof import('../../application/agendaService').createAgendaService>;
   workspace: WorkspaceSnapshot;
   isOnline: boolean;
   gateway?: RemoteBackendGateway | null;
@@ -67,6 +72,9 @@ function getCoverEnergyClass(bpm?: number | null): string {
 }
 
 export const HomePage = ({
+  dbName = DEFAULT_DB_NAME,
+  onActivityChanged = async () => {},
+  agenda,
   workspace,
   isOnline,
   gateway = null,
@@ -214,6 +222,12 @@ export const HomePage = ({
 
   return (
     <div className="page-stack">
+      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} mode="progress" onChanged={onActivityChanged} />}
+      {activeRemoteMembership && upcomingService && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} serviceId={upcomingService.id} mode="practice" onChanged={onActivityChanged} />}
+      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} mode="responses" agenda={agenda} onChanged={onActivityChanged} />}
       <header className="page-header">
         <div className="mmw-page-header-copy">
           <span className="mmw-field-hint">{roleEyebrow}</span>

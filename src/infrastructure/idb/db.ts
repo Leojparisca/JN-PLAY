@@ -12,6 +12,9 @@ import {
   Membership,
   Notification,
   Participation,
+  RehearsalAttendance,
+  SongPracticeCheck,
+  MonthlyScheduleProposal,
   PendingSyncOperation,
   PerfilMusical,
   ProposalDecisionEvent,
@@ -34,7 +37,7 @@ import {
 } from '../../domain/models';
 
 export const DEFAULT_DB_NAME = 'jn-play-local';
-export const CURRENT_DB_VERSION = 6;
+export const CURRENT_DB_VERSION = 7;
 
 export interface ProfilePhotoBlobEntry {
   path: string;
@@ -49,6 +52,18 @@ export interface AppStateEntry {
 }
 
 export interface JnPlayDBSchema extends DBSchema {
+  rehearsal_attendance: {
+    key: string; value: RehearsalAttendance;
+    indexes: { 'by-service': string; 'by-membership': string; 'by-team': string };
+  };
+  song_practice_checks: {
+    key: string; value: SongPracticeCheck;
+    indexes: { 'by-service': string; 'by-membership': string; 'by-team': string };
+  };
+  monthly_schedule_proposals: {
+    key: string; value: MonthlyScheduleProposal;
+    indexes: { 'by-team': string };
+  };
   teams: {
     key: string;
     value: Team;
@@ -485,6 +500,15 @@ export function getJnPlayDb(dbName = DEFAULT_DB_NAME): Promise<IDBPDatabase<JnPl
       }
       if (oldVersion < 6) {
         db.createObjectStore('profile_photo_blobs', { keyPath: 'path' });
+      }
+      if (oldVersion < 7) {
+        for (const name of ['rehearsal_attendance', 'song_practice_checks'] as const) {
+          const store = db.createObjectStore(name, { keyPath: 'id' });
+          store.createIndex('by-service', 'service_id');
+          store.createIndex('by-membership', 'membership_id');
+          store.createIndex('by-team', 'team_id');
+        }
+        db.createObjectStore('monthly_schedule_proposals', { keyPath: 'id' }).createIndex('by-team', 'team_id');
       }
     },
     blocked() {

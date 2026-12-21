@@ -316,6 +316,11 @@ export function createSyncEngineService(
           synced_at: new Date().toISOString(),
           ultimo_error: undefined,
         });
+        if (['rehearsal_attendance','song_practice_check','monthly_schedule_proposal'].includes(existing.entidad_tipo)) {
+          await syncRepo.removeActivityAlias(existing.entidad_tipo, relatedOp.entidad_id, existing.entidad_id);
+          // The cursor may already have passed the conflicting row. Reconcile it explicitly.
+          await syncRepo.saveSyncCursor({ team_id: input.teamId, last_cursor_seq: 0, last_synced_at: new Date().toISOString() });
+        }
       }
 
       const auditEntry: AuditLog = {

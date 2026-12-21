@@ -11,6 +11,9 @@ import {
   Membership,
   Notification,
   Participation,
+  RehearsalAttendance,
+  SongPracticeCheck,
+  MonthlyScheduleProposal,
   PendingSyncOperation,
   PerfilMusical,
   ProposalDecisionEvent,
@@ -68,6 +71,9 @@ export const BACKUP_STORE_NAMES = [
   'setlist_collaborators',
   'change_proposals',
   'proposal_decision_events',
+  'rehearsal_attendance',
+  'song_practice_checks',
+  'monthly_schedule_proposals',
 ] as const;
 
 export type BackupStoreName = (typeof BACKUP_STORE_NAMES)[number];
@@ -110,6 +116,9 @@ export interface BackupStoresData {
   setlist_collaborators: SetlistCollaborator[];
   change_proposals: ChangeProposal[];
   proposal_decision_events: ProposalDecisionEvent[];
+  rehearsal_attendance: RehearsalAttendance[];
+  song_practice_checks: SongPracticeCheck[];
+  monthly_schedule_proposals: MonthlyScheduleProposal[];
 }
 
 export interface JnPlayBackupFile {
@@ -301,7 +310,9 @@ export async function validateAndNormalizeBackup(
           ? V3_STORES
           : schemaVersion === 4
             ? V4_STORES
-            : BACKUP_STORE_NAMES;
+            : schemaVersion < 7
+              ? BACKUP_STORE_NAMES.filter(name => !['rehearsal_attendance', 'song_practice_checks', 'monthly_schedule_proposals'].includes(name))
+              : BACKUP_STORE_NAMES;
 
   for (const storeName of requiredStores) {
     if (!Array.isArray(parsed.stores[storeName])) {

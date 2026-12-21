@@ -11,6 +11,9 @@ import {
   Membership,
   Notification,
   Participation,
+  RehearsalAttendance,
+  SongPracticeCheck,
+  MonthlyScheduleProposal,
   PendingSyncOperation,
   PerfilMusical,
   ProposalDecisionEvent,
@@ -34,6 +37,9 @@ import {
 import { DEFAULT_DB_NAME, PersistenceError, getJnPlayDb, mapStorageError } from './db';
 
 export interface PullDeltaPayload {
+  rehearsal_attendance?: RehearsalAttendance[];
+  song_practice_checks?: SongPracticeCheck[];
+  monthly_schedule_proposals?: MonthlyScheduleProposal[];
   next_cursor: number;
   teams?: Team[];
   users?: User[];
@@ -80,6 +86,19 @@ function stripNullish<T extends object>(obj: T): T {
 
 export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
   return {
+    async removeActivityAlias(type: string, localId: string, remoteId: string) {
+      if (localId === remoteId) return;
+      const store = type === 'rehearsal_attendance' ? 'rehearsal_attendance' :
+        type === 'song_practice_check' ? 'song_practice_checks' :
+        type === 'monthly_schedule_proposal' ? 'monthly_schedule_proposals' : null;
+      if (!store) return;
+      const db = await getJnPlayDb(dbName);
+      const tx = db.transaction([store, 'pending_sync_operations'], 'readwrite');
+      const pending = await tx.objectStore('pending_sync_operations').getAll();
+      if (!pending.some(op => op.entidad_tipo === type && op.entidad_id === localId && op.estado !== 'sincronizada'))
+        await tx.objectStore(store).delete(localId);
+      await tx.done;
+    },
     async listPendingOperationsByTeam(teamId: string): Promise<PendingSyncOperation[]> {
       try {
         const db = await getJnPlayDb(dbName);
@@ -145,6 +164,9 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
         const tx = db.transaction(
           [
             'pending_sync_operations',
+            'rehearsal_attendance',
+            'song_practice_checks',
+            'monthly_schedule_proposals',
             'teams',
             'users',
             'memberships',
@@ -423,6 +445,18 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
           }
           await tx.objectStore('announcements').put(stripNullish(ann));
           appliedCount += 1;
+        }
+
+        for (const [store, type] of [
+          ['rehearsal_attendance', 'rehearsal_attendance'],
+          ['song_practice_checks', 'song_practice_check'],
+          ['monthly_schedule_proposals', 'monthly_schedule_proposal'],
+        ] as const) {
+          for (const row of delta[store] ?? []) {
+            if (row.team_id !== teamId || dirtyEntityKeys.has(`${type}:${row.id}`)) continue;
+            await tx.objectStore(store).put(row as never);
+            appliedCount += 1;
+          }
         }
 
         for (const notif of delta.notifications) {

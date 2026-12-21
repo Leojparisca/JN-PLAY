@@ -87,6 +87,7 @@ export const ServiceForm = ({
   const [estado, setEstado] = useState<ServiceStatus>(
     initialService?.estado ?? 'planificado',
   );
+  const [planning, setPlanning] = useState<'propuesta' | 'confirmado'>(initialService?.estado_planificacion ?? 'confirmado');
   const [fecha, setFecha] = useState(
     initialService?.fecha ?? formatLocalIsoDate(new Date()),
   );
@@ -225,6 +226,7 @@ export const ServiceForm = ({
     setErrors([]);
 
     const payload: Omit<ServiceInput, 'team_id'> = {
+      estado_planificacion: planning,
       tipo_evento: tipoEvento,
       titulo,
       fecha,
@@ -320,6 +322,12 @@ export const ServiceForm = ({
 
         {step === 1 ? (
           <div className="form-stack">
+            <FormField label="Planificación">
+              <select value={planning} onChange={e => setPlanning(e.target.value as typeof planning)}>
+                <option value="confirmado">Confirmado</option>
+                <option value="propuesta">Propuesta para el equipo</option>
+              </select>
+            </FormField>
             <FormField label="Tipo de evento" required>
               <div className="jn-event-type-grid" role="group" aria-label="Tipo de evento">
                 {SERVICE_EVENT_TYPES.map((typeKey) => {

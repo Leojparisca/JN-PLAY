@@ -11,6 +11,7 @@ import { createSongResourceService } from '../../application/songResourceService
 import { createSongService } from '../../application/songService';
 import { createSyncEngineService } from '../../application/syncEngineService';
 import { createTeamService } from '../../application/teamService';
+import { publishTeamInsightAlerts } from '../../application/teamInsightNotifications';
 import { WorkspaceSnapshot, createWorkspaceService } from '../../application/workspaceService';
 import {
   AppSyncStatus,
@@ -150,7 +151,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   const [activeSection, setActiveSection] = useState<NavSection>(() => readSectionFromHash());
   const [adminTab, setAdminTab] = useState<AdminSectionTab | null>(null);
-  const [showInbox, setShowInbox] = useState(false);
+  const [showInbox, setShowInbox] = useState(() => typeof window !== 'undefined' && window.location.hash === '#notificaciones');
   const [showProfile, setShowProfile] = useState(false);
   const [showCommunications, setShowCommunications] = useState(false);
   const [onboardingTeamName, setOnboardingTeamName] = useState('');
@@ -211,6 +212,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncInFlightRef = useRef(false);
+  const lastInsightCheck = useRef<{ key: string; at: number } | null>(null);
   const lastFailedSyncKeyRef = useRef<string | null>(null);
 
   const loadCommunicationsSummary = useCallback(async (teamId: string | null) => {
@@ -305,6 +307,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           }
         }
         await refreshWorkspace();
+        window.dispatchEvent(new Event('jnplay:data-updated'));
       } else {
         setAccountUser(null);
         setRemoteTeams([]);
@@ -408,9 +411,17 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       setLastSyncError(null);
       try {
         const report = await syncEngineService.synchronizeTeam(gw, activeTeamId, { isOnline });
+        const insightKey = `${activeTeamId}:${activeRemoteMembership.id}`;
+        if (lastInsightCheck.current?.key !== insightKey || Date.now() - lastInsightCheck.current.at > 900000) {
+          try {
+            await publishTeamInsightAlerts(dbName, activeRemoteMembership, gw);
+            lastInsightCheck.current = { key: insightKey, at: Date.now() };
+          } catch { /* Insight delivery can retry on the next sync without blocking data sync. */ }
+        }
         lastFailedSyncKeyRef.current = null;
         setLastSyncedAt(new Date().toISOString());
         await refreshWorkspace();
+        window.dispatchEvent(new Event('jnplay:data-updated'));
         await inbox.refresh();
         if (report.recoverableErrors > 0) {
           setLastSyncError(
@@ -432,6 +443,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     },
     [
       activeRemoteMembership,
+      dbName,
       configuredRemote.gateway,
       isOnline,
       refreshWorkspace,
@@ -1128,6 +1140,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   <AppIcon name="arrow_back" /> Volver
                 </button>
                 <ProfilePage
+                  dbName={dbName}
+                  services={teamServices}
                   team={workspace.activeTeam}
                   membership={activeRemoteMembership}
                   user={profileUser}
@@ -1158,7 +1172,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 onDataChanged={refreshWorkspace}
                 onNavigateToService={() => navigate('agenda')} />
             ) : showInbox ? (
-              <NotificationPage items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
+              <NotificationPage membership={activeRemoteMembership} gateway={configuredRemote.gateway} online={isOnline} items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
                 if (n.referencia_tipo === 'service' || n.referencia_tipo === 'service_assignment') {
                   if (n.referencia_id && n.referencia_tipo === 'service') setRequestedServiceId(n.referencia_id);
                   navigate('agenda');
@@ -1197,6 +1211,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               <>
                 {activeSection === 'inicio' && (
                   <HomePage
+                    dbName={dbName}
+                    agenda={agendaService}
+                    onActivityChanged={refreshWorkspace}
                     workspace={workspace}
                     isOnline={isOnline}
                     gateway={configuredRemote.gateway}
@@ -1312,6 +1329,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
               {activeSection === 'agenda' && (
                 <AgendaPage
+                  dbName={dbName}
                   requestedServiceId={requestedServiceId}
                   onServiceOpened={() => setRequestedServiceId(null)}
                   activeTeam={workspace.activeTeam}
@@ -1330,6 +1348,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
               {activeSection === 'equipo' && (
                 <TeamPage
+                  dbName={dbName}
+                  services={teamServices}
                   activeTeam={workspace.activeTeam}
                   teamService={teamService}
                   authService={authAndGovernanceService}

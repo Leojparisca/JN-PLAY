@@ -33,6 +33,7 @@ export interface PerfilMusicalInput {
 }
 
 export interface ServiceInput {
+  estado_planificacion?: 'propuesta' | 'confirmado';
   team_id: string;
   tipo_evento: ServiceEventType;
   titulo: string;
@@ -51,6 +52,7 @@ export interface ServiceInput {
 }
 
 export interface AssignmentInput {
+  reemplaza_a_assignment_id?: string;
   service_id: string;
   team_id: string;
   membership_id: string;

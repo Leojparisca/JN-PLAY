@@ -8,6 +8,7 @@ import {
 } from '../../domain/labels';
 import {
   Membership,
+  Service,
   MembershipState,
   SKILL_LEVELS,
   SkillLevel,
@@ -27,6 +28,8 @@ import {
   TeamGovernanceSnapshot,
 } from '../../infrastructure/remote/backendGateway';
 import { TeamInviteDialog } from '../components/TeamInviteDialog';
+import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import {
   AppIcon,
   Button,
@@ -57,6 +60,8 @@ type TeamViewMode =
   | { mode: 'edit'; membershipId: string };
 
 interface TeamPageProps {
+  dbName?: string;
+  services?: Service[];
   activeTeam: Team | null;
   teamService: TeamService;
   authService?: ReturnType<typeof createAuthAndGovernanceService>;
@@ -80,6 +85,8 @@ const SKILL_LABELS: Record<SkillLevel, string> = {
 };
 
 export const TeamPage = ({
+  dbName = DEFAULT_DB_NAME,
+  services = [],
   activeTeam,
   teamService,
   authService,
@@ -888,6 +895,9 @@ export const TeamPage = ({
 
   return (
     <div className="page-stack">
+      {activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' &&
+        <TeamActivityPanel dbName={dbName} member={activeRemoteMembership} services={services}
+          mode="summary" onChanged={onPendingChange} />}
       <PageHeader
         title="Equipo"
         subtitle={

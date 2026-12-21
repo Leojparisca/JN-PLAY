@@ -28,6 +28,8 @@ export type PermissionAction =
   | 'service:read'
   | 'service:write'
   | 'service:assign'
+  | 'attendance:read'
+  | 'attendance:manage'
   | 'participation:respond_own'
   | 'profile:edit_own'
   | 'announcement:write'
@@ -72,6 +74,11 @@ export function canPerformPermissionAction(
       : null;
 
   switch (action) {
+    case 'attendance:manage':
+      return role === 'administrador' || role === 'lider';
+    case 'attendance:read':
+      return role === 'administrador' || role === 'lider' || role === 'director_musical' ||
+        ctx.targetMembershipId === ctx.membership.id;
     case 'team:read':
     case 'song:read':
     case 'setlist:read':

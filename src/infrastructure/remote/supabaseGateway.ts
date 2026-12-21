@@ -60,6 +60,33 @@ export function createSupabaseBackendGateway(
 
   return {
     providerName: 'supabase',
+    async hasPushSubscription(membershipId, endpoint) {
+      const { data, error } = await client.from('push_subscriptions').select('id')
+        .eq('membership_id', membershipId).eq('endpoint', endpoint).eq('activo', true).maybeSingle();
+      throwIfSupabaseError(error);
+      return Boolean(data);
+    },
+    async emitTeamInsights(teamId, alerts) {
+      const { error } = await client.rpc('rpc_emit_team_insights', { p_team_id: teamId, p_alerts: alerts });
+      throwIfSupabaseError(error);
+    },
+    async savePushSubscription(membership, subscription) {
+      const { data, error } = await client.auth.getUser();
+      throwIfSupabaseError(error);
+      if (!data.user) throw new Error('Inicia sesión para activar notificaciones.');
+      const keys = subscription.toJSON().keys;
+      if (!keys?.p256dh || !keys.auth) throw new Error('Suscripción inválida.');
+      const result = await client.from('push_subscriptions').upsert({
+        user_id: data.user.id, team_id: membership.team_id, membership_id: membership.id,
+        endpoint: subscription.endpoint, p256dh: keys.p256dh, auth: keys.auth,
+        user_agent: navigator.userAgent, activo: true, updated_at: new Date().toISOString(),
+      }, { onConflict: 'endpoint' });
+      throwIfSupabaseError(result.error);
+    },
+    async deletePushSubscription(endpoint) {
+      const { error } = await client.from('push_subscriptions').delete().eq('endpoint', endpoint);
+      throwIfSupabaseError(error);
+    },
 
     async updateOwnProfile({ nombre, telefono, photo }) {
       const { data: session, error: authError } = await client.auth.getUser();
@@ -164,6 +191,16 @@ export function createSupabaseBackendGateway(
     },
 
     async signOut() {
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          const sub = await reg?.pushManager?.getSubscription();
+          if (sub) {
+            await client.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+            await sub.unsubscribe();
+          }
+        } catch { /* Signing out must also work offline. */ }
+      }
       const { error } = await client.auth.signOut();
       throwIfSupabaseError(error);
     },
