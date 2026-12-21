@@ -102,7 +102,7 @@ export const TeamPage = ({
   onGoHome,
 }: TeamPageProps) => {
   const [view, setView] = useState<TeamViewMode>({ mode: 'list' });
-  const [teamTab, setTeamTab] = useState<'integrantes' | 'invitar'>('integrantes');
+  const [teamTab, setTeamTab] = useState<'integrantes' | 'resumen' | 'invitar'>('integrantes');
   const [members, setMembers] = useState<TeamMemberDetails[]>([]);
   const [summary, setSummary] = useState<{
     totalActive: number;
@@ -895,9 +895,6 @@ export const TeamPage = ({
 
   return (
     <div className="page-stack">
-      {activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' &&
-        <TeamActivityPanel dbName={dbName} member={activeRemoteMembership} services={services}
-          mode="summary" onChanged={onPendingChange} />}
       <PageHeader
         title="Equipo"
         subtitle={
@@ -939,17 +936,21 @@ export const TeamPage = ({
         }
       />
 
-      {canAdminTeam && (
+      {(canAdminTeam || (activeRemoteMembership && activeRemoteMembership.rol !== 'integrante')) && (
         <UnderlineTabs
           label="Secciones de equipo"
           value={teamTab}
           onChange={setTeamTab}
           items={[
             { id: 'integrantes', label: 'Integrantes', count: members.length },
-            { id: 'invitar', label: 'Invitar y solicitudes', count: pendingJoinRequests.length },
+            ...(activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' ? [{ id: 'resumen' as const, label: 'Resumen del mes' }] : []),
+            ...(canAdminTeam ? [{ id: 'invitar' as const, label: 'Invitar y solicitudes', count: pendingJoinRequests.length }] : []),
           ]}
         />
       )}
+      {teamTab === 'resumen' && activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' &&
+        <TeamActivityPanel dbName={dbName} member={activeRemoteMembership} services={services}
+          mode="summary" onChanged={onPendingChange} />}
 
       {error && (
         <InlineNotice tone="danger" role="alert">
@@ -963,7 +964,7 @@ export const TeamPage = ({
         </InlineNotice>
       )}
 
-      {(!canAdminTeam || teamTab === 'integrantes') && (
+      {teamTab === 'integrantes' && (
         <Surface variant="spotlight" className="form-stack">
           <SectionHeader
             title={activeTeam.nombre}
@@ -1245,7 +1246,7 @@ export const TeamPage = ({
         </Surface>
       )}
 
-      {(!canAdminTeam || teamTab === 'integrantes') && (
+      {teamTab === 'integrantes' && (
         <>
           <Surface variant="subtle" className="search-bar-card">
         <div className="search-controls">

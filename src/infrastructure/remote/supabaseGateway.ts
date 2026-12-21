@@ -60,6 +60,15 @@ export function createSupabaseBackendGateway(
 
   return {
     providerName: 'supabase',
+    async acknowledgeAnnouncement(teamId, id, revision) {
+      const { error } = await client.rpc('rpc_ack_announcement', { p_team_id: teamId, p_announcement_id: id, p_revision: revision });
+      throwIfSupabaseError(error);
+    },
+    async listAnnouncementReads(teamId) {
+      const { data, error } = await client.from('announcement_reads').select('announcement_id,membership_id,revision').eq('team_id', teamId);
+      throwIfSupabaseError(error);
+      return data ?? [];
+    },
     async hasPushSubscription(membershipId, endpoint) {
       const { data, error } = await client.from('push_subscriptions').select('id')
         .eq('membership_id', membershipId).eq('endpoint', endpoint).eq('activo', true).maybeSingle();

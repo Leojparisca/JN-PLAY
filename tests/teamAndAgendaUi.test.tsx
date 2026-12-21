@@ -101,7 +101,7 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     expect(screen.getByText(/Historial de respuestas \(2\)/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: '← Volver a la agenda' }));
-    fireEvent.click(await screen.findByRole('tab', { name: /Vista cronológica/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Lista/i }));
     expect(await screen.findByText('Culto Central')).toBeDefined();
   }, 15000);
 });

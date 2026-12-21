@@ -602,6 +602,7 @@ export interface ServiceWithDetails {
 }
 
 export interface Announcement {
+  categoria?: 'general' | 'ensayo' | 'uniforme' | 'urgente';
   id: string;
   team_id: string;
   service_id?: string | null;

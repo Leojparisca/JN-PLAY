@@ -5,14 +5,15 @@ import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway
 import { pushAvailability, subscribeToPush } from '../../infrastructure/pwa/pushNotifications';
 import { Button, Surface } from '../design-system';
 
-export function PushSettings({ membership, gateway, online }: {
-  membership: Membership | null; gateway: RemoteBackendGateway | null; online: boolean;
+export function PushSettings({ membership, gateway, online, compact = false }: {
+  membership: Membership | null; gateway: RemoteBackendGateway | null; online: boolean; compact?: boolean;
 }) {
   const key = readVapidPublicKey();
   const availability = pushAvailability(key);
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [configuring, setConfiguring] = useState(false);
   useEffect(() => {
     let active = true;
     setSubscription(null);
@@ -43,14 +44,22 @@ export function PushSettings({ membership, gateway, online }: {
       await reg.showNotification('JN PLAY', { body: 'Las notificaciones están activas.', icon: './icons/icon-192x192.png' });
     } catch { setMessage('No se pudo mostrar la notificación de prueba.'); }
   }
+  if (compact && subscription) return <div className="push-status">
+    <span>🟢 Avisos activos en este celular</span>
+    <Button variant="ghost" onClick={() => void test()}>Probar</Button>
+    <Button variant="ghost" onClick={() => setConfiguring(!configuring)}>Configurar</Button>
+    {configuring && <Button variant="secondary" disabled={busy || !online} onClick={() => void toggle()}>Desactivar</Button>}
+    {message && <small role="status">{message}</small>}
+  </div>;
   return <Surface variant="subtle" className="form-stack">
     <strong>Notificaciones en este celular</strong>
+    {compact && <p>Entérate al instante cuando te asignen o haya cambios de ensayo.</p>}
     {availability === 'unconfigured' ? <p>Notificaciones push pendientes de configurar en el servidor.</p> :
       availability === 'install' ? <p>Toca Compartir → Añadir a pantalla de inicio para activar avisos en la barra de tu iPhone.</p> :
       availability === 'unsupported' ? <p>Este navegador no admite notificaciones push.</p> :
       <div className="form-actions">
         <Button disabled={busy || !online || !membership || !gateway?.savePushSubscription} onClick={() => void toggle()}>
-          {subscription ? 'Desactivar' : 'Activar notificaciones'}
+          {subscription ? 'Desactivar' : 'Activar avisos en este celular'}
         </Button>
         {subscription && <Button variant="secondary" onClick={() => void test()}>Probar notificación</Button>}
       </div>}

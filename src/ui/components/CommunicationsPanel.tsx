@@ -4,6 +4,9 @@ import {
   createCommunicationsService,
 } from '../../application/communicationsService';
 import { DomainValidationError } from '../../application/workspaceService';
+import { AnnouncementCard } from './AnnouncementCard';
+import { Membership } from '../../domain/models';
+import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import {
   ANNOUNCEMENT_PRIORITIES,
   Announcement,
@@ -29,6 +32,10 @@ import {
 } from '../design-system';
 
 interface CommunicationsPanelProps {
+  membership?: Membership | null;
+  gateway?: RemoteBackendGateway | null;
+  memberCount?: number;
+  authors?: Record<string, string>;
   teamId: string;
   services: Service[];
   communicationsService: ReturnType<typeof createCommunicationsService>;
@@ -71,6 +78,7 @@ function fromLocalDateTimeInput(value: string): string {
 }
 
 export function CommunicationsPanel({
+  membership = null, gateway = null, memberCount = 0, authors = {},
   teamId,
   services,
   communicationsService,
@@ -91,6 +99,7 @@ export function CommunicationsPanel({
   const [contenido, setContenido] = useState('');
   const [prioridad, setPrioridad] = useState<AnnouncementPriority>('normal');
   const [estado, setEstado] = useState<AnnouncementState>('activo');
+  const [categoria, setCategoria] = useState<NonNullable<Announcement['categoria']>>('general');
   const [visibleDesde, setVisibleDesde] = useState(() => toLocalDateTimeInput());
   const [visibleHasta, setVisibleHasta] = useState('');
   const [serviceId, setServiceId] = useState('');
@@ -120,6 +129,7 @@ export function CommunicationsPanel({
   }, [loadData]);
 
   function openNewForm() {
+    setCategoria('general');
     setEditing(null);
     setTitulo('');
     setContenido('');
@@ -133,6 +143,7 @@ export function CommunicationsPanel({
   }
 
   function openEditForm(item: Announcement) {
+    setCategoria(item.categoria ?? 'general');
     setEditing(item);
     setTitulo(item.titulo);
     setContenido(item.contenido);
@@ -152,6 +163,7 @@ export function CommunicationsPanel({
     setFeedback(null);
 
     const payload = {
+      categoria,
       titulo,
       contenido,
       prioridad,
@@ -294,6 +306,9 @@ export function CommunicationsPanel({
               />
 
               <div className="form-grid-3">
+                <SelectField id="ann-categoria" label="Categoría" value={categoria} onChange={e => setCategoria(e.target.value as typeof categoria)}>
+                  {['general','ensayo','uniforme','urgente'].map(c => <option key={c} value={c}>{c}</option>)}
+                </SelectField>
                 <SelectField
                   id="ann-prioridad"
                   label="Prioridad"
@@ -408,8 +423,8 @@ export function CommunicationsPanel({
             {filteredAnnouncements.map(({ announcement, lifecycle, expiringSoon, serviceTitle }) => (
               <ListRow
                 key={announcement.id}
-                title={<h3>{announcement.titulo}</h3>}
-                subtitle={announcement.contenido}
+                title={<AnnouncementCard announcement={announcement} member={membership} gateway={gateway} total={memberCount}
+                  author={authors[announcement.creado_por ?? '']} />}
                 meta={
                   <div className="form-stack">
                     <div className="badge-row">

@@ -122,10 +122,10 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
     return <Surface className="form-stack"><strong>{mode === 'responses'
       ? `Propuesta mensual · tienes ${new Set(pending.map(a => a.service_id)).size} fechas` : 'Propuesta mensual'}</strong>
     {mode === 'month' && !monthIso && <input aria-label="Mes de propuesta" type="month" value={month} onChange={e => setMonth(e.target.value)} />}
-    {mode === 'month' && <p>{published ? 'Publicada' : 'Sin publicar'}</p>}
-    {mode === 'month' && canPerformPermissionAction('service:write', { membership: member }) &&
-      <Button disabled={published} onClick={() => void perform(() => activity.publishMonth(member, selectedMonth))}>Publicar propuesta del mes</Button>}
-    {mode === 'month' && monthServices.map(s => {
+    {mode === 'month' && <div className="panel-header"><span>{published ? 'Propuesta publicada' : 'Propuesta sin publicar'}</span>
+      {canPerformPermissionAction('service:write', { membership: member }) &&
+      <Button disabled={published} onClick={() => void perform(() => activity.publishMonth(member, selectedMonth))}>Publicar</Button>}</div>}
+    {mode === 'month' && <details><summary>Ver cobertura del mes</summary>{monthServices.map(s => {
       const assignments = data.assignments.filter(a => a.service_id === s.id && a.estado !== 'cancelada_admin');
       const missing = s.funciones_requeridas.some(slot => assignments.filter(a => a.funcion_musical.trim().toLowerCase() ===
         slot.funcion.trim().toLowerCase() && a.estado === 'aceptada').length < slot.cantidad);
@@ -136,7 +136,7 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
         {canAssign && agenda && rejected.filter(a => a.service_id === s.id).map(a => <Button key={a.id} variant="secondary"
           onClick={() => setReplacement(a.id)}>Buscar reemplazo · {a.funcion_musical}</Button>)}
       </div>;
-    })}
+    })}</details>}
     {(published || mode === 'responses') && agenda && data.assignments.filter(a => a.membership_id === member.id && a.estado === 'pendiente' &&
       monthServices.some(s => s.id === a.service_id)).map(a => <div key={a.id} className="form-actions">
       <span>{monthServices.find(s => s.id === a.service_id)?.fecha} · {a.funcion_musical}</span>
@@ -173,7 +173,10 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
     const ready = next && songIds[next.id]?.length && songIds[next.id].every(id => data.checks.some(c => c.service_id === next.id &&
       c.membership_id === member.id && c.song_id === id && c.practicada));
     return <Surface className="form-stack"><strong>Tu progreso este mes</strong>
-    <p>{insight.assigned} servicios · {insight.attended} ensayos · {insight.practiced} canciones practicadas</p>
+    {insight.assigned + insight.attended + insight.practiced === 0 ? <>
+      <p>Tu mes apenas comienza.</p><Button variant="secondary" onClick={() => { window.location.hash = '#/agenda'; }}>Ver agenda del mes</Button>
+    </> : <div className="activity-metrics">{[[insight.assigned,'Servicios'],[insight.attended,'Ensayos'],[insight.practiced,'Practicadas']].map(([n,label]) =>
+      <div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>}
     {insight.constancia_ensayos && <span>Constancia en ensayos</span>}
     {insight.apoyo_equipo && <span>Apoyo al equipo</span>}
     {insight.respuesta_rapida && <span>Asignaciones confirmadas</span>}
@@ -186,7 +189,8 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
       <input type="month" aria-label="Mes del resumen" value={month} onChange={e => setMonth(e.target.value)} />
       {data.members.filter(m => m.estado === 'activa').map(m => {
         const stats = monthlyInsights(month, m.id, data);
-        return <div key={m.id}><strong>{name(m.id)}</strong> · {stats.assigned} servicios · {stats.attended} ensayos · {stats.practiced} canciones
+        return <div key={m.id} className="activity-summary-row"><span className="initial-avatar">{name(m.id).slice(0,2).toUpperCase()}</span><strong>{name(m.id)}</strong>
+          <div className="activity-pills"><span>{stats.assigned} serv.</span><span>{stats.attended} ens.</span><span>{data.assignments.filter(a => a.membership_id === m.id && a.estado === 'rechazada' && services.some(s => s.id === a.service_id && s.fecha.startsWith(month))).length} canc.</span></div>
           {stats.overload && <p>Considerar rotación después de tres servicios consecutivos.</p>}</div>;
       })}
     </Surface>;

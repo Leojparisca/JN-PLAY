@@ -151,6 +151,7 @@ export function createCommunicationsService(
 
       const now = new Date().toISOString();
       const announcement: Announcement = {
+        categoria: input.categoria ?? 'general',
         id: generateId(),
         team_id: input.team_id,
         service_id: verifiedServiceId,
@@ -223,6 +224,7 @@ export function createCommunicationsService(
       const now = new Date().toISOString();
       const updated: Announcement = {
         ...existing,
+        categoria: input.categoria ?? existing.categoria ?? 'general',
         service_id: verifiedServiceId,
         titulo: input.titulo.trim(),
         contenido: input.contenido.trim(),

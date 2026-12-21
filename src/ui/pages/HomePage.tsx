@@ -23,6 +23,7 @@ import {
 } from '../../infrastructure/remote/backendGateway';
 import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface, UserAvatar } from '../design-system';
 import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { AnnouncementCard } from '../components/AnnouncementCard';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 
 export interface HomePageProps {
@@ -222,12 +223,6 @@ export const HomePage = ({
 
   return (
     <div className="page-stack">
-      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} mode="progress" onChanged={onActivityChanged} />}
-      {activeRemoteMembership && upcomingService && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} serviceId={upcomingService.id} mode="practice" onChanged={onActivityChanged} />}
-      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} mode="responses" agenda={agenda} onChanged={onActivityChanged} />}
       <header className="page-header">
         <div className="mmw-page-header-copy">
           <span className="mmw-field-hint">{roleEyebrow}</span>
@@ -235,6 +230,15 @@ export const HomePage = ({
           <p className="page-subtitle">{personalGreeting.highlight}</p>
         </div>
       </header>
+      {visibleAnnouncements.filter(a => a.lifecycle === 'visible').sort((a,b) =>
+        Number(b.announcement.prioridad === 'urgente') - Number(a.announcement.prioridad === 'urgente') ||
+        b.announcement.created_at.localeCompare(a.announcement.created_at)).slice(0, 1).map(({ announcement: a }) =>
+        <AnnouncementCard key={a.id + ':' + a.revision} announcement={a} member={activeRemoteMembership}
+          gateway={gateway} author={teamMembers.find(m => m.user.id === a.creado_por)?.user.nombre} compact />)}
+      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} mode="responses" agenda={agenda} onChanged={onActivityChanged} />}
+      {activeRemoteMembership && upcomingService && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} serviceId={upcomingService.id} mode="practice" onChanged={onActivityChanged} />}
 
       {pendingRequestBanner && activeRemoteMembership?.estado !== 'activa' && (
         <InlineNotice tone="info" role="status">
@@ -329,6 +333,8 @@ export const HomePage = ({
           </div>
         </div>
       </Surface>
+      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
+        services={teamServices} mode="progress" onChanged={onActivityChanged} />}
 
       {/* Guía de primeros pasos (desaparece al completar los 3 pasos) */}
       {showChecklist && (

@@ -35,6 +35,7 @@ type SetlistService = ReturnType<typeof createSetlistService>;
 interface ServiceFormProps {
   teamId: string;
   initialService?: Service;
+  initialDate?: string;
   members: TeamMemberDetails[];
   setlists: SetlistListSummary[];
   setlistService: SetlistService;
@@ -73,6 +74,7 @@ function pickPreferredVersion(versions: SetlistVersion[]): SetlistVersion | unde
 export const ServiceForm = ({
   teamId,
   initialService,
+  initialDate,
   members,
   setlists,
   setlistService,
@@ -89,7 +91,7 @@ export const ServiceForm = ({
   );
   const [planning, setPlanning] = useState<'propuesta' | 'confirmado'>(initialService?.estado_planificacion ?? 'confirmado');
   const [fecha, setFecha] = useState(
-    initialService?.fecha ?? formatLocalIsoDate(new Date()),
+    initialService?.fecha ?? initialDate ?? formatLocalIsoDate(new Date()),
   );
   const [horaInicio, setHoraInicio] = useState(initialService?.hora_inicio ?? '10:00');
   const [horaFin, setHoraFin] = useState(initialService?.hora_fin ?? '');
@@ -687,14 +689,12 @@ export const ServiceForm = ({
                 ← Atrás
               </Button>
               <div className="button-row">
-                <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>
-                  Cancelar
-                </Button>
                 <Button type="submit" variant="primary" loading={saving}>
                   {saving ? 'Guardando...' : 'Guardar servicio'}
                 </Button>
               </div>
             </div>
+            <Button type="button" variant="ghost" onClick={onCancel} disabled={saving}>Cancelar</Button>
           </div>
         )}
       </form>

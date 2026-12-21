@@ -7,7 +7,7 @@ DECLARE
   admin_id uuid := gen_random_uuid(); leader_id uuid := gen_random_uuid(); member_id uuid := gen_random_uuid(); director_id uuid := gen_random_uuid();
   rehearsal uuid := gen_random_uuid(); service uuid := gen_random_uuid(); song uuid := gen_random_uuid(); arrangement uuid := gen_random_uuid();
   setlist uuid := gen_random_uuid(); version uuid := gen_random_uuid(); attendance_id uuid := gen_random_uuid(); check_id uuid := gen_random_uuid(); proposal uuid := gen_random_uuid();
-  op jsonb; res jsonb; op_id uuid; conflict_id uuid; original_assignment uuid; replacement_id uuid;
+  op jsonb; res jsonb; op_id uuid; conflict_id uuid; original_assignment uuid; replacement_id uuid; announcement uuid;
 BEGIN
   PERFORM set_config('jnplay.trusted_rpc','1',true);
   INSERT INTO auth.users(id,email) VALUES (admin_user,admin_user::text||'@example.test'),(leader_user,leader_user::text||'@example.test'),
@@ -93,7 +93,7 @@ BEGIN
     'payload',jsonb_build_object('assignment_id',original_assignment,'service_id',service,'membership_id',member_id,'respuesta','rechazado'));
   res := public.rpc_sync_push_batch(team,jsonb_build_array(op));
   IF res->'results'->0->>'outcome'<>'applied' THEN RAISE EXCEPTION 'No se registró rechazo: %',res; END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE team_id=team AND membership_id=admin_id AND titulo='Necesita reemplazo') THEN
+  IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE team_id=team AND membership_id=admin_id AND titulo='Necesita reemplazo en Piano') THEN
     RAISE EXCEPTION 'Falta aviso de rechazo'; END IF;
   PERFORM set_config('request.jwt.claim.sub',admin_user::text,true);
   replacement_id := gen_random_uuid();
@@ -102,5 +102,19 @@ BEGIN
   res := public.rpc_sync_push_batch(team,jsonb_build_array(op));
   IF res->'results'->0->>'outcome'<>'applied' OR NOT EXISTS(SELECT 1 FROM public.assignments WHERE id=replacement_id AND reemplaza_a_assignment_id=original_assignment) THEN
     RAISE EXCEPTION 'No se vinculó reemplazo: %',res; END IF;
+  announcement := gen_random_uuid();
+  op := jsonb_build_object('id',gen_random_uuid(),'entidad_tipo','announcement','entidad_id',announcement,'operacion','create','revision_base',0,
+    'payload',jsonb_build_object('titulo','Ensayo del viernes','contenido','Traer partituras para el ensayo.',
+      'categoria','ensayo','prioridad','normal','estado','activo','visible_desde',now()));
+  res := public.rpc_sync_push_batch(team,jsonb_build_array(op));
+  IF res->'results'->0->>'outcome'<>'applied' OR NOT EXISTS(SELECT 1 FROM public.announcements WHERE id=announcement AND categoria='ensayo') THEN
+    RAISE EXCEPTION 'No se guardó categoría: %',res; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.notifications WHERE team_id=team AND referencia_id=announcement AND mensaje='Traer partituras para el ensayo.') THEN
+    RAISE EXCEPTION 'El anuncio no tiene mensaje contextual'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',member_user::text,true);
+  PERFORM public.rpc_ack_announcement(team,announcement,1);
+  PERFORM public.rpc_ack_announcement(team,announcement,1);
+  IF (SELECT count(*) FROM public.announcement_reads WHERE announcement_id=announcement AND membership_id=member_id)<>1 THEN
+    RAISE EXCEPTION 'Confirmación duplicada'; END IF;
 END $$;
 ROLLBACK;

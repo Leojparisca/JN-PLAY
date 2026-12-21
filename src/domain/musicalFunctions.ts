@@ -16,10 +16,10 @@ export const MUSICAL_FUNCTION_PRESETS: readonly MusicalFunctionPreset[] = [
 ];
 
 export function getMusicalFunctionIcon(funcion?: string | null): IconName {
-  const lower = (funcion ?? '').trim().toLowerCase();
+  const lower = (funcion ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (!lower) return 'music_note';
   if (lower.includes('talkback')) return 'headphones';
-  if (lower === 'dirige' || lower.startsWith('dirige ') || lower.includes('director')) {
+  if (lower === 'dirige' || lower.startsWith('dirige ') || lower.includes('director') || lower.includes('direccion')) {
     return 'flame';
   }
   if (lower.includes('coro') || lower.includes('voz') || lower.includes('vocal')) return 'mic';

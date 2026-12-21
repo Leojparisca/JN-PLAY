@@ -8,6 +8,7 @@ import {
 import { ValidationResult } from './songValidation';
 
 export interface AnnouncementInput {
+  categoria?: 'general' | 'ensayo' | 'uniforme' | 'urgente';
   team_id: string;
   service_id?: string | null;
   titulo: string;

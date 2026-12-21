@@ -476,6 +476,7 @@ export const AgendaPage = ({
       <div className="page-stack">
         <ServiceForm
           teamId={activeTeam.id}
+          initialDate={selectedDate}
           members={members}
           setlists={setlists}
           setlistService={setlistService}
@@ -1041,9 +1042,9 @@ export const AgendaPage = ({
         value={agendaTab}
         onChange={setAgendaTab}
         items={[
-          { id: 'calendario', label: 'Mes' },
-          { id: 'cronologica', label: 'Vista cronológica', count: services.length },
           { id: 'semana', label: 'Semana' },
+          { id: 'calendario', label: 'Mes' },
+          { id: 'cronologica', label: 'Lista' },
         ]}
       />
 
@@ -1134,7 +1135,11 @@ export const AgendaPage = ({
           <section className="field-band">
             <SectionHeader title={`Eventos del ${formatDisplayDate(selectedDate)}`} level="h3" />
             {selectedDayServices.length === 0 ? (
-              <p className="empty-hint">No hay servicios ni ensayos programados en esta fecha.</p>
+              <div className="form-stack"><p className="empty-hint">No hay actividades en esta fecha.</p>
+                {canManageServices && <Button onClick={() => setView({ mode: 'create' })}>+ Programar este día</Button>}
+                {services.filter(s => s.fecha > selectedDate && s.fecha.startsWith(selectedDate.slice(0, 7))).sort((a,b) => a.fecha.localeCompare(b.fecha)).slice(0,1).map(s =>
+                  <Button key={s.id} variant="secondary" onClick={() => { setSelectedDate(s.fecha); void openDetail(s.id); }}>Ir al próximo evento ({formatDisplayDate(s.fecha)}) →</Button>)}
+              </div>
             ) : (
               <ul className="mmw-list" aria-label="Servicios de la fecha seleccionada">
                 {selectedDayServices.map((svc) => (
@@ -1142,7 +1147,7 @@ export const AgendaPage = ({
                     key={svc.id}
                     title={svc.titulo}
                     meta={
-                      <span className="num">
+                      <span className="agenda-metadata">
                         {EVENT_LABELS[svc.tipo_evento]}, {svc.hora_inicio}
                         {svc.ubicacion ? `, ${svc.ubicacion}` : ''}
                       </span>

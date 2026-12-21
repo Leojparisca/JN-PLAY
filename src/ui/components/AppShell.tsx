@@ -345,6 +345,25 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     );
   }, [remoteTeams, workspace?.activeTeam]);
   const inbox = useNotificationInbox(communicationsService, activeRemoteMembership, configuredRemote.gateway, isOnline);
+  useEffect(() => {
+    const gateway = configuredRemote.gateway;
+    if (!isOnline || !activeRemoteMembership || !gateway?.acknowledgeAnnouncement) return;
+    const retry = async () => {
+      const prefix = 'jnplay:announcement:' + activeRemoteMembership.id + ':';
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key?.startsWith(prefix) || localStorage.getItem(key) !== 'pending') continue;
+        const [id, revision] = key.slice(prefix.length).split(':');
+        try {
+          await gateway.acknowledgeAnnouncement!(activeRemoteMembership.team_id, id, Number(revision));
+          localStorage.setItem(key, 'synced');
+        } catch { /* Keep pending until the next connection. */ }
+      }
+    };
+    void retry();
+    window.addEventListener('online', retry);
+    return () => window.removeEventListener('online', retry);
+  }, [isOnline, activeRemoteMembership?.id, configuredRemote.gateway]);
   const unreadNotificationsCount = inbox.unread;
   const canAdminTeam = canPerformPermissionAction('team:admin_config', { membership: activeRemoteMembership });
   const profileUser = remoteTeams.find(t => t.membership.id === activeRemoteMembership?.id)?.appUser ?? accountUser;
@@ -1168,11 +1187,14 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               </>
             ) : showCommunications && workspace.activeTeam && canPerformPermissionAction('announcement:write', { membership: activeRemoteMembership }) ? (
               <CommunicationsPanel teamId={workspace.activeTeam.id} services={teamServices}
+                membership={activeRemoteMembership} gateway={configuredRemote.gateway} memberCount={teamMembers.filter(m => m.membership.estado === 'activa').length}
+                authors={Object.fromEntries(teamMembers.map(m => [m.user.id, m.user.nombre]))}
                 communicationsService={communicationsService}
                 onDataChanged={refreshWorkspace}
                 onNavigateToService={() => navigate('agenda')} />
             ) : showInbox ? (
-              <NotificationPage membership={activeRemoteMembership} gateway={configuredRemote.gateway} online={isOnline} items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
+              <NotificationPage dbName={dbName} agenda={agendaService} onOpenService={id => { setRequestedServiceId(id); navigate('agenda'); }}
+                membership={activeRemoteMembership} gateway={configuredRemote.gateway} online={isOnline} items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
                 if (n.referencia_tipo === 'service' || n.referencia_tipo === 'service_assignment') {
                   if (n.referencia_id && n.referencia_tipo === 'service') setRequestedServiceId(n.referencia_id);
                   navigate('agenda');
