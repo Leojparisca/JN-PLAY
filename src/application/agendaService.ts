@@ -270,6 +270,16 @@ export function createAgendaService(
       return serviceRepo.saveService(updated, pendingOp, auditLog, notification);
     },
 
+    async deleteService(serviceId: string, teamId: string): Promise<void> {
+      const details = await serviceRepo.getWithDetails(serviceId, teamId);
+      if (!details) throw new PersistenceError('NOT_FOUND', 'El servicio no existe en el equipo activo.');
+      const service = details.service;
+      const op = buildPendingOp(teamId, 'service', serviceId, 'permanent_delete', service.revision,
+        { id: serviceId, titulo: service.titulo, revision: service.revision });
+      const audit = buildAuditLog(teamId, 'service_eliminado_permanente', 'service', serviceId, { titulo: service.titulo });
+      return serviceRepo.deleteServicePermanently(serviceId, teamId, op, audit);
+    },
+
     async cancelService(serviceId: string, teamId: string, motivo?: string): Promise<Service> {
       const existingDetails = await serviceRepo.getWithDetails(serviceId, teamId);
       if (!existingDetails) {

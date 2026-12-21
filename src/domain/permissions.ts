@@ -27,6 +27,7 @@ export type PermissionAction =
   | 'setlist:manage_collaborators'
   | 'service:read'
   | 'service:write'
+  | 'service:delete'
   | 'service:assign'
   | 'attendance:read'
   | 'attendance:manage'
@@ -96,6 +97,7 @@ export function canPerformPermissionAction(
     case 'song:write':
     case 'song:archive':
     case 'song:delete':
+    case 'service:delete':
     case 'song:upload_resource':
     case 'service:write':
     case 'service:assign':

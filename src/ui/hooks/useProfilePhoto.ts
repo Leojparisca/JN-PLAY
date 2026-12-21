@@ -11,6 +11,13 @@ const failedPaths = new Set<string>();
 const inFlightDownloads = new Map<string, Promise<string | undefined>>();
 const listeners = new Set<() => void>();
 
+export function retryFailedProfilePhotos(): void {
+  if (failedPaths.size) {
+    failedPaths.clear();
+    notifyListeners();
+  }
+}
+
 function notifyListeners(): void {
   for (const listener of listeners) {
     listener();
@@ -147,6 +154,10 @@ export function useProfilePhoto(
   online = true,
 ): string | undefined {
   const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (online) retryFailedProfilePhotos();
+  }, [online, gateway]);
 
   useEffect(() => {
     const onChange = () => setTick((t) => t + 1);

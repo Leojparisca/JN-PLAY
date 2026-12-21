@@ -59,6 +59,7 @@ import { ProfilePage } from '../pages/ProfilePage';
 import { NotificationPage } from '../pages/NotificationPage';
 import { CommunicationsPanel } from './CommunicationsPanel';
 import { useNotificationInbox } from '../hooks/useNotificationInbox';
+import { retryFailedProfilePhotos } from '../hooks/useProfilePhoto';
 import { canPerformPermissionAction } from '../../domain/permissions';
 
 interface AppShellProps {
@@ -345,6 +346,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     );
   }, [remoteTeams, workspace?.activeTeam]);
   const inbox = useNotificationInbox(communicationsService, activeRemoteMembership, configuredRemote.gateway, isOnline);
+  useEffect(() => {
+    if (isOnline) retryFailedProfilePhotos();
+  }, [isOnline, remoteSession?.authUserId, workspace?.activeTeam?.id]);
   useEffect(() => {
     const gateway = configuredRemote.gateway;
     if (!isOnline || !activeRemoteMembership || !gateway?.acknowledgeAnnouncement) return;

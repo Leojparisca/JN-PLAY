@@ -68,7 +68,7 @@ export interface PullDeltaPayload {
   notifications: Notification[];
   sync_conflicts: SyncConflict[];
   deleted_entities?: Array<{
-    entidad_tipo: 'song' | 'setlist';
+    entidad_tipo: 'song' | 'setlist' | 'service';
     entidad_id: string;
     sync_cursor?: number;
   }>;
@@ -478,8 +478,29 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
         }
 
         // Aplicar eliminaciones permanentes remotas (tombstones)
+        let nextCursor = delta.next_cursor;
         for (const deleted of delta.deleted_entities ?? []) {
-          if (deleted.entidad_tipo === 'song') {
+          if (deleted.entidad_tipo === 'service') {
+            if (dirtyEntityKeys.has(`service:${deleted.entidad_id}`)) {
+              if (deleted.sync_cursor) nextCursor = Math.min(nextCursor, deleted.sync_cursor - 1);
+              skippedDirtyCount++; continue;
+            }
+            const service = await tx.objectStore('services').get(deleted.entidad_id);
+            if (!service || service.team_id !== teamId) continue;
+            for (const p of await tx.objectStore('participations').index('by-service').getAll(service.id)) await tx.objectStore('participations').delete(p.id);
+            const assignments = await tx.objectStore('assignments').index('by-service').getAll(service.id);
+            const removed = new Set(assignments.map(a => a.id));
+            for (const a of await tx.objectStore('assignments').index('by-team').getAll(teamId)) {
+              if (a.reemplaza_a_assignment_id && removed.has(a.reemplaza_a_assignment_id) && !removed.has(a.id))
+                await tx.objectStore('assignments').put({ ...a, reemplaza_a_assignment_id: null });
+            }
+            for (const a of assignments) await tx.objectStore('assignments').delete(a.id);
+            for (const a of await tx.objectStore('rehearsal_attendance').index('by-service').getAll(service.id)) await tx.objectStore('rehearsal_attendance').delete(a.id);
+            for (const a of await tx.objectStore('song_practice_checks').index('by-service').getAll(service.id)) await tx.objectStore('song_practice_checks').delete(a.id);
+            for (const a of await tx.objectStore('announcements').index('by-service').getAll(service.id)) await tx.objectStore('announcements').put({ ...a, service_id: null });
+            await tx.objectStore('services').delete(service.id);
+            appliedCount++;
+          } else if (deleted.entidad_tipo === 'song') {
             if (dirtyEntityKeys.has(`song:${deleted.entidad_id}`)) {
               skippedDirtyCount += 1;
               continue;
@@ -557,7 +578,7 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
 
         await tx.objectStore('sync_cursors').put({
           team_id: teamId,
-          last_cursor_seq: delta.next_cursor,
+          last_cursor_seq: nextCursor,
           last_synced_at: new Date().toISOString(),
         });
 

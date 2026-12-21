@@ -71,7 +71,7 @@ export class InMemoryRemoteProtocolServer {
   readonly collaborators = new Map<string, SetlistCollaborator>();
   readonly proposals = new Map<string, ChangeProposal>();
   readonly conflicts = new Map<string, { record: SyncConflict; cursor: number }>();
-  readonly deletions = new Map<string, { team_id: string; entidad_tipo: 'song' | 'setlist'; entidad_id: string; cursor: number }>();
+  readonly deletions = new Map<string, { team_id: string; entidad_tipo: 'song' | 'setlist' | 'service'; entidad_id: string; cursor: number }>();
   readonly receipts = new Map<string, SyncPushOutcomeItem>();
   readonly resources = new Map<string, { meta: SongResource; bytes: ArrayBuffer }>();
   readonly migrationBatches = new Map<string, LocalWorkspaceMigrationPayload>();
@@ -1539,6 +1539,16 @@ export class InMemoryRemoteProtocolServer {
                 persisted: false,
                 error: 'El servicio pertenece a otro equipo.',
               });
+              continue;
+            }
+            if (op.operacion === 'permanent_delete') {
+              if (!existing) { finishOp(idemKey, { operation_id: op.id, outcome: 'rejected_unsupported', persisted: false }); continue; }
+              if (existing.record.revision !== op.revision_base) { finishOp(idemKey, makeConflict(op, 'service', existing.record.revision, { ...existing.record })); continue; }
+              server.services.delete(op.entidad_id);
+              for (const [id, a] of server.assignments) if (a.record.service_id === op.entidad_id && a.record.team_id === teamId) server.assignments.delete(id);
+              for (const [id, p] of server.participations) if (p.record.service_id === op.entidad_id && p.record.team_id === teamId) server.participations.delete(id);
+              server.deletions.set('service:' + op.entidad_id, { team_id: teamId, entidad_tipo: 'service', entidad_id: op.entidad_id, cursor: server.nextCursor() });
+              finishOp(idemKey, { operation_id: op.id, outcome: 'applied', persisted: true, resulting_revision: existing.record.revision }, 'service_eliminado_permanente');
               continue;
             }
             if (existing && existing.record.estado === 'cancelado') {

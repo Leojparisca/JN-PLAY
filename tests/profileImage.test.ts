@@ -22,8 +22,24 @@ describe('Optimización de fotografías', () => {
     const result = await compressProfileImage(new File(['x'], 'photo.jpg', { type: 'image/jpeg' }));
     expect(result.type).toBe('image/webp');
     expect(result.size).toBeLessThanOrEqual(PROFILE_IMAGE_MAX_BYTES);
-    expect(encode).toHaveBeenCalledTimes(4);
+    expect(encode).toHaveBeenCalledTimes(9);
     expect(draw).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenCalledOnce();
+  });
+  it('usa JPEG con calidad decreciente cuando WebP devuelve PNG', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue({ width: 1024, height: 1024, close: vi.fn() }));
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+    const qualities: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback, type, quality) => {
+      if (type === 'image/webp') callback(new Blob(['png'], { type: 'image/png' }));
+      else {
+        qualities.push(quality as number);
+        callback(new Blob([new Uint8Array(quality === 0.58 ? 20 : PROFILE_IMAGE_MAX_BYTES + 1)], { type: 'image/jpeg' }));
+      }
+    });
+    const result = await compressProfileImage(new File(['x'], 'photo.png', { type: 'image/png' }));
+    expect(result.type).toBe('image/jpeg');
+    expect(result.size).toBeLessThanOrEqual(1024 * 1024);
+    expect(qualities).toEqual([0.85, 0.72, 0.58]);
   });
 });

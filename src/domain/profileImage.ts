@@ -1,4 +1,4 @@
-export const PROFILE_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const PROFILE_IMAGE_MAX_BYTES = 1 * 1024 * 1024;
 export const PROFILE_IMAGE_MAX_SIDE = 1024;
 const MAX_INPUT_BYTES = 25 * 1024 * 1024;
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -50,12 +50,19 @@ export async function compressProfileImage(file: File): Promise<File> {
       canvas.width = size.width;
       canvas.height = size.height;
       ctx.drawImage(bitmap.image, 0, 0, size.width, size.height);
-      for (const quality of [0.85, 0.7, 0.55]) {
+      let webpSupported = true;
+      for (const quality of [0.85, 0.72, 0.58, 0.45]) {
+        if (!webpSupported) break;
         const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', quality));
-        if (!blob) throw new Error('No se pudo comprimir la fotografía.');
-        if (blob.size <= PROFILE_IMAGE_MAX_BYTES && TYPES.includes(blob.type)) {
-          const extension = blob.type === 'image/webp' ? 'webp' : blob.type === 'image/jpeg' ? 'jpg' : 'png';
-          return new File([blob], 'perfil.' + extension, { type: blob.type });
+        if (!blob || blob.type !== 'image/webp') { webpSupported = false; break; }
+        if (blob.size <= PROFILE_IMAGE_MAX_BYTES) {
+          return new File([blob], 'perfil.webp', { type: blob.type });
+        }
+      }
+      for (const quality of [0.85, 0.72, 0.58, 0.45]) {
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality));
+        if (blob?.type === 'image/jpeg' && blob.size <= PROFILE_IMAGE_MAX_BYTES) {
+          return new File([blob], 'perfil.jpg', { type: blob.type });
         }
       }
       side = Math.floor(side * 0.7);

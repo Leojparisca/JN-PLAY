@@ -53,6 +53,7 @@ export interface MemberRepository {
 }
 
 export interface ServiceRepository {
+  deleteServicePermanently(serviceId: string, teamId: string, pendingOp: PendingSyncOperation, auditLog: AuditLog): Promise<void>;
   listByTeam(teamId: string): Promise<Service[]>;
   getWithDetails(serviceId: string, teamId: string): Promise<ServiceWithDetails | undefined>;
   saveService(
@@ -330,6 +331,35 @@ export function createTeamAndServiceRepositories(dbName = DEFAULT_DB_NAME): {
   };
 
   const serviceRepo: ServiceRepository = {
+    async deleteServicePermanently(serviceId, teamId, pendingOp, auditLog) {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const tx = db.transaction(['services', 'assignments', 'participations', 'rehearsal_attendance',
+          'song_practice_checks', 'announcements', 'pending_sync_operations', 'audit_logs'], 'readwrite');
+        const service = await tx.objectStore('services').get(serviceId);
+        if (!service || service.team_id !== teamId) throw new PersistenceError('NOT_FOUND', 'El servicio no existe en el equipo activo.');
+        const assignments = await tx.objectStore('assignments').index('by-service').getAll(serviceId);
+        const removed = new Set(assignments.map(a => a.id));
+        for (const a of await tx.objectStore('assignments').index('by-team').getAll(teamId)) {
+          if (a.reemplaza_a_assignment_id && removed.has(a.reemplaza_a_assignment_id) && !removed.has(a.id))
+            await tx.objectStore('assignments').put({ ...a, reemplaza_a_assignment_id: null });
+        }
+        for (const p of await tx.objectStore('participations').index('by-service').getAll(serviceId)) await tx.objectStore('participations').delete(p.id);
+        for (const a of assignments) await tx.objectStore('assignments').delete(a.id);
+        for (const a of await tx.objectStore('rehearsal_attendance').index('by-service').getAll(serviceId)) await tx.objectStore('rehearsal_attendance').delete(a.id);
+        for (const a of await tx.objectStore('song_practice_checks').index('by-service').getAll(serviceId)) await tx.objectStore('song_practice_checks').delete(a.id);
+        for (const a of await tx.objectStore('announcements').index('by-service').getAll(serviceId)) await tx.objectStore('announcements').put({ ...a, service_id: null });
+        const queue = tx.objectStore('pending_sync_operations');
+        for (const op of await queue.index('by-team').getAll(teamId)) {
+          if (op.estado !== 'sincronizada' && ((op.entidad_tipo === 'assignment' && removed.has(op.entidad_id)) ||
+            (['participation', 'rehearsal_attendance', 'song_practice_check'].includes(op.entidad_tipo) && op.payload.service_id === serviceId))) await queue.delete(op.id);
+        }
+        await tx.objectStore('services').delete(serviceId);
+        await queue.put(pendingOp);
+        await tx.objectStore('audit_logs').put(auditLog);
+        await tx.done;
+      } catch (err) { throw mapStorageError(err, 'No se pudo eliminar permanentemente el servicio.'); }
+    },
     async listByTeam(teamId) {
       try {
         const db = await getJnPlayDb(dbName);

@@ -192,6 +192,7 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
       expect(
         canPerformPermissionAction('setlist:delete', { membership: { ...baseMembership, rol } }),
       ).toBe(allowed);
+      expect(canPerformPermissionAction('service:delete', { membership: { ...baseMembership, rol } })).toBe(allowed);
     }
 
     // 2) Sincronización multi-dispositivo de borrado permanente de canción y setlist
@@ -365,6 +366,20 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
     expect(memberSvc).toBeDefined();
     expect(memberSvc?.service.setlist_id ?? null).toBeNull();
     expect(memberSvc?.service.setlist_version_id ?? null).toBeNull();
+    // Cancelados también se eliminan localmente y propagan su tombstone al otro dispositivo.
+    const currentService = await appAdmin.agendaService.getServiceDetails(svc.id, teamId);
+    await appAdmin.authService.cancelServiceOfficialRemote(gwAdmin, true, {
+      serviceId: svc.id, expectedRevision: currentService?.service.revision, actorMembership: created.membership,
+    });
+    await appAdmin.syncEngine.synchronizeTeam(gwAdmin, teamId, { isOnline: true });
+    await appMember.syncEngine.synchronizeTeam(gwMember, teamId, { isOnline: true });
+    await appAdmin.agendaService.deleteService(svc.id, teamId);
+    expect(await appAdmin.agendaService.getServiceDetails(svc.id, teamId)).toBeUndefined();
+    const pending = await adminDb.getAllFromIndex('pending_sync_operations', 'by-team', teamId);
+    expect(pending.some(op => op.entidad_id === svc.id && op.operacion === 'permanent_delete' && op.estado === 'pendiente')).toBe(true);
+    await appAdmin.syncEngine.synchronizeTeam(gwAdmin, teamId, { isOnline: true });
+    await appMember.syncEngine.synchronizeTeam(gwMember, teamId, { isOnline: true });
+    expect(await appMember.agendaService.getServiceDetails(svc.id, teamId)).toBeUndefined();
   });
 
   it('muestra diálogos seguros en SongsPage y SetlistsPage con opción de archivar y borrado permanente', async () => {

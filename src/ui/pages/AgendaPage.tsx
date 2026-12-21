@@ -145,6 +145,7 @@ export const AgendaPage = ({
   const canAssignServices =
     !activeRemoteMembership ||
     canPerformPermissionAction('service:assign', { membership: activeRemoteMembership });
+  const canDeleteServices = canPerformPermissionAction('service:delete', { membership: activeRemoteMembership });
   const [view, setView] = useState<AgendaViewMode>({ mode: 'agenda' });
   const openedRequest = useRef<string | null>(null);
   const [agendaTab, setAgendaTab] = useState<'calendario' | 'cronologica' | 'semana'>('calendario');
@@ -176,6 +177,7 @@ export const AgendaPage = ({
   const [linkedSetlistName, setLinkedSetlistName] = useState<string | null>(null);
   const [linkedVersion, setLinkedVersion] = useState<SetlistVersion | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
 
   // Assignment form state
@@ -398,6 +400,18 @@ export const AgendaPage = ({
     setView({ mode: 'detail', serviceId });
   };
 
+  const handleDeleteService = async () => {
+    if (!activeService || !canDeleteServices) return;
+    try {
+      await agendaService.deleteService(activeService.service.id, activeTeam.id);
+      setConfirmDelete(false);
+      setActiveService(null);
+      setView({ mode: 'agenda' });
+      await Promise.all([loadAgendaData(), onPendingChange()]);
+      setStatusMessage('Servicio eliminado permanentemente.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'No se pudo eliminar el servicio.'); }
+  };
+
   const handleCancelService = async () => {
     if (!activeService) return;
     setError(null);
@@ -561,7 +575,18 @@ export const AgendaPage = ({
               </Button>
             </div>
           )}
+          {canDeleteServices && <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>Eliminar servicio</Button>}
         </div>
+
+        <OverlayDialog open={confirmDelete} title="Eliminar servicio" onClose={() => setConfirmDelete(false)}>
+          <div className="form-stack">
+            <p>Esta acción eliminará el servicio y sus asignaciones de forma permanente.</p>
+            <div className="form-actions">
+              <Button variant="danger" onClick={() => void handleDeleteService()}>Eliminar permanentemente</Button>
+              <Button variant="secondary" onClick={() => setConfirmDelete(false)}>Volver</Button>
+            </div>
+          </div>
+        </OverlayDialog>
 
         {error && (
           <InlineNotice tone="danger" role="alert">
