@@ -87,8 +87,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     [dbName],
   );
   const workspaceService = useMemo(
-    () => createWorkspaceService(repos.teamRepo, repos.syncQueueRepo),
-    [repos],
+    () => createWorkspaceService(repos.teamRepo, repos.syncQueueRepo, dbName),
+    [repos, dbName],
   );
   const songService = useMemo(
     () => createSongService(repos.songRepo, repos.arrangementRepo, repos.syncQueueRepo),
@@ -206,6 +206,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [requestedServiceId, setRequestedServiceId] = useState<string | null>(null);
   const [stageVersionId, setStageVersionId] = useState<string | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
+  const [teamNotice, setTeamNotice] = useState('');
   const [isOnline, setIsOnline] = useState<boolean>(
     typeof navigator !== 'undefined' ? navigator.onLine : true,
   );
@@ -1003,6 +1004,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         )}
 
         <main className="app-main">
+          {teamNotice && <div className="mmw-notice mmw-notice--info" role="status">
+            {teamNotice} <button type="button" onClick={() => setTeamNotice('')}>Cerrar</button>
+          </div>}
           {initError && (
             <div className="alert-rojo form-alert" role="alert">
               {initError}
@@ -1213,6 +1217,22 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 ? () => { setShowInbox(false); setShowCommunications(true); } : undefined} />
             ) : adminTab && canAdminTeam ? (
               <AdminPage
+                onDeleteTeam={async (name) => {
+                  const teamId = workspace.activeTeam?.id;
+                  if (!teamId) return;
+                  await workspaceService.deleteTeam(teamId, name, {
+                    membership: activeRemoteMembership, synced: Boolean(activeRemoteMembership),
+                    online: isOnline, gateway: configuredRemote.gateway,
+                  });
+                  setRemoteTeams(list => list.filter(entry => entry.team.id !== teamId));
+                  setSelectedSetlistId(null);
+                  setStageVersionId(null);
+                  setAdminTab(null);
+                  navigate('inicio');
+                  setTeamNotice('Equipo eliminado permanentemente.');
+                  await refreshWorkspace();
+                  await refreshRemoteSession();
+                }}
                 teamId={workspace.activeTeam?.id ?? null}
                 initialTab={adminTab}
                 services={teamServices}

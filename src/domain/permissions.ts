@@ -12,6 +12,7 @@ export type PermissionAction =
   | 'team:invite'
   | 'team:review_join_requests'
   | 'team:full_backup'
+  | 'team:delete'
   | 'song:read'
   | 'song:write'
   | 'song:archive'
@@ -92,6 +93,7 @@ export function canPerformPermissionAction(
     case 'team:invite':
     case 'team:review_join_requests':
     case 'team:full_backup':
+    case 'team:delete':
       return role === 'administrador';
 
     case 'song:write':

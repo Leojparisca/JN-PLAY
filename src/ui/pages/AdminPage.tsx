@@ -11,6 +11,7 @@ import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { BackupsPanel } from '../components/BackupsPanel';
 import { CommunicationsPanel } from '../components/CommunicationsPanel';
+import { TeamDeleteSection } from '../components/TeamDeleteSection';
 import {
   Button,
   Chip,
@@ -37,6 +38,7 @@ export type AdminSectionTab =
   | 'respaldos';
 
 interface AdminPageProps {
+  onDeleteTeam?: (name: string) => Promise<void>;
   teamId: string | null;
   initialTab?: AdminSectionTab;
   services: Service[];
@@ -64,6 +66,7 @@ function formatBytes(bytes?: number): string {
 }
 
 export function AdminPage({
+  onDeleteTeam,
   teamId,
   initialTab = 'resumen',
   services,
@@ -558,6 +561,9 @@ export function AdminPage({
           }}
         />
       )}
+      {tab === 'equipo' && overview && onDeleteTeam && activeRemoteMembership?.team_id === teamId &&
+        canPerformPermissionAction('team:delete', { membership: activeRemoteMembership }) &&
+        <TeamDeleteSection teamName={overview.team.nombre} onDelete={onDeleteTeam} />}
     </div>
   );
 }

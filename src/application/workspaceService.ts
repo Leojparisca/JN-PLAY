@@ -1,6 +1,11 @@
 import { Team } from '../domain/models';
 import { validateTeamName } from '../domain/songValidation';
 import { generateId } from '../infrastructure/idb/db';
+import { DEFAULT_DB_NAME } from '../infrastructure/idb/db';
+import { purgeLocalTeam } from '../infrastructure/idb/deleteTeam';
+import { RemoteBackendGateway } from '../infrastructure/remote/backendGateway';
+import { Membership } from '../domain/models';
+import { canPerformPermissionAction } from '../domain/permissions';
 import {
   StorageEstimateInfo,
   SyncQueueRepository,
@@ -28,8 +33,23 @@ export class DomainValidationError extends Error {
 export function createWorkspaceService(
   teamRepo: TeamRepository,
   syncQueueRepo: SyncQueueRepository,
+  dbName = DEFAULT_DB_NAME,
 ) {
   return {
+    async deleteTeam(teamId: string, confirmName: string, options: {
+      membership: Membership | null; synced: boolean; online: boolean; gateway: RemoteBackendGateway | null;
+    }): Promise<void> {
+      if (options.membership?.team_id !== teamId || !canPerformPermissionAction('team:delete', { membership: options.membership }))
+        throw new DomainValidationError(['Solo un administrador activo puede eliminar el equipo.']);
+      const team = await teamRepo.getTeamById(teamId);
+      if (!team || confirmName.trim().toLocaleLowerCase() !== team.nombre.trim().toLocaleLowerCase())
+        throw new DomainValidationError(['El nombre de confirmación no coincide.']);
+      if (options.synced) {
+        if (!options.online || !options.gateway) throw new DomainValidationError(['Necesitas conexión a internet para eliminar un equipo sincronizado.']);
+        await options.gateway.deleteTeamPermanent(teamId, confirmName);
+      }
+      await purgeLocalTeam(teamId, dbName);
+    },
     async getSnapshot(): Promise<WorkspaceSnapshot> {
       const [teams, savedActiveId, storageInfo] = await Promise.all([
         teamRepo.listTeams(),

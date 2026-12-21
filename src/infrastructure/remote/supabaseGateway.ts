@@ -60,6 +60,22 @@ export function createSupabaseBackendGateway(
 
   return {
     providerName: 'supabase',
+    async deleteTeamPermanent(teamId, confirmName) {
+      const { data: resources } = await client.from('song_resources').select('storage_path').eq('team_id', teamId);
+      const { error } = await client.rpc('rpc_delete_team_permanent', { p_team_id: teamId, p_confirm_name: confirmName });
+      throwIfSupabaseError(error);
+      const paths = (resources ?? []).map(r => r.storage_path as string).filter(p => p?.startsWith(teamId + '/'));
+      if (paths.length) {
+        try {
+          const { data: removed, error: storageError } = await client.storage.from('song-resources').remove(paths);
+          if (storageError || (removed?.length ?? 0) < paths.length)
+            console.warn('El equipo se eliminó. Quedan archivos de Storage por limpiar.', storageError?.message);
+        } catch {
+          // The database deletion has already committed. Continue with local cleanup.
+          console.warn('El equipo se eliminó. No se pudo completar la limpieza de Storage.');
+        }
+      }
+    },
     async acknowledgeAnnouncement(teamId, id, revision) {
       const { error } = await client.rpc('rpc_ack_announcement', { p_team_id: teamId, p_announcement_id: id, p_revision: revision });
       throwIfSupabaseError(error);

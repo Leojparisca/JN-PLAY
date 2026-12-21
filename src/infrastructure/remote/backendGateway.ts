@@ -122,6 +122,7 @@ export interface LocalWorkspaceMigrationPayload {
 }
 
 export interface RemoteBackendGateway {
+  deleteTeamPermanent(teamId: string, confirmName: string): Promise<void>;
   acknowledgeAnnouncement?(teamId: string, id: string, revision: number): Promise<void>;
   listAnnouncementReads?(teamId: string): Promise<Array<{ announcement_id: string; membership_id: string; revision: number }>>;
   emitTeamInsights?(teamId: string, alerts: Array<{ kind: string; subject: string }>): Promise<void>;
