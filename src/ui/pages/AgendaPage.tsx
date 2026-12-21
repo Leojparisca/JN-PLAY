@@ -11,6 +11,20 @@ import {
   shiftMonth,
 } from '../../domain/agendaDates';
 import {
+  getMondayOfWeekIso,
+  getSundayOfWeekIso,
+  shiftWeekIso,
+} from '../../domain/homeInsights';
+import {
+  MUSICAL_FUNCTION_PRESETS,
+  getMusicalFunctionIcon,
+} from '../../domain/musicalFunctions';
+import {
+  WeeklyScheduleExportItem,
+  formatWeeklyScheduleWhatsApp,
+  getServicesInWeek,
+} from '../../domain/weeklyScheduleExport';
+import {
   AssignmentStatus,
   Membership,
   ParticipationResponse,
@@ -32,6 +46,8 @@ import {
 import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { ServiceForm } from '../components/ServiceForm';
+import { VestimentaBlock } from '../components/VestimentaBlock';
+import { downloadOrShareWeeklyScheduleImage } from '../utils/weeklyScheduleImage';
 import {
   AppIcon,
   Button,
@@ -126,7 +142,14 @@ export const AgendaPage = ({
     canPerformPermissionAction('service:assign', { membership: activeRemoteMembership });
   const [view, setView] = useState<AgendaViewMode>({ mode: 'agenda' });
   const openedRequest = useRef<string | null>(null);
-  const [agendaTab, setAgendaTab] = useState<'calendario' | 'cronologica'>('calendario');
+  const [agendaTab, setAgendaTab] = useState<'calendario' | 'cronologica' | 'semana'>('calendario');
+  const [weekMondayIso, setWeekMondayIso] = useState<string>(() =>
+    getMondayOfWeekIso(formatLocalIsoDate(new Date())),
+  );
+  const [weeklyMotto, setWeeklyMotto] = useState('');
+  const [weeklyItems, setWeeklyItems] = useState<WeeklyScheduleExportItem[]>([]);
+  const [weeklyLoading, setWeeklyLoading] = useState(false);
+  const [copiedWhatsAppText, setCopiedWhatsAppText] = useState<string | null>(null);
   const [services, setServices] = useState<Service[]>([]);
   const [members, setMembers] = useState<TeamMemberDetails[]>([]);
   const [setlists, setSetlists] = useState<SetlistListSummary[]>([]);
@@ -260,6 +283,53 @@ export const AgendaPage = ({
       void loadAgendaData();
     }
   }, [loadAgendaData, view.mode]);
+
+  useEffect(() => {
+    if (!activeTeam || agendaTab !== 'semana' || view.mode !== 'agenda') {
+      return;
+    }
+    let cancelled = false;
+    const weekServices = getServicesInWeek(services, weekMondayIso);
+    setWeeklyLoading(true);
+    void (async () => {
+      try {
+        const items = await Promise.all(
+          weekServices.map(async (svc) => {
+            const details = await agendaService.getServiceDetails(svc.id, activeTeam.id);
+            let songs: string[] = [];
+            if (svc.setlist_version_id) {
+              const vDetails = await setlistService.getVersionDetails(
+                svc.setlist_version_id,
+                activeTeam.id,
+              );
+              songs = (vDetails?.items ?? []).map(
+                (it) => it.snapshot_contenido_musical.song_titulo,
+              );
+            }
+            return {
+              service: svc,
+              assignments: details?.assignments ?? [],
+              songs,
+            } satisfies WeeklyScheduleExportItem;
+          }),
+        );
+        if (!cancelled) {
+          setWeeklyItems(items);
+        }
+      } catch {
+        if (!cancelled) {
+          setWeeklyItems([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setWeeklyLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTeam, agendaService, agendaTab, services, setlistService, view.mode, weekMondayIso]);
 
   const memberNameById = useMemo(
     () => new Map(members.map((m) => [m.membership.id, m.user.nombre])),
@@ -595,6 +665,7 @@ export const AgendaPage = ({
 
           {svc.descripcion && <p>{svc.descripcion}</p>}
           {svc.notas && <p className="arrangement-notes">{svc.notas}</p>}
+          <VestimentaBlock vestimenta={svc.vestimenta} />
         </Surface>
 
         <section className="field-band">
@@ -664,6 +735,23 @@ export const AgendaPage = ({
                 </p>
               ) : (
                 <>
+                  <div className="jn-preset-chips" aria-label="Funciones rápidas para convocatoria">
+                    {MUSICAL_FUNCTION_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className={`jn-preset-chip ${
+                          assignFunction.trim().toLowerCase() === preset.label.toLowerCase()
+                            ? 'jn-preset-chip--active'
+                            : ''
+                        }`}
+                        onClick={() => setAssignFunction(preset.label)}
+                      >
+                        <AppIcon name={preset.icon} size={14} />
+                        <span>{preset.label}</span>
+                      </button>
+                    ))}
+                  </div>
                   <div className="form-grid-3">
                     <SelectField
                       id="assign-member"
@@ -938,13 +1026,14 @@ export const AgendaPage = ({
         </Surface>
       )}
 
-      <UnderlineTabs<'calendario' | 'cronologica'>
+      <UnderlineTabs<'calendario' | 'cronologica' | 'semana'>
         label="Vistas de agenda"
         value={agendaTab}
         onChange={setAgendaTab}
         items={[
           { id: 'calendario', label: 'Calendario mensual' },
           { id: 'cronologica', label: 'Vista cronológica', count: services.length },
+          { id: 'semana', label: 'Semana' },
         ]}
       />
 
@@ -1056,6 +1145,193 @@ export const AgendaPage = ({
               </ul>
             )}
           </section>
+        </div>
+      ) : agendaTab === 'semana' ? (
+        <div className="page-stack">
+          <Surface variant="elevated" className="form-stack">
+            <div className="mmw-calendar-nav">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setWeekMondayIso((w) => shiftWeekIso(w, -1))}
+              >
+                ← Semana anterior
+              </Button>
+              <h2>
+                {formatDisplayDate(weekMondayIso)} –{' '}
+                {formatDisplayDate(getSundayOfWeekIso(weekMondayIso))}
+              </h2>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setWeekMondayIso((w) => shiftWeekIso(w, 1))}
+              >
+                Semana siguiente →
+              </Button>
+            </div>
+
+            <div className="form-grid-2">
+              <TextField
+                id="weekly-motto"
+                label="Lema de la semana (opcional)"
+                type="text"
+                value={weeklyMotto}
+                onChange={(e) => setWeeklyMotto(e.target.value)}
+                placeholder="Ej. Un corazón rendido en adoración"
+              />
+              <div className="form-actions mmw-field-align-end">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={weeklyItems.length === 0}
+                  onClick={async () => {
+                    const text = formatWeeklyScheduleWhatsApp({
+                      motto: weeklyMotto,
+                      items: weeklyItems,
+                    });
+                    setCopiedWhatsAppText(text);
+                    try {
+                      if (navigator.clipboard?.writeText) {
+                        await navigator.clipboard.writeText(text);
+                      }
+                      setStatusMessage('Texto del cronograma copiado para WhatsApp.');
+                    } catch {
+                      setStatusMessage('Texto listo abajo para copiar manualmente.');
+                    }
+                  }}
+                >
+                  <AppIcon name="content_copy" size={16} />
+                  <span>Copiar texto para WhatsApp</span>
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={weeklyItems.length === 0}
+                  onClick={async () => {
+                    try {
+                      const mode = await downloadOrShareWeeklyScheduleImage({
+                        teamName: activeTeam.nombre,
+                        weekRangeLabel: `${formatDisplayDate(weekMondayIso)} – ${formatDisplayDate(
+                          getSundayOfWeekIso(weekMondayIso),
+                        )}`,
+                        motto: weeklyMotto,
+                        items: weeklyItems,
+                      });
+                      setStatusMessage(
+                        mode === 'shared'
+                          ? 'Imagen del cronograma compartida.'
+                          : 'Imagen PNG del cronograma descargada.',
+                      );
+                    } catch (err) {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : 'No se pudo generar la imagen del cronograma.',
+                      );
+                    }
+                  }}
+                >
+                  <AppIcon name="download" size={16} />
+                  <span>Descargar imagen</span>
+                </Button>
+              </div>
+            </div>
+
+            {copiedWhatsAppText && (
+              <details open>
+                <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
+                  Vista previa de texto para WhatsApp
+                </summary>
+                <pre
+                  style={{
+                    whiteSpace: 'pre-wrap',
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 'var(--text-xs)',
+                    background: 'var(--surface-subtle)',
+                    padding: 'var(--space-3)',
+                    borderRadius: 'var(--radius-md)',
+                    marginTop: 'var(--space-2)',
+                  }}
+                >
+                  {copiedWhatsAppText}
+                </pre>
+              </details>
+            )}
+          </Surface>
+
+          {weeklyLoading ? (
+            <LoadingState label="Armando cronograma de la semana…" />
+          ) : weeklyItems.length === 0 ? (
+            <EmptyState
+              title="Sin servicios en esta semana"
+              description="Cambia de semana o programa un nuevo servicio para generar el cronograma semanal."
+            />
+          ) : (
+            <div className="stack-md">
+              {weeklyItems.map(({ service: svc, assignments, songs }) => {
+                const activeAssigns = assignments.filter(
+                  (a) =>
+                    a.assignment.estado !== 'cancelada_admin' &&
+                    a.assignment.estado !== 'rechazada',
+                );
+                return (
+                  <article key={svc.id} className="jn-weekly-card">
+                    <div className="panel-header">
+                      <div>
+                        <strong style={{ fontSize: 'var(--text-base)' }}>
+                          {svc.titulo.toUpperCase()}
+                        </strong>
+                        <p className="empty-hint" style={{ margin: 0 }}>
+                          {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
+                          {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
+                        </p>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => void openDetail(svc.id)}
+                      >
+                        Abrir servicio
+                      </Button>
+                    </div>
+
+                    {activeAssigns.length > 0 && (
+                      <div className="jn-preset-chips">
+                        {activeAssigns.map((a) => (
+                          <span key={a.assignment.id} className="jn-preset-chip" style={{ cursor: 'default' }}>
+                            <AppIcon
+                              name={getMusicalFunctionIcon(a.assignment.funcion_musical)}
+                              size={14}
+                            />
+                            <span>
+                              <strong>{a.assignment.funcion_musical}:</strong> {a.member.user.nombre}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    {songs.length > 0 && (
+                      <div className="stack-xs">
+                        <span className="mmw-field-hint" style={{ fontWeight: 600 }}>
+                          Canciones
+                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                          {songs.map((title, idx) => (
+                            <Chip key={`${svc.id}-song-${idx}`} tone="accent">
+                              {title}
+                            </Chip>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <VestimentaBlock vestimenta={svc.vestimenta} />
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
         <div className="page-stack">

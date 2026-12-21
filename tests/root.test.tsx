@@ -7,14 +7,25 @@ function uniqueDb(name: string): string {
 }
 
 describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
-  it('renderiza la navegación principal y pantallas provisionales honestas', async () => {
+  it('renderiza onboarding de 1 decisión sin equipo y luego navegación principal de 5 pestañas', async () => {
     render(<Root dbName={uniqueDb('nav')} />);
 
-    expect(await screen.findByRole('heading', { name: 'Inicio' })).toBeDefined();
+    expect(
+      await screen.findByRole('heading', { name: 'Crear mi equipo de alabanza' }),
+    ).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Tengo una invitación o cuenta' })).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Setlists' })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText(/Nombre del equipo/i), {
+      target: { value: 'Equipo Nav' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
+
+    expect((await screen.findAllByText(/Equipo Nav/i)).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('button', { name: 'Canciones' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('button', { name: 'Setlists' }).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByRole('button', { name: 'Agenda' }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('button', { name: 'Perfil' }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('button', { name: 'Equipo' }).length).toBeGreaterThanOrEqual(1);
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
     expect(await screen.findByRole('heading', { name: 'Setlists' })).toBeDefined();
@@ -22,8 +33,8 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Agenda' })[0]);
     expect(await screen.findByRole('heading', { name: 'Agenda' })).toBeDefined();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Perfil' })).toBeDefined();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Equipo' })).toBeDefined();
   });
 
   it('permite crear equipo local, validar formulario, crear canción, añadir arreglo, transponer y archivar', async () => {
@@ -35,7 +46,7 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     fireEvent.change(teamInput, { target: { value: 'Alabanza Sur' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
 
-    expect(await screen.findByRole('heading', { name: 'Alabanza Sur' })).toBeDefined();
+    expect((await screen.findAllByText(/Alabanza Sur/i)).length).toBeGreaterThan(0);
 
     // 2. Ir a Canciones y verificar estado vacío
     fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);

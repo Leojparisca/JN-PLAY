@@ -31,7 +31,7 @@ describe('Fase 3.5 - Interfaz de Comunicaciones, Administración, Auditoría y R
     const gateway = server.createDeviceGateway('admin@team.test');
     await gateway.createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Equipo Local 3.5' });
     render(<AppShell dbName={dbName} remoteGateway={gateway} />);
-    expect(await screen.findByRole('heading', { name: 'Equipo Local 3.5' })).toBeDefined();
+    expect((await screen.findAllByText(/Equipo Local 3\.5/i)).length).toBeGreaterThan(0);
 
     // 2. Crear una canción para comprobar contador real en Administración
     fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);
@@ -42,9 +42,9 @@ describe('Fase 3.5 - Interfaz de Comunicaciones, Administración, Auditoría y R
     fireEvent.click(screen.getByRole('button', { name: 'Guardar canción' }));
     expect(await screen.findByRole('heading', { name: 'Santo por Siempre' })).toBeDefined();
 
-    // 3. Ir a Inicio -> Administración y respaldos
-    fireEvent.click(screen.getAllByRole('button', { name: 'Inicio' })[0]);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Administración y respaldos' })[0]);
+    // 3. Abrir Administración y respaldos desde el menú del avatar
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta y perfil' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Administración y respaldos' }));
     expect(
       await screen.findByRole('heading', { name: /Contadores reales del equipo: Equipo Local 3\.5/i }),
     ).toBeDefined();

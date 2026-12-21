@@ -1,0 +1,209 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aceptar Invitación — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between px-page-x py-xl max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Brand Header -->
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-sm">
+        <div class="w-[32px] h-[32px] rounded bg-near-black text-pure-white flex items-center justify-center font-mono text-mono-md">JN</div>
+        <span class="font-headline text-title-md text-light-on-surface">JN PLAY</span>
+      </div>
+      <a href="../perfil/Perfil.html" class="font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">Volver</a>
+    </header>
+
+    <!-- Invitation Card -->
+    <main class="my-2xl flex flex-col gap-xl">
+      <div class="p-xl rounded-lg bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-lg">
+        <div class="w-[48px] h-[48px] rounded bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-headline-md">
+          AC
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-light-primary">Invitación de equipo</span>
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">
+            Te invitaron a Alabanza Central
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Daniel Morales te invitó a unirte al equipo de música para consultar repertorios, tonalidades, ensayos y tu participación en servicios.
+          </p>
+        </div>
+
+        <div class="flex flex-col gap-xs pt-md border-t border-light-outline-variant">
+          <label for="inv-inst" class="font-label text-label-md text-light-on-surface">¿Con qué instrumento o voz sirves?</label>
+          <select id="inv-inst" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+            <option>Coros</option>
+            <option>Voz principal</option>
+            <option>Teclado</option>
+            <option>Guitarra</option>
+            <option>Bajo</option>
+            <option>Batería</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-request-join" class="w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
+          Solicitar unirme
+        </button>
+
+        <div id="join-pending-state" hidden class="p-md rounded bg-warning-container text-on-warning-container font-body text-body-md flex items-start gap-sm">
+          <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">hourglass_top</span>
+          <div>
+            <div class="font-title text-title-md">Solicitud enviada</div>
+            <p class="text-body-md">Tu solicitud está pendiente de aprobación por el administrador de Alabanza Central.</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="font-body text-body-md text-light-on-surface-variant text-center">
+        ¿Aún no tienes cuenta? <a href="../auth/InicioSesion.html" class="text-light-primary hover:underline">Crea tu cuenta primero</a> y mantendremos tu invitación lista.
+      </p>
+    </main>
+
+    <footer class="text-center">
+      <p class="font-label text-label-md text-light-on-surface-variant">JN PLAY · Espacio de trabajo musical</p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      document.getElementById('btn-request-join').addEventListener('click', (e) => {
+        e.target.hidden = true;
+        document.getElementById('join-pending-state').hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

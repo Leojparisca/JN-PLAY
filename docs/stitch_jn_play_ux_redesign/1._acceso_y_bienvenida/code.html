@@ -134,10 +134,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
-  <div class="min-h-[884px] flex flex-col justify-between px-page-x py-xl max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
+  <div class="min-h-[884px] flex flex-col px-page-x py-lg max-w-md mx-auto" data-stitch-vh="min-h-[884px]===min-h-screen">
 
     <!-- Brand & Value Proposition -->
-    <header class="flex flex-col gap-lg pt-md">
+    <header class="flex flex-col gap-md pt-xs">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-sm">
           <div class="w-[32px] h-[32px] rounded bg-near-black text-pure-white flex items-center justify-center font-mono text-mono-md">
@@ -150,18 +150,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </button>
       </div>
 
-      <div class="flex flex-col gap-xs pt-sm">
-        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">
-          Tu música, ensayos y servicios en un solo lugar.
-        </h1>
-        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant text-pretty">
-          Consulta tonalidades, letras, repertorios publicados y tu participación en el equipo sin distracciones.
-        </p>
-      </div>
+      <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">
+        Tu música, ensayos y servicios en un solo lugar.
+      </h1>
     </header>
 
     <!-- Main Auth & Team Entry Workspace -->
-    <main class="flex flex-col gap-xl my-xl">
+    <main class="flex flex-col gap-lg mt-lg">
       <!-- Segmented Mode Switcher -->
       <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
         <div role="tablist" aria-label="Opciones de acceso" class="flex border-b border-light-outline-variant gap-xl">
@@ -174,8 +169,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Panel: Iniciar Sesión -->
-        <div role="tabpanel" id="panel-login" aria-labelledby="tab-login" tabindex="0" class="pt-xl flex flex-col gap-lg">
-          <form id="login-form" class="flex flex-col gap-lg">
+        <div role="tabpanel" id="panel-login" aria-labelledby="tab-login" tabindex="0" class="pt-lg flex flex-col gap-md">
+          <form id="login-form" class="flex flex-col gap-md">
             <div class="flex flex-col gap-xs">
               <label for="login-email" class="font-label text-label-md text-light-on-surface">Correo electrónico</label>
               <input id="login-email" type="email" value="mateo.vargas@iglesiacentral.org" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
@@ -203,8 +198,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </div>
 
         <!-- Panel: Crear Cuenta -->
-        <div role="tabpanel" id="panel-register" aria-labelledby="tab-register" tabindex="0" hidden class="pt-xl flex flex-col gap-lg">
-          <form id="register-form" class="flex flex-col gap-lg">
+        <div role="tabpanel" id="panel-register" aria-labelledby="tab-register" tabindex="0" hidden class="pt-lg flex flex-col gap-md">
+          <form id="register-form" class="flex flex-col gap-md">
             <div class="flex flex-col gap-xs">
               <label for="reg-name" class="font-label text-label-md text-light-on-surface">Nombre completo</label>
               <input id="reg-name" type="text" placeholder="Ej. Sofía Mendoza" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
@@ -256,7 +251,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     </main>
 
     <!-- Footer -->
-    <footer class="pt-md text-center">
+    <footer class="mt-auto pt-lg text-center">
       <p data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">
         JN PLAY · Espacio de trabajo para equipos de alabanza
       </p>

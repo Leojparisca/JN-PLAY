@@ -137,17 +137,28 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
 
     <!-- Top App Header -->
-    <header class="px-page-x pt-xl pb-lg flex items-center justify-between border-b border-light-outline-variant">
-      <div class="flex flex-col">
-        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Alabanza Central</span>
+    <header class="px-page-x pt-xl pb-lg flex items-start justify-between gap-sm border-b border-light-outline-variant">
+      <div class="flex flex-col gap-xs min-w-0">
+        <div class="flex items-center gap-sm flex-wrap">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Alabanza Central</span>
+          <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-[11px] font-medium">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            Sincronizado
+          </span>
+        </div>
         <h1 id="greeting-title" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Hola, Mateo</h1>
+        <p class="font-body text-body-md text-light-on-surface-variant">Esta es tu semana musical.</p>
       </div>
-      <div class="flex items-center gap-sm">
-        <button type="button" id="btn-role-switcher" aria-label="Cambiar vista de rol" class="inline-flex items-center gap-xs px-md py-xs min-h-[36px] rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-on-surface">
+      <div class="flex items-center gap-xs shrink-0 pt-xs">
+        <button type="button" id="btn-role-switcher" aria-label="Cambiar vista de rol" class="inline-flex items-center gap-xs px-sm py-xs min-h-[36px] rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-on-surface">
           <span id="role-pill-label">Integrante</span>
           <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
         </button>
-        <a href="../auth/InicioSesion.html" aria-label="Cuenta y salida" class="w-[36px] h-[36px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-label text-label-md">
+        <button type="button" id="btn-notifications" aria-label="Notificaciones" class="relative w-[36px] h-[36px] rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface flex items-center justify-center hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+          <span id="notif-badge" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-jn-red ring-2 ring-light-surface"></span>
+        </button>
+        <a href="../perfil/Perfil.html" aria-label="Ir a mi perfil" class="w-[36px] h-[36px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-label text-label-md hover:bg-light-primary transition-colors">
           MV
         </a>
       </div>
@@ -189,12 +200,43 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </div>
 
           <div class="flex items-center gap-sm">
-            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="../agenda/Agenda.html" class="flex-1 inline-flex items-center justify-center gap-sm px-lg py-md min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-near-black">
-              <span data-design-text-token="label-lg">Ver servicio y canciones</span>
+            <a data-component-id="button-primary" data-component-type="button" data-component-variant="primary" href="../setlists/Setlists.html" class="flex-1 inline-flex items-center justify-center gap-sm px-lg py-md min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change hover:bg-near-black">
+              <span data-design-text-token="label-lg">Ver repertorio</span>
             </a>
             <a href="../cancion-detalle/CancionDetalle.html?song=tu-fidelidad" aria-label="Abrir primera canción" class="inline-flex items-center justify-center w-[44px] h-[44px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container">
               <span class="material-symbols-outlined text-[20px]" aria-hidden="true">play_arrow</span>
             </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Weekly Assignment Compact Timeline -->
+      <section aria-labelledby="sec-esta-semana" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 id="sec-esta-semana" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Esta semana</h2>
+          <a href="../perfil/Perfil.html" class="font-label text-label-md text-light-primary hover:underline">Mi participación</a>
+        </div>
+        <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <div class="py-sm flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">piano</span>
+              <span class="font-body text-body-md text-light-on-surface">Servicio dominical · <strong id="weekly-role" class="font-medium">Teclado</strong></span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant shrink-0">Dom 10:00</span>
+          </div>
+          <div class="py-sm flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">event</span>
+              <span class="font-body text-body-md text-light-on-surface">Ensayo general · Templo principal</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant shrink-0">Jue 19:30</span>
+          </div>
+          <div class="py-sm flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">graphic_eq</span>
+              <span class="font-body text-body-md text-light-on-surface">Prueba de sonido · Escenario</span>
+            </div>
+            <span class="font-mono text-mono-md text-light-on-surface-variant shrink-0">Dom 08:30</span>
           </div>
         </div>
       </section>
@@ -246,20 +288,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         </ul>
       </section>
 
-      <!-- Next Rehearsal & Announcements -->
+      <!-- Important Team Announcements -->
       <section aria-labelledby="sec-ensayo" class="flex flex-col gap-md">
-        <h2 id="sec-ensayo" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Próximo ensayo y avisos</h2>
+        <h2 id="sec-ensayo" data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Avisos del equipo</h2>
         <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
-          <a href="../agenda/Agenda.html" class="py-md flex items-center justify-between gap-md">
-            <div class="flex items-center gap-md">
-              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">event</span>
-              <div class="flex flex-col">
-                <span class="font-title text-title-md text-light-on-surface">Ensayo general</span>
-                <span class="font-body text-body-md text-light-on-surface-variant">Jueves · 7:30 p. m. · Templo principal</span>
-              </div>
-            </div>
-            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
-          </a>
           <div class="py-md flex items-start gap-md">
             <span class="material-symbols-outlined text-[20px] text-light-primary mt-xs" aria-hidden="true">campaign</span>
             <div class="flex flex-col gap-xs">
@@ -317,13 +349,73 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </a>
         </li>
         <li>
-          <a href="../equipo/Equipo.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">group</span>
-            <span data-design-text-token="label-md" class="font-label text-label-md">Equipo</span>
+          <a href="../perfil/Perfil.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Perfil</span>
           </a>
         </li>
       </ul>
     </nav>
+  </div>
+
+  <!-- Notifications Bottom Sheet -->
+  <div id="sheet-notifications" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant max-h-[707px] overflow-y-auto" data-stitch-vh="max-h-[707px]===max-h-[80vh]">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-sm">
+          <h2 class="font-headline text-headline-md text-light-on-surface">Notificaciones</h2>
+          <span id="notif-unread-count" class="px-sm py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">2 nuevas</span>
+        </div>
+        <button type="button" id="close-notif-sheet" aria-label="Cerrar" class="w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="flex items-center justify-between">
+        <button type="button" id="btn-mark-all-read" class="font-label text-label-md text-light-primary hover:underline">Marcar todo como leído</button>
+        <button type="button" id="btn-clear-notifs" class="font-label text-label-md text-light-on-surface-variant hover:underline">Limpiar</button>
+      </div>
+      <div id="notif-list" class="flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant">Hoy</span>
+          <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+            <a href="../setlists/Setlists.html" class="notif-item py-md flex items-start gap-md">
+              <span class="notif-dot w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0"></span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span class="font-title text-title-md text-light-on-surface">Setlist dominical publicado</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Camila Rojas publicó 8 canciones para el Domingo 10:00 a. m.</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Hace 18 min</span>
+              </div>
+            </a>
+            <a href="../agenda/Agenda.html" class="notif-item py-md flex items-start gap-md">
+              <span class="notif-dot w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0"></span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span class="font-title text-title-md text-light-on-surface">Recordatorio de ensayo</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Ensayo general mañana Jueves a las 7:30 p. m.</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Hace 2 horas</span>
+              </div>
+            </a>
+          </div>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span class="font-label text-label-md text-light-on-surface-variant">Anteriores</span>
+          <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+            <a href="../cancion-detalle/CancionDetalle.html?song=digno-y-santo" class="notif-item py-md flex items-start gap-md">
+              <span class="w-2 h-2 rounded-full bg-transparent mt-2 shrink-0"></span>
+              <div class="flex flex-col gap-xs min-w-0">
+                <span class="font-title text-title-md text-light-on-surface">Arreglo actualizado en Digno y Santo</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Se ajustó la tonalidad de referencia a Re (D).</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Ayer</span>
+              </div>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div id="notif-empty" hidden class="py-xl flex flex-col items-center text-center gap-sm">
+        <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant" aria-hidden="true">notifications_off</span>
+        <span class="font-title text-title-md text-light-on-surface">Sin notificaciones pendientes</span>
+        <span class="font-body text-body-md text-light-on-surface-variant">Te avisaremos cuando se publique un setlist o cambie tu agenda.</span>
+      </div>
+    </div>
   </div>
 
   <!-- Role Switcher Bottom Sheet (for prototype role testing) -->
@@ -384,6 +476,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         document.getElementById('role-pill-label').textContent = cfg.label;
         document.getElementById('greeting-title').textContent = cfg.greeting;
         document.getElementById('user-assignment').textContent = cfg.instrument;
+        document.getElementById('weekly-role').textContent = cfg.instrument;
         document.getElementById('director-actions').hidden = !cfg.canDirect;
       }
 
@@ -397,6 +490,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           setRole(btn.getAttribute('data-role'));
           sheetRole.hidden = true;
         });
+      });
+
+      const sheetNotif = document.getElementById('sheet-notifications');
+      document.getElementById('btn-notifications').addEventListener('click', () => { sheetNotif.hidden = false; });
+      document.getElementById('close-notif-sheet').addEventListener('click', () => { sheetNotif.hidden = true; });
+      document.getElementById('btn-mark-all-read').addEventListener('click', () => {
+        document.querySelectorAll('.notif-dot').forEach((d) => { d.classList.remove('bg-light-primary'); d.classList.add('bg-transparent'); });
+        document.getElementById('notif-badge').hidden = true;
+        document.getElementById('notif-unread-count').textContent = '0 nuevas';
+      });
+      document.getElementById('btn-clear-notifs').addEventListener('click', () => {
+        document.getElementById('notif-list').hidden = true;
+        document.getElementById('notif-empty').hidden = false;
+        document.getElementById('notif-badge').hidden = true;
+        document.getElementById('notif-unread-count').textContent = '0 nuevas';
       });
     })();
   </script>

@@ -15,7 +15,7 @@ describe('JN PLAY - Interfaz de Setlists y Planificación Musical', () => {
     const teamInput = await screen.findByLabelText(/Nombre del equipo/i);
     fireEvent.change(teamInput, { target: { value: 'Equipo Setlists UI' } });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
-    expect(await screen.findByRole('heading', { name: 'Equipo Setlists UI' })).toBeDefined();
+    expect((await screen.findAllByText(/Equipo Setlists UI/i)).length).toBeGreaterThan(0);
 
     // 2. Crear una canción con arreglo en Canciones
     fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);
@@ -72,7 +72,8 @@ describe('JN PLAY - Interfaz de Setlists y Planificación Musical', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar versión local' }));
     expect(await screen.findByText('Versión local guardada.')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: /Historial \(1\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Más opciones/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Historial \(1\)/i }));
     expect(await screen.findByText(/Versión v1 · Domingo Noche/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir versión' }));

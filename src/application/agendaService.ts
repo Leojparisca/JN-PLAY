@@ -8,6 +8,7 @@ import {
   Service,
   ServiceEventType,
   ServiceStatus,
+  ServiceVestimenta,
   ServiceWithDetails,
 } from '../domain/models';
 import {
@@ -96,6 +97,17 @@ export function createAgendaService(
     };
   }
 
+  function normalizeVestimenta(
+    raw?: ServiceVestimenta | null,
+  ): ServiceVestimenta | undefined {
+    if (!raw) return undefined;
+    const mujeres = raw.mujeres?.trim() || undefined;
+    const hombres = raw.hombres?.trim() || undefined;
+    const nota = raw.nota?.trim() || undefined;
+    if (!mujeres && !hombres && !nota) return undefined;
+    return { mujeres, hombres, nota };
+  }
+
   return {
     async listServices(
       teamId: string,
@@ -142,6 +154,7 @@ export function createAgendaService(
           funcion: slot.funcion.trim(),
           cantidad: slot.cantidad,
         })),
+        vestimenta: normalizeVestimenta(input.vestimenta),
         estado: input.estado,
         descripcion: input.descripcion?.trim() || undefined,
         notas: input.notas?.trim() || undefined,
@@ -220,6 +233,7 @@ export function createAgendaService(
           funcion: slot.funcion.trim(),
           cantidad: slot.cantidad,
         })),
+        vestimenta: normalizeVestimenta(input.vestimenta),
         estado: input.estado,
         descripcion: input.descripcion?.trim() || undefined,
         notas: input.notas?.trim() || undefined,

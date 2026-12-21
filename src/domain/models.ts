@@ -482,6 +482,12 @@ export interface RequiredFunctionSlot {
   cantidad: number;
 }
 
+export interface ServiceVestimenta {
+  mujeres?: string;
+  hombres?: string;
+  nota?: string;
+}
+
 export interface Service {
   id: string;
   team_id: string;
@@ -495,6 +501,7 @@ export interface Service {
   setlist_id?: string | null;
   setlist_version_id?: string | null;
   funciones_requeridas: RequiredFunctionSlot[];
+  vestimenta?: ServiceVestimenta | null;
   estado: ServiceStatus;
   descripcion?: string;
   notas?: string;

@@ -155,6 +155,8 @@ export const SetlistsPage = ({
   const [metaName, setMetaName] = useState('');
   const [metaDesc, setMetaDesc] = useState('');
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [governanceDialogOpen, setGovernanceDialogOpen] = useState(false);
 
   // Snapshot freeze form
 
@@ -909,7 +911,7 @@ export const SetlistsPage = ({
               <span>Volver a setlists</span>
             </button>
             <Chip tone={archived ? 'danger' : activeDetails.setlist.version_vigente_id ? 'success' : 'warning'}>
-              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Publicado' : 'Borrador'}
+              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Listo para tocar' : 'En borrador'}
             </Chip>
             {currentVersion && hasChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
           </div>
@@ -925,41 +927,135 @@ export const SetlistsPage = ({
               <Button variant="secondary" size="sm" disabled={!activeDetails.items.length}
                 onClick={() => void saveLocalVersion()}>Guardar versión local</Button>
             )}
-            {isEditable && (
-              <Button variant="secondary" size="sm" onClick={() => {
-                void onPendingChange();
-                setLibraryTab(activeDetails.setlist.version_vigente_id ? 'con_version' : 'borradores');
-                onSelectSetlistId(null);
-                setView({ mode: 'list' });
-              }}>
-                {activeDetails.setlist.version_vigente_id ? 'Guardar cambios' : 'Guardar borrador'}
+            {activeDetails.setlist.version_vigente_id && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onOpenStageMode(activeDetails.setlist.version_vigente_id!)}
+              >
+                <AppIcon name="fullscreen" size={16} />
+                <span>Modo Escenario</span>
               </Button>
             )}
             <Button
               variant="secondary"
               size="sm"
-              onClick={() => void openVersions(activeDetails.setlist.id)}
+              aria-label="Más opciones"
+              onClick={() => setMoreMenuOpen(true)}
+            >
+              <AppIcon name="more_horiz" size={16} />
+              <span>Más opciones</span>
+            </Button>
+          </div>
+        </div>
+
+        <OverlayDialog
+          open={moreMenuOpen}
+          title="Opciones del setlist"
+          variant="sheet"
+          onClose={() => setMoreMenuOpen(false)}
+        >
+          <div className="jn-more-menu-actions">
+            {isEditable && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  void onPendingChange();
+                  setLibraryTab(activeDetails.setlist.version_vigente_id ? 'con_version' : 'borradores');
+                  onSelectSetlistId(null);
+                  setView({ mode: 'list' });
+                }}
+              >
+                {activeDetails.setlist.version_vigente_id ? 'Guardar cambios' : 'Guardar borrador'}
+              </Button>
+            )}
+            {isEditable && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setEditingMeta(true);
+                }}
+              >
+                Editar nombre
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setMoreMenuOpen(false);
+                void openVersions(activeDetails.setlist.id);
+              }}
             >
               Historial ({activeDetails.versionsCount})
             </Button>
-            {canManage && <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void handleDuplicate(activeDetails.setlist.id)}
-            >
-              Duplicar
-            </Button>}
+            {authService && syncRepo && activeRemoteMembership && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setGovernanceDialogOpen(true);
+                }}
+              >
+                Colaboración y propuestas
+              </Button>
+            )}
+            {canManage && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  void handleDuplicate(activeDetails.setlist.id);
+                }}
+              >
+                Duplicar
+              </Button>
+            )}
             {isEditable && (
               <Button
                 variant="danger"
-                size="sm"
-                onClick={() => setConfirmArchive(true)}
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  setConfirmArchive(true);
+                }}
               >
                 Archivar
               </Button>
             )}
           </div>
-        </div>
+        </OverlayDialog>
+
+        {authService && syncRepo && activeRemoteMembership && (
+          <OverlayDialog
+            open={governanceDialogOpen}
+            title="Colaboración y propuestas"
+            variant="sheet"
+            onClose={() => setGovernanceDialogOpen(false)}
+          >
+            <SetlistGovernancePanel
+              teamId={activeTeam.id}
+              setlist={activeDetails.setlist}
+              versions={versions}
+              members={teamMembers}
+              activeMembership={activeRemoteMembership}
+              gateway={gateway}
+              isOnline={isOnline}
+              authService={authService}
+              syncRepo={syncRepo}
+              onUpdated={async () => {
+                const vers = await setlistService.listVersions(
+                  activeDetails.setlist.id,
+                  activeTeam.id,
+                );
+                setVersions(vers);
+                await loadEditor(activeDetails.setlist.id);
+                await loadList();
+                await onPendingChange();
+              }}
+            />
+          </OverlayDialog>
+        )}
 
         {error && (
           <InlineNotice tone="danger" role="alert">
@@ -1146,42 +1242,62 @@ export const SetlistsPage = ({
                     return (
                       <li key={item.id} className="mmw-list-row">
                         <div className="mmw-list-row-static">
-                          <div className="mmw-list-row-main">
-                            <div
-                              className="mmw-list-row-title num"
-                              style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0, flex: '1 1 220px' }}>
+                            <span
+                              className={`jn-song-cover ${
+                                item.bpm === undefined
+                                  ? 'jn-song-cover--neutral'
+                                  : item.bpm <= 85
+                                    ? 'jn-song-cover--worship'
+                                    : 'jn-song-cover--praise'
+                              }`}
+                              aria-hidden="true"
                             >
-                              <AppIcon
-                                name="drag_indicator"
-                                size={16}
-                                style={{ color: 'var(--text-muted)', flexShrink: 0 }}
-                              />
-                              <span>
-                                {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
+                              <span className="jn-song-cover-key">
+                                {item.tonalidad_raiz}
+                                {item.tonalidad_modo === 'menor' ? 'm' : ''}
                               </span>
+                              <span className="jn-song-cover-bpm">
+                                {item.bpm !== undefined ? `${item.bpm}` : 'BPM'}
+                              </span>
+                            </span>
+                            <div className="mmw-list-row-main">
+                              <div
+                                className="mmw-list-row-title num"
+                                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
+                              >
+                                <AppIcon
+                                  name="drag_indicator"
+                                  size={16}
+                                  style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                                />
+                                <span>
+                                  {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
+                                </span>
+                              </div>
+                              {sDetails?.song.artista && (
+                                <div className="mmw-list-row-sub">{sDetails.song.artista}</div>
+                              )}
+                              <div
+                                className="mmw-list-row-meta num"
+                                style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--space-3)', rowGap: '2px' }}
+                              >
+                                <span>
+                                  Arreglo: <strong>{selectedArr?.nombre_arreglo ?? 'No encontrado'}</strong>
+                                </span>
+                                <span>
+                                  Tonalidad:{' '}
+                                  <strong style={{ color: 'var(--accent-primary)' }}>
+                                    {item.tonalidad_raiz} {item.tonalidad_modo}
+                                  </strong>
+                                </span>
+                                {item.bpm !== undefined && <span>{item.bpm} BPM</span>}
+                              </div>
+                              {sDetails && !sDetails.song.activa && (
+                                <Chip tone="danger">Canción archivada en biblioteca</Chip>
+                              )}
+                              {item.notas && <p className="arrangement-notes">{item.notas}</p>}
                             </div>
-                            {sDetails?.song.artista && (
-                              <div className="mmw-list-row-sub">{sDetails.song.artista}</div>
-                            )}
-                            <div
-                              className="mmw-list-row-meta num"
-                              style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--space-3)', rowGap: '2px' }}
-                            >
-                              <span>
-                                Arreglo: <strong>{selectedArr?.nombre_arreglo ?? 'No encontrado'}</strong>
-                              </span>
-                              <span>
-                                Tonalidad:{' '}
-                                <strong style={{ color: 'var(--accent-primary)' }}>
-                                  {item.tonalidad_raiz} {item.tonalidad_modo}
-                                </strong>
-                              </span>
-                              {item.bpm !== undefined && <span>{item.bpm} BPM</span>}
-                            </div>
-                            {sDetails && !sDetails.song.activa && (
-                              <Chip tone="danger">Canción archivada en biblioteca</Chip>
-                            )}
-                            {item.notas && <p className="arrangement-notes">{item.notas}</p>}
                           </div>
 
                           <div className="mmw-list-row-trailing detail-actions">
@@ -1329,33 +1445,6 @@ export const SetlistsPage = ({
                 onClose={() => setShowSongPicker(false)}
               />
             )}
-
-            {authService && syncRepo && activeRemoteMembership && (
-              <details>
-                <summary>Colaboración y propuestas</summary>
-              <SetlistGovernancePanel
-                teamId={activeTeam.id}
-                setlist={activeDetails.setlist}
-                versions={versions}
-                members={teamMembers}
-                activeMembership={activeRemoteMembership}
-                gateway={gateway}
-                isOnline={isOnline}
-                authService={authService}
-                syncRepo={syncRepo}
-                onUpdated={async () => {
-                  const vers = await setlistService.listVersions(
-                    activeDetails.setlist.id,
-                    activeTeam.id,
-                  );
-                  setVersions(vers);
-                  await loadEditor(activeDetails.setlist.id);
-                  await loadList();
-                  await onPendingChange();
-                }}
-              />
-              </details>
-            )}
           </div>
         </div>
       </div>
@@ -1395,9 +1484,9 @@ export const SetlistsPage = ({
         value={libraryTab}
         onChange={setLibraryTab}
         items={[
-          { id: 'con_version', label: 'Publicados' },
+          { id: 'con_version', label: 'Listos para tocar' },
           ...(canManage || Object.keys(collaborations).length ? [
-            { id: 'borradores' as const, label: 'Borradores' },
+            { id: 'borradores' as const, label: 'En borrador' },
           ] : []),
           ...(canManage ? [
             { id: 'archivados' as const, label: 'Archivados' },
@@ -1468,8 +1557,8 @@ export const SetlistsPage = ({
                     {setlist.estado === 'archivado'
                       ? 'Archivado'
                       : setlist.version_vigente_id
-                        ? 'Publicado'
-                        : 'Borrador'}
+                        ? 'Listo para tocar'
+                        : 'En borrador'}
                   </Chip>
                   {canEditList(setlist.id) && hasUnpublishedChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
               {canManage && versionsCount > 0 && (

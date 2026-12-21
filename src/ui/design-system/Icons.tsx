@@ -31,7 +31,16 @@ export type IconName =
   | 'bell'
   | 'link'
   | 'content_copy'
-  | 'share';
+  | 'share'
+  | 'headphones'
+  | 'mic'
+  | 'flame'
+  | 'piano'
+  | 'guitar'
+  | 'drum'
+  | 'shirt'
+  | 'download'
+  | 'more_horiz';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -252,6 +261,64 @@ function renderPaths(name: IconName, filled: boolean) {
           <circle cx="6" cy="12" r="2.5" />
           <circle cx="18" cy="19" r="2.5" />
           <path d="m8.2 10.9 7.6-4.4M8.2 13.1l7.6 4.4" />
+        </>
+      );
+    case 'headphones':
+      return (
+        <>
+          <path d="M4 14v-2a8 8 0 0 1 16 0v2" />
+          <rect x="3" y="13" width="4" height="6" rx="1.5" />
+          <rect x="17" y="13" width="4" height="6" rx="1.5" />
+        </>
+      );
+    case 'mic':
+      return (
+        <>
+          <rect x="9" y="3" width="6" height="10" rx="3" />
+          <path d="M6 10v1a6 6 0 0 0 12 0v-1M12 17v4M9 21h6" />
+        </>
+      );
+    case 'flame':
+      return (
+        <path d="M12 2.5c2 3.2 6 5.8 6 10.5a6 6 0 1 1-12 0c0-2.5 1.2-4.6 2.5-6.2.4 1.6 1.5 2.4 2.5 2.4-1-2.2-.2-4.7 1-6.7Z" />
+      );
+    case 'piano':
+      return (
+        <>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="M7.5 5v8M12 5v8M16.5 5v8M7.5 13v6M12 13v6M16.5 13v6" />
+        </>
+      );
+    case 'guitar':
+      return (
+        <>
+          <circle cx="9" cy="15" r="4.5" />
+          <path d="m12.2 11.8 6.8-6.8M17.5 3.5l3 3M8 16l2-2" />
+        </>
+      );
+    case 'drum':
+      return (
+        <>
+          <ellipse cx="12" cy="9" rx="7.5" ry="3.2" />
+          <path d="M4.5 9v7c0 1.8 3.4 3.2 7.5 3.2s7.5-1.4 7.5-3.2V9M8 12v6.2M16 12v6.2M6 4l4 3.5M18 4l-4 3.5" />
+        </>
+      );
+    case 'shirt':
+      return (
+        <path d="m8 4 2 2h4l2-2 4 3-2 4-2-1v9H8v-9l-2 1-2-4 4-3Z" />
+      );
+    case 'download':
+      return (
+        <>
+          <path d="M12 4v11m0 0-4-4m4 4 4-4M4 19h16" />
+        </>
+      );
+    case 'more_horiz':
+      return (
+        <>
+          <circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+          <circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none" />
         </>
       );
   }

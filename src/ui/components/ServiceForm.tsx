@@ -10,10 +10,13 @@ import {
   SetlistVersion,
   TeamMemberDetails,
 } from '../../domain/models';
+import { MUSICAL_FUNCTION_PRESETS } from '../../domain/musicalFunctions';
 import { ServiceInput, validateServiceInput } from '../../domain/teamAndServiceValidation';
 import { generateId } from '../../infrastructure/idb/db';
 import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
+import { VestimentaBlock } from './VestimentaBlock';
 import {
+  AppIcon,
   Button,
   FormField,
   FormSection,
@@ -88,6 +91,9 @@ export const ServiceForm = ({
   const [newSlotQty, setNewSlotQty] = useState('1');
   const [descripcion, setDescripcion] = useState(initialService?.descripcion ?? '');
   const [notas, setNotas] = useState(initialService?.notas ?? '');
+  const [vestMujeres, setVestMujeres] = useState(initialService?.vestimenta?.mujeres ?? '');
+  const [vestHombres, setVestHombres] = useState(initialService?.vestimenta?.hombres ?? '');
+  const [vestNota, setVestNota] = useState(initialService?.vestimenta?.nota ?? '');
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -143,6 +149,14 @@ export const ServiceForm = ({
       estado,
       descripcion: descripcion || undefined,
       notas: notas || undefined,
+      vestimenta:
+        vestMujeres.trim() || vestHombres.trim() || vestNota.trim()
+          ? {
+              mujeres: vestMujeres.trim() || undefined,
+              hombres: vestHombres.trim() || undefined,
+              nota: vestNota.trim() || undefined,
+            }
+          : undefined,
     };
 
     const validation = validateServiceInput({ ...payload, team_id: teamId });
@@ -312,6 +326,24 @@ export const ServiceForm = ({
           </FormSection>
 
           <FormSection title="Funciones musicales requeridas">
+            <div className="jn-preset-chips" aria-label="Funciones musicales rápidas">
+              {MUSICAL_FUNCTION_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className={`jn-preset-chip ${
+                    newSlotName.trim().toLowerCase() === preset.label.toLowerCase()
+                      ? 'jn-preset-chip--active'
+                      : ''
+                  }`}
+                  onClick={() => setNewSlotName(preset.label)}
+                >
+                  <AppIcon name={preset.icon} size={14} />
+                  <span>{preset.label}</span>
+                </button>
+              ))}
+            </div>
+
             <div className="line-editor-inputs">
               <input
                 aria-label="Nueva función requerida"
@@ -353,6 +385,44 @@ export const ServiceForm = ({
                   </li>
                 ))}
               </ul>
+            )}
+          </FormSection>
+
+          <FormSection title="Uniforme / Vestimenta (opcional)">
+            <div className="form-grid-3">
+              <TextField
+                id="svc-vest-mujeres"
+                label="Mujeres"
+                type="text"
+                value={vestMujeres}
+                onChange={(e) => setVestMujeres(e.target.value)}
+                placeholder="Ej. Azul marino + blanco"
+              />
+              <TextField
+                id="svc-vest-hombres"
+                label="Hombres"
+                type="text"
+                value={vestHombres}
+                onChange={(e) => setVestHombres(e.target.value)}
+                placeholder="Ej. Negro + beige"
+              />
+              <TextField
+                id="svc-vest-nota"
+                label="Nota de uniforme"
+                type="text"
+                value={vestNota}
+                onChange={(e) => setVestNota(e.target.value)}
+                placeholder="Ej. Calzado formal"
+              />
+            </div>
+            {(vestMujeres.trim() || vestHombres.trim() || vestNota.trim()) && (
+              <VestimentaBlock
+                vestimenta={{
+                  mujeres: vestMujeres.trim() || undefined,
+                  hombres: vestHombres.trim() || undefined,
+                  nota: vestNota.trim() || undefined,
+                }}
+              />
             )}
           </FormSection>
 

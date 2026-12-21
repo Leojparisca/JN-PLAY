@@ -10,7 +10,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { id: 'canciones', label: 'Canciones' },
   { id: 'setlists', label: 'Setlists' },
   { id: 'agenda', label: 'Agenda' },
-  { id: 'equipo', label: 'Perfil' },
+  { id: 'equipo', label: 'Equipo' },
 ];
 
 export function readSectionFromHash(): NavSection {

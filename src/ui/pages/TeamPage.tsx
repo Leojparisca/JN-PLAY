@@ -16,6 +16,7 @@ import {
   TeamMemberDetails,
   TeamRole,
 } from '../../domain/models';
+import { getMusicalFunctionIcon } from '../../domain/musicalFunctions';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { validateMemberInput, validatePerfilMusicalInput } from '../../domain/teamAndServiceValidation';
 import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
@@ -43,6 +44,7 @@ import {
   Surface,
   SwitchControl,
   TextField,
+  UnderlineTabs,
 } from '../design-system';
 
 function getInitials(name: string): string {
@@ -99,6 +101,7 @@ export const TeamPage = ({
   onGoHome,
 }: TeamPageProps) => {
   const [view, setView] = useState<TeamViewMode>({ mode: 'list' });
+  const [teamTab, setTeamTab] = useState<'integrantes' | 'invitar'>('integrantes');
   const [members, setMembers] = useState<TeamMemberDetails[]>([]);
   const [summary, setSummary] = useState<{
     totalActive: number;
@@ -199,12 +202,12 @@ export const TeamPage = ({
   );
 
   const canAdminTeam = Boolean(
-    authService &&
-      gateway &&
-      canPerformPermissionAction('team:review_join_requests', {
-        membership: activeRemoteMembership,
-      }),
+    canPerformPermissionAction('team:invite', {
+      membership: activeRemoteMembership,
+    }),
   );
+  const canManageRoster =
+    canAdminTeam || (!activeRemoteMembership && activeTeam?.created_by == null);
 
   const loadGovernance = useCallback(async () => {
     if (!activeTeam || !authService || !gateway || !isOnline || !canAdminTeam) {
@@ -495,7 +498,7 @@ export const TeamPage = ({
             <span>Volver al equipo</span>
           </button>
           <div className="detail-actions">
-            {canAdminTeam && <><Button
+            {canManageRoster && <><Button
               variant="secondary"
               size="sm"
               onClick={() => {
@@ -906,7 +909,7 @@ export const TeamPage = ({
                 <span>Invitar integrante</span>
               </Button>
             )}
-            {canAdminTeam && <Button
+            {canManageRoster && <Button
               variant="secondary"
               onClick={() => {
                 resetMemberForm();
@@ -921,92 +924,132 @@ export const TeamPage = ({
         }
       />
 
-      <Surface variant="spotlight" className="form-stack">
-        <SectionHeader
-          title={activeTeam.nombre}
-          subtitle={activeTeam.descripcion || undefined}
-          action={
-            <div className="badge-row">
-              <Chip tone="accent">
-                <span className="num">
-                  {summary.totalActive}{' '}
-                  {summary.totalActive === 1 ? 'integrante' : 'integrantes'}
-                </span>
-              </Chip>
-              {pendingJoinRequests.length > 0 && (
-                <Chip tone="warning">
-                  Solicitudes pendientes: {pendingJoinRequests.length}
-                </Chip>
-              )}
-            </div>
-          }
+      {canAdminTeam && (
+        <UnderlineTabs
+          label="Secciones de equipo"
+          value={teamTab}
+          onChange={setTeamTab}
+          items={[
+            { id: 'integrantes', label: 'Integrantes', count: members.length },
+            { id: 'invitar', label: 'Invitar y solicitudes', count: pendingJoinRequests.length },
+          ]}
         />
+      )}
 
-        {(remoteTeams.length > 1 || (session && gateway)) && (
-          <div className="form-grid-2">
-            {remoteTeams.length > 1 && onSelectTeam && (
-              <SelectField
-                id="team-page-switcher"
-                label="Cambiar de equipo"
-                value={activeTeam.id}
-                onChange={(e) => void onSelectTeam(e.target.value)}
-              >
-                {remoteTeams.map((entry) => (
-                  <option key={entry.team.id} value={entry.team.id}>
-                    {entry.team.nombre} (
-                    {entry.membership.estado === 'activa'
-                      ? getHumanRoleLabel(entry.membership.rol)
-                      : getHumanMembershipStateLabel(entry.membership.estado)}
-                    )
-                  </option>
-                ))}
-              </SelectField>
-            )}
-            {session && gateway && (
-              <div className="form-actions mmw-field-align-end">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={!isOnline}
-                  onClick={() => setCreateTeamDialogOpen(true)}
-                >
-                  Crear otro equipo
-                </Button>
-                {onOpenAccount && (
-                  <Button variant="ghost" size="sm" onClick={onOpenAccount}>
-                    Mi cuenta
-                  </Button>
+      {error && (
+        <InlineNotice tone="danger" role="alert">
+          {error}
+        </InlineNotice>
+      )}
+
+      {statusMessage && (
+        <InlineNotice tone="info" role="status">
+          {statusMessage}
+        </InlineNotice>
+      )}
+
+      {(!canAdminTeam || teamTab === 'integrantes') && (
+        <Surface variant="spotlight" className="form-stack">
+          <SectionHeader
+            title={activeTeam.nombre}
+            subtitle={activeTeam.descripcion || undefined}
+            action={
+              <div className="badge-row">
+                <Chip tone="accent">
+                  <span className="num">
+                    {summary.totalActive}{' '}
+                    {summary.totalActive === 1 ? 'integrante' : 'integrantes'}
+                  </span>
+                </Chip>
+                {canAdminTeam && pendingJoinRequests.length > 0 && (
+                  <Chip tone="warning">
+                    Solicitudes pendientes: {pendingJoinRequests.length}
+                  </Chip>
                 )}
               </div>
-            )}
-          </div>
-        )}
+            }
+          />
 
-        {summary.instruments.length > 0 && (
-          <div className="tag-list" aria-label="Resumen de instrumentos del equipo">
-            {summary.instruments.map((item) => (
-              <Chip key={item.instrumento} className="num">
-                {item.instrumento}: {item.cantidad}
-              </Chip>
-            ))}
-          </div>
-        )}
-      </Surface>
+          {(remoteTeams.length > 1 || (session && gateway)) && (
+            <div className="form-grid-2">
+              {remoteTeams.length > 1 && onSelectTeam && (
+                <SelectField
+                  id="team-page-switcher"
+                  label="Cambiar de equipo"
+                  value={activeTeam.id}
+                  onChange={(e) => void onSelectTeam(e.target.value)}
+                >
+                  {remoteTeams.map((entry) => (
+                    <option key={entry.team.id} value={entry.team.id}>
+                      {entry.team.nombre} (
+                      {entry.membership.estado === 'activa'
+                        ? getHumanRoleLabel(entry.membership.rol)
+                        : getHumanMembershipStateLabel(entry.membership.estado)}
+                      )
+                    </option>
+                  ))}
+                </SelectField>
+              )}
+              {session && gateway && (
+                <div className="form-actions mmw-field-align-end">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={!isOnline}
+                    onClick={() => setCreateTeamDialogOpen(true)}
+                  >
+                    Crear otro equipo
+                  </Button>
+                  {onOpenAccount && (
+                    <Button variant="ghost" size="sm" onClick={onOpenAccount}>
+                      Mi cuenta
+                    </Button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
-      {canAdminTeam ? (
+          {summary.instruments.length > 0 && (
+            <div className="tag-list" aria-label="Resumen de instrumentos del equipo">
+              {summary.instruments.map((item) => (
+                <Chip key={item.instrumento} className="num">
+                  {item.instrumento}: {item.cantidad}
+                </Chip>
+              ))}
+            </div>
+          )}
+        </Surface>
+      )}
+
+      {canAdminTeam && teamTab === 'invitar' && (
         <Surface variant="elevated" className="form-stack">
           <SectionHeader
             title={`Solicitudes e invitaciones (${pendingJoinRequests.length} pendientes)`}
             subtitle="Aprueba a las personas que usaron tu enlace y asigna el rol con el que participarán."
             action={
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!isOnline || governanceLoading}
-                onClick={() => void loadGovernance()}
-              >
-                {governanceLoading ? 'Actualizando…' : 'Actualizar'}
-              </Button>
+              <div className="detail-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={!isOnline}
+                  onClick={() => {
+                    setError(null);
+                    setInviteDialogOpen(true);
+                  }}
+                >
+                  <AppIcon name="link" size={16} />
+                  <span>Generar enlace</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  disabled={!isOnline || governanceLoading}
+                  onClick={() => void loadGovernance()}
+                >
+                  {governanceLoading ? 'Actualizando…' : 'Actualizar'}
+                </Button>
+              </div>
             }
           />
 
@@ -1185,32 +1228,11 @@ export const TeamPage = ({
             </details>
           )}
         </Surface>
-      ) : (
-        <Surface variant="subtle" className="form-stack">
-          <SectionHeader
-            title="Invitar integrante y solicitudes"
-            subtitle={
-              !session
-                ? 'Inicia sesión en Mi cuenta para generar enlaces de invitación y aprobar solicitudes.'
-                : !activeRemoteMembership
-                  ? 'Este equipo está guardado solo en este dispositivo. Crea o selecciona un equipo conectado en Mi cuenta para invitar con enlace.'
-                  : activeRemoteMembership.estado !== 'activa'
-                    ? 'Tu solicitud en este equipo está pendiente de aprobación por un administrador.'
-                    : 'Solo un Administrador del equipo puede generar enlaces de invitación y aprobar solicitudes.'
-            }
-            action={
-              (!session || !activeRemoteMembership) && onOpenAccount ? (
-                <Button variant="primary" size="sm" onClick={onOpenAccount}>
-                  <AppIcon name="person" size={16} />
-                  <span>Ir a Mi cuenta</span>
-                </Button>
-              ) : undefined
-            }
-          />
-        </Surface>
       )}
 
-      <Surface variant="subtle" className="search-bar-card">
+      {(!canAdminTeam || teamTab === 'integrantes') && (
+        <>
+          <Surface variant="subtle" className="search-bar-card">
         <div className="search-controls">
           <SearchField
             id="team-search"
@@ -1237,18 +1259,6 @@ export const TeamPage = ({
           />
         </div>
       </Surface>
-
-      {error && (
-        <InlineNotice tone="danger" role="alert">
-          {error}
-        </InlineNotice>
-      )}
-
-      {statusMessage && (
-        <InlineNotice tone="info" role="status">
-          {statusMessage}
-        </InlineNotice>
-      )}
 
       {loading ? (
         <LoadingState label="Cargando integrantes…" />
@@ -1285,18 +1295,45 @@ export const TeamPage = ({
                   >
                     <span
                       className={`st-avatar ${isArchived ? 'st-avatar--subtle' : 'st-avatar--accent'}`}
+                      style={{ overflow: 'hidden' }}
                       aria-hidden="true"
                     >
-                      {getInitials(user.nombre)}
+                      {user.avatar_url ? (
+                        <img
+                          src={user.avatar_url}
+                          alt={user.nombre}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                      ) : (
+                        getInitials(user.nombre)
+                      )}
                     </span>
                     <div className="mmw-list-row-main">
                       <span className="mmw-list-row-title">{user.nombre}</span>
-                      <div className="mmw-list-row-sub">
-                        {perfiles.length > 0
-                          ? perfiles
-                              .map((p) => `${p.instrumento}${p.funcion ? ` (${p.funcion})` : ''}`)
-                              .join(' · ')
-                          : 'Sin perfil musical registrado'}
+                      <div
+                        className="mmw-list-row-sub"
+                        style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: '2px' }}
+                      >
+                        {perfiles.length > 0 ? (
+                          perfiles.map((p) => (
+                            <span
+                              key={p.id}
+                              className="jn-preset-chip"
+                              style={{ padding: '1px 8px', cursor: 'default' }}
+                            >
+                              <AppIcon
+                                name={getMusicalFunctionIcon(p.funcion || p.instrumento)}
+                                size={13}
+                              />
+                              <span>
+                                {p.instrumento}
+                                {p.funcion ? ` (${p.funcion})` : ''}
+                              </span>
+                            </span>
+                          ))
+                        ) : (
+                          <span>Sin perfil musical registrado</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1327,6 +1364,8 @@ export const TeamPage = ({
             );
           })}
         </ul>
+      )}
+        </>
       )}
 
       {authService && activeRemoteMembership && (

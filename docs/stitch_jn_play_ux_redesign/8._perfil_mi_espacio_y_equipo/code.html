@@ -1,0 +1,648 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfil — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Application Header -->
+    <header class="px-page-x pt-lg pb-md flex items-center justify-between border-b border-light-outline-variant sticky top-0 z-20 bg-light-surface">
+      <div class="flex items-center gap-sm">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface">Perfil</h1>
+        <button type="button" id="sync-pill" aria-label="Estado de sincronización" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface-variant">
+          <span id="sync-icon" class="material-symbols-outlined text-[14px] text-success" aria-hidden="true">cloud_done</span>
+          <span id="sync-text">Todo al día</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-xs">
+        <button type="button" id="btn-role-switcher" aria-label="Cambiar rol de prueba" class="inline-flex items-center gap-xs px-sm py-xs min-h-[36px] rounded-full bg-light-surface-container border border-light-outline-variant font-label text-label-md text-light-on-surface">
+          <span id="role-pill-label">Integrante</span>
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span>
+        </button>
+        <button type="button" id="btn-notifications" aria-label="Notificaciones" class="relative w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">notifications</span>
+          <span id="notif-dot" class="absolute top-[8px] right-[8px] w-[8px] h-[8px] rounded-full bg-jn-red"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Profile Workspace -->
+    <main class="flex-1 px-page-x py-xl pb-[96px] flex flex-col gap-2xl">
+
+      <!-- Profile Header -->
+      <section aria-label="Identidad musical" class="flex flex-col gap-lg">
+        <div class="flex items-start justify-between gap-md">
+          <div class="flex items-center gap-lg min-w-0">
+            <div id="profile-avatar" class="w-[64px] h-[64px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-headline text-headline-md shrink-0 overflow-hidden">
+              MV
+            </div>
+            <div class="flex flex-col gap-xs min-w-0">
+              <h2 id="profile-name" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Mateo Vargas</h2>
+              <p id="profile-subtitle" class="font-body text-body-md text-light-on-surface-variant">Tecladista · Alabanza Central</p>
+              <p id="profile-bio" class="font-body text-body-md text-light-on-surface italic">&#34;Sirviendo con música.&#34;</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-sm">
+          <a href="../perfil-editar/EditarPerfil.html" class="flex-1 inline-flex items-center justify-center gap-xs px-lg py-sm min-h-[40px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+            <span>Editar perfil</span>
+          </a>
+          <a href="../auth/InicioSesion.html" class="inline-flex items-center justify-center px-md py-sm min-h-[40px] rounded border border-light-outline-variant text-light-on-surface-variant font-label text-label-md hover:bg-light-surface-container">
+            Salir
+          </a>
+        </div>
+      </section>
+
+      <!-- Personal Musical Participation & Role Separation -->
+      <section aria-labelledby="sec-musical" class="flex flex-col gap-md">
+        <h2 id="sec-musical" class="font-title text-title-md text-light-on-surface">Tu perfil musical</h2>
+
+        <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <div class="py-md flex items-center justify-between gap-md">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface-variant">Responsabilidad musical</span>
+              <span id="musical-resp" class="font-title text-title-md text-light-on-surface">Teclado (principal) · Coros</span>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">piano</span>
+          </div>
+
+          <div class="py-md flex items-center justify-between gap-md">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface-variant">Rol en JN PLAY</span>
+              <span id="app-role-label" class="font-title text-title-md text-light-on-surface">Integrante</span>
+            </div>
+            <span class="px-sm py-xs rounded bg-light-surface-container font-label text-label-md text-light-on-surface-variant">Permisos activos</span>
+          </div>
+
+          <a href="../agenda/Agenda.html" class="py-md flex items-center justify-between gap-md hover:bg-light-surface-container-low">
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-light-on-surface-variant">Próxima participación</span>
+              <span class="font-title text-title-md text-light-on-surface">Servicio dominical · Dom 10:00 a. m.</span>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+          </a>
+        </div>
+
+        <p class="font-body text-body-md text-light-on-surface-variant flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+          <span>Tu equipo ve tu nombre, foto y responsabilidad musical. Tu correo es privado.</span>
+        </p>
+      </section>
+
+      <!-- Mi equipo (Unified Team Experience) -->
+      <section aria-labelledby="sec-mi-equipo" class="flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <h2 id="sec-mi-equipo" class="font-title text-title-md text-light-on-surface">Mi equipo</h2>
+          <button type="button" id="btn-switch-team" class="inline-flex items-center gap-xs px-sm py-xs rounded bg-light-surface-container font-label text-label-md text-light-on-surface">
+            <span id="current-team-name">Alabanza Central</span>
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span>
+          </button>
+        </div>
+
+        <div class="p-md rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between">
+          <div class="flex flex-col">
+            <span id="team-card-title" class="font-title text-title-md text-light-on-surface">Alabanza Central</span>
+            <span class="font-body text-body-md text-light-on-surface-variant">Membresía activa · 6 integrantes</span>
+          </div>
+          <span class="px-sm py-xs rounded bg-success-container text-on-success-container font-label text-label-md">Activo</span>
+        </div>
+
+        <ul id="team-members-list" class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li class="py-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <div class="w-[36px] h-[36px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-label text-label-md shrink-0">DM</div>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-light-on-surface">Daniel Morales</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Guitarra · Administrador</span>
+              </div>
+            </div>
+          </li>
+          <li class="py-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <div class="w-[36px] h-[36px] rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-label text-label-md shrink-0">CR</div>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-light-on-surface">Camila Rojas</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Voz principal · Director musical</span>
+              </div>
+            </div>
+          </li>
+          <li class="py-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <div class="w-[36px] h-[36px] rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">MV</div>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-light-on-surface">Mateo Vargas (Tú)</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Teclado · Integrante</span>
+              </div>
+            </div>
+          </li>
+          <li class="py-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md">
+              <div class="w-[36px] h-[36px] rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">AS</div>
+              <div class="flex flex-col">
+                <span class="font-title text-title-md text-light-on-surface">Andrés Silva</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Bajo · Integrante</span>
+              </div>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Administrar equipo (STRICTLY ADMINISTRATORS ONLY) -->
+      <section id="admin-section" hidden aria-labelledby="sec-admin" class="flex flex-col gap-xl pt-lg border-t-2 border-light-outline-variant">
+        <div class="flex items-center justify-between">
+          <div class="flex flex-col">
+            <h2 id="sec-admin" class="font-headline text-headline-md text-light-on-surface">Administrar equipo</h2>
+            <span class="font-body text-body-md text-light-on-surface-variant">Gestión exclusiva de administradores</span>
+          </div>
+          <button type="button" id="btn-invite-member" class="inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            <span>Invitar integrante</span>
+          </button>
+        </div>
+
+        <!-- Solicitudes pendientes -->
+        <div class="flex flex-col gap-sm">
+          <h3 class="font-title text-title-md text-light-on-surface">Solicitudes pendientes</h3>
+          <ul id="pending-requests-list" class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+            <li id="req-sofia" class="py-md flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md">
+                <div class="w-[36px] h-[36px] rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-label text-label-md shrink-0">SM</div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-md text-light-on-surface">Sofía Mendoza</span>
+                  <span class="font-body text-body-md text-light-on-surface-variant">Coros · Solicitó hoy</span>
+                </div>
+              </div>
+              <button type="button" id="btn-review-sofia" class="px-md py-xs min-h-[36px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+                Revisar
+              </button>
+            </li>
+          </ul>
+          <p id="req-approved-msg" hidden class="font-body text-body-md text-success flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+            <span>¡Ya forma parte del equipo!</span>
+          </p>
+        </div>
+
+        <!-- Copias de seguridad (Secondary Admin Control) -->
+        <div class="p-lg rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-sm">
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">shield</span>
+              <h3 class="font-title text-title-md text-light-on-surface">Copias de seguridad</h3>
+            </div>
+            <span id="backup-status" class="font-label text-label-md text-light-on-surface-variant">Última: Hoy 08:00 a. m.</span>
+          </div>
+          <p class="font-body text-body-md text-light-on-surface-variant">
+            Protege el catálogo de canciones, arreglos y setlists oficiales de Alabanza Central.
+          </p>
+          <button type="button" id="btn-run-backup" class="self-start px-md py-sm min-h-[40px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container">
+            Crear copia ahora
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Updated Bottom Navigation (Perfil replaces Equipo) -->
+    <nav aria-label="Navegación principal" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant">
+      <ul class="max-w-md mx-auto grid grid-cols-5">
+        <li>
+          <a href="../inicio/Inicio.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Inicio</span>
+          </a>
+        </li>
+        <li>
+          <a href="../canciones/Canciones.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">library_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Canciones</span>
+          </a>
+        </li>
+        <li>
+          <a href="../setlists/Setlists.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">queue_music</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Setlists</span>
+          </a>
+        </li>
+        <li>
+          <a href="../agenda/Agenda.html" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-on-surface-variant hover:text-light-on-surface border-t-2 border-transparent">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Agenda</span>
+          </a>
+        </li>
+        <li>
+          <a href="../perfil/Perfil.html" aria-current="page" class="flex flex-col items-center justify-center gap-xs py-sm min-h-[60px] text-light-primary border-t-2 border-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Perfil</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+  </div>
+
+  <!-- Bottom Sheet: Invitar integrante (Admin Only) -->
+  <div id="sheet-invite" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Invita a alguien de tu equipo</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-md text-light-on-surface-variant">
+        Comparte este enlace para que pueda solicitar unirse a Alabanza Central.
+      </p>
+      <div class="p-md rounded bg-light-surface-container-low border border-light-outline-variant flex items-center justify-between">
+        <span class="font-label text-label-md text-success">Enlace activo · Expira en 7 días</span>
+        <button type="button" id="btn-revoke-link" class="font-label text-label-md text-light-error hover:underline">Revocar</button>
+      </div>
+      <div class="flex flex-col gap-sm">
+        <button type="button" id="btn-copy-link" class="w-full min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+          Copiar enlace de invitación
+        </button>
+        <button type="button" id="btn-share-link" class="w-full min-h-[44px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg">
+          Compartir enlace
+        </button>
+        <a href="../invitacion/Invitacion.html" class="w-full min-h-[40px] flex items-center justify-center font-label text-label-md text-light-primary hover:underline">
+          Ver cómo lo recibe el invitado
+        </a>
+      </div>
+      <p id="invite-feedback" hidden class="font-body text-body-md text-success text-center">Enlace copiado al portapapeles.</p>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Revisar Solicitud -->
+  <div id="sheet-review" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Revisar solicitud</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="flex items-center gap-md">
+        <div class="w-[48px] h-[48px] rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-title text-title-md">SM</div>
+        <div>
+          <div class="font-title text-title-md text-light-on-surface">Sofía Mendoza</div>
+          <div class="font-body text-body-md text-light-on-surface-variant">Coros · Invitada hoy</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" id="btn-reject-req" class="min-h-[44px] rounded border border-light-outline-variant text-light-error font-label text-label-lg">
+          Rechazar
+        </button>
+        <button type="button" id="btn-approve-req" class="min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+          Aprobar ingreso
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Team Selector (Multiple Memberships) -->
+  <div id="sheet-teams" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Cambiar de equipo</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+        <li>
+          <button type="button" data-team="Alabanza Central" class="team-opt w-full py-md text-left flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Alabanza Central</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Teclado · 6 integrantes</div>
+            </div>
+            <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">check</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" data-team="Jóvenes Worship" class="team-opt w-full py-md text-left flex items-center justify-between">
+            <div>
+              <div class="font-title text-title-md text-light-on-surface">Jóvenes Worship</div>
+              <div class="font-body text-body-md text-light-on-surface-variant">Teclado · 4 integrantes</div>
+            </div>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Notificaciones -->
+  <div id="sheet-notifications" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Notificaciones</h2>
+        <div class="flex items-center gap-sm">
+          <button type="button" id="btn-mark-all-read" class="font-label text-label-md text-light-primary hover:underline">Marcar todo leído</button>
+          <button type="button" class="close-sheet w-[36px] h-[36px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="notif-list-container" class="flex flex-col gap-md">
+        <span class="font-label text-label-md text-light-on-surface-variant">Hoy</span>
+        <ul class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+          <li>
+            <a href="../agenda/Agenda.html" class="notif-item py-md flex items-start gap-md">
+              <span class="w-[8px] h-[8px] rounded-full bg-light-primary mt-sm shrink-0 notif-unread-dot"></span>
+              <div class="flex flex-col gap-xs flex-1">
+                <span class="font-title text-title-md text-light-on-surface">Te asignaron al teclado</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">Participarás en el servicio dominical.</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Hace 15 min</span>
+              </div>
+            </a>
+          </li>
+          <li>
+            <a href="../setlists/Setlists.html" class="notif-item py-md flex items-start gap-md">
+              <span class="w-[8px] h-[8px] rounded-full bg-light-primary mt-sm shrink-0 notif-unread-dot"></span>
+              <div class="flex flex-col gap-xs flex-1">
+                <span class="font-title text-title-md text-light-on-surface">Nuevo repertorio publicado</span>
+                <span class="font-body text-body-md text-light-on-surface-variant">El director musical publicó el setlist del domingo.</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Hace 2 h</span>
+              </div>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div id="notif-empty" hidden class="py-xl text-center flex flex-col items-center gap-sm">
+        <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant" aria-hidden="true">notifications_off</span>
+        <span class="font-title text-title-md text-light-on-surface">Estás al día</span>
+        <span class="font-body text-body-md text-light-on-surface-variant">No tienes notificaciones pendientes.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet: Role Switcher -->
+  <div id="sheet-role" hidden class="fixed inset-0 z-40 flex items-end justify-center bg-near-black/50">
+    <div class="w-full max-w-md bg-light-surface rounded-t-xl p-xl flex flex-col gap-lg border-t border-light-outline-variant">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-headline-md text-light-on-surface">Simular rol de usuario</h2>
+        <button type="button" class="close-sheet w-[40px] h-[40px] rounded-full flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container" aria-label="Cerrar">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="flex flex-col divide-y divide-light-outline-variant border-y border-light-outline-variant">
+        <button type="button" data-role="integrante" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Integrante</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Sin controles administrativos</div>
+          </div>
+        </button>
+        <button type="button" data-role="director" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Director musical</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Gestión musical, sin invitaciones</div>
+          </div>
+        </button>
+        <button type="button" data-role="admin" class="role-option py-md text-left flex items-center justify-between">
+          <div>
+            <div class="font-title text-title-md text-light-on-surface">Administrador</div>
+            <div class="font-body text-body-md text-light-on-surface-variant">Incluye Administrar equipo e Invitar</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const roleLabels = { integrante: 'Integrante', director: 'Director musical', admin: 'Administrador' };
+
+      function applyRole(r) {
+        const label = roleLabels[r] || 'Integrante';
+        document.getElementById('role-pill-label').textContent = label;
+        document.getElementById('app-role-label').textContent = label;
+        document.getElementById('admin-section').hidden = r !== 'admin';
+      }
+
+      function getRole() {
+        try { return localStorage.getItem('jnplay_role') || 'integrante'; } catch (e) { return 'integrante'; }
+      }
+      applyRole(getRole());
+
+      // Sync saved profile edits if any
+      try {
+        const savedName = localStorage.getItem('jnplay_name');
+        const savedInst = localStorage.getItem('jnplay_inst');
+        const savedBio = localStorage.getItem('jnplay_bio');
+        if (savedName) document.getElementById('profile-name').textContent = savedName;
+        if (savedInst) document.getElementById('musical-resp').textContent = savedInst;
+        if (savedBio) document.getElementById('profile-bio').textContent = `"${savedBio}"`;
+      } catch (e) {}
+
+      // Sync status simulator
+      const syncStates = [
+        { icon: 'cloud_done', color: 'text-success', text: 'Todo al día' },
+        { icon: 'sync', color: 'text-light-primary', text: 'Guardando...' },
+        { icon: 'cloud_off', color: 'text-light-on-surface-variant', text: 'Sin conexión' },
+        { icon: 'schedule', color: 'text-warning', text: 'Se actualizará al recuperar conexión' }
+      ];
+      let syncIdx = 0;
+      document.getElementById('sync-pill').addEventListener('click', () => {
+        syncIdx = (syncIdx + 1) % syncStates.length;
+        const st = syncStates[syncIdx];
+        const iconEl = document.getElementById('sync-icon');
+        iconEl.textContent = st.icon;
+        iconEl.className = `material-symbols-outlined text-[14px] ${st.color}`;
+        document.getElementById('sync-text').textContent = st.text;
+      });
+
+      // Sheets
+      const sheets = ['sheet-invite', 'sheet-review', 'sheet-teams', 'sheet-notifications', 'sheet-role'];
+      function closeAll() { sheets.forEach((id) => { document.getElementById(id).hidden = true; }); }
+      document.querySelectorAll('.close-sheet').forEach((b) => b.addEventListener('click', closeAll));
+
+      document.getElementById('btn-role-switcher').addEventListener('click', () => { document.getElementById('sheet-role').hidden = false; });
+      document.querySelectorAll('.role-option').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const r = btn.getAttribute('data-role');
+          try { localStorage.setItem('jnplay_role', r); } catch (e) {}
+          applyRole(r);
+          closeAll();
+        });
+      });
+
+      document.getElementById('btn-notifications').addEventListener('click', () => { document.getElementById('sheet-notifications').hidden = false; });
+      document.getElementById('btn-mark-all-read').addEventListener('click', () => {
+        document.querySelectorAll('.notif-unread-dot').forEach((d) => { d.hidden = true; });
+        document.getElementById('notif-dot').hidden = true;
+      });
+
+      document.getElementById('btn-switch-team').addEventListener('click', () => { document.getElementById('sheet-teams').hidden = false; });
+      document.querySelectorAll('.team-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-team');
+          document.getElementById('current-team-name').textContent = t;
+          document.getElementById('team-card-title').textContent = t;
+          closeAll();
+        });
+      });
+
+      document.getElementById('btn-invite-member').addEventListener('click', () => { document.getElementById('sheet-invite').hidden = false; });
+      document.getElementById('btn-copy-link').addEventListener('click', () => { document.getElementById('invite-feedback').hidden = false; });
+      document.getElementById('btn-share-link').addEventListener('click', () => { document.getElementById('invite-feedback').hidden = false; });
+      document.getElementById('btn-revoke-link').addEventListener('click', () => {
+        document.getElementById('invite-feedback').textContent = 'Enlace revocado. Ya no acepta solicitudes.';
+        document.getElementById('invite-feedback').hidden = false;
+      });
+
+      document.getElementById('btn-review-sofia').addEventListener('click', () => { document.getElementById('sheet-review').hidden = false; });
+      document.getElementById('btn-approve-req').addEventListener('click', () => {
+        document.getElementById('req-sofia').hidden = true;
+        document.getElementById('req-approved-msg').hidden = false;
+        const li = document.createElement('li');
+        li.className = 'py-md flex items-center justify-between gap-md';
+        li.innerHTML = '<div class="flex items-center gap-md"><div class="w-[36px] h-[36px] rounded-full bg-light-surface-container text-light-on-surface flex items-center justify-center font-label text-label-md shrink-0">SM</div><div class="flex flex-col"><span class="font-title text-title-md text-light-on-surface">Sofía Mendoza</span><span class="font-body text-body-md text-light-on-surface-variant">Coros · Integrante</span></div></div>';
+        document.getElementById('team-members-list').appendChild(li);
+        closeAll();
+      });
+      document.getElementById('btn-reject-req').addEventListener('click', () => {
+        document.getElementById('req-sofia').hidden = true;
+        closeAll();
+      });
+
+      document.getElementById('btn-run-backup').addEventListener('click', () => {
+        document.getElementById('backup-status').textContent = 'Última: Justo ahora';
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -337,12 +337,13 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
     render(<AppShell dbName={dbName} remoteGateway={gwLider} />);
 
     await waitFor(async () => {
-      expect(await screen.findByRole('heading', { name: 'Equipo Gobernanza UI' })).toBeDefined();
+      expect((await screen.findAllByText(/Equipo Gobernanza UI/i)).length).toBeGreaterThan(0);
     });
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
-    expect(await screen.findByRole('heading', { name: 'Perfil' })).toBeDefined();
-    expect(screen.queryByRole('button', { name: 'Administrar equipo' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    expect(await screen.findByRole('heading', { name: 'Equipo' })).toBeDefined();
+    expect(screen.queryByRole('tab', { name: /Invitar y solicitudes/i })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta y perfil' })[0]);
     expect(screen.queryByRole('button', { name: 'Administración y respaldos' })).toBeNull();
   });
 });

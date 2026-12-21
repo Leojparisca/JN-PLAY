@@ -17,7 +17,7 @@ import {
   getHumanRoleLabel,
   getHumanSyncStatusCopy,
 } from '../../domain/labels';
-import { Service, Song } from '../../domain/models';
+import { Service, Song, ServiceWithDetails, TeamMemberDetails, User } from '../../domain/models';
 import { createCommunicationsAndAuditRepositories } from '../../infrastructure/idb/communicationsAndAuditRepository';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { createIndexedDbRepositories } from '../../infrastructure/idb/repositories';
@@ -44,7 +44,9 @@ import {
   writeSectionToHash,
 } from '../navigation';
 import { AccountAndSyncPanel } from '../components/AccountAndSyncPanel';
-import { AppIcon, IconName } from '../design-system';
+import { AppIcon, Button, IconName, Surface, TextField } from '../design-system';
+import { UserAvatarMenu } from './UserAvatarMenu';
+import { formatLocalIsoDate } from '../../domain/agendaDates';
 import { AdminPage, AdminSectionTab } from '../pages/AdminPage';
 import { AgendaPage } from '../pages/AgendaPage';
 import { HomePage } from '../pages/HomePage';
@@ -57,7 +59,6 @@ import { NotificationPage } from '../pages/NotificationPage';
 import { CommunicationsPanel } from './CommunicationsPanel';
 import { useNotificationInbox } from '../hooks/useNotificationInbox';
 import { canPerformPermissionAction } from '../../domain/permissions';
-import { User } from '../../domain/models';
 
 interface AppShellProps {
   dbName?: string;
@@ -150,8 +151,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [activeSection, setActiveSection] = useState<NavSection>(() => readSectionFromHash());
   const [adminTab, setAdminTab] = useState<AdminSectionTab | null>(null);
   const [showInbox, setShowInbox] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [showCommunications, setShowCommunications] = useState(false);
-  const [showTeamAdmin, setShowTeamAdmin] = useState(false);
+  const [onboardingTeamName, setOnboardingTeamName] = useState('');
+  const [onboardingTeamDesc, setOnboardingTeamDesc] = useState('');
+  const [onboardingSaving, setOnboardingSaving] = useState(false);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
   const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
     const fromSearch = new URLSearchParams(window.location.search).get('invite');
@@ -183,8 +188,16 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [visibleAnnouncements, setVisibleAnnouncements] = useState<AnnouncementView[]>([]);
   const [teamServices, setTeamServices] = useState<Service[]>([]);
   const [teamSongs, setTeamSongs] = useState<Song[]>([]);
+  const [teamMembers, setTeamMembers] = useState<TeamMemberDetails[]>([]);
+  const [teamSetlistsCount, setTeamSetlistsCount] = useState(0);
+  const [publishedVersionsCount, setPublishedVersionsCount] = useState(0);
+  const [openConflictsCount, setOpenConflictsCount] = useState(0);
+  const [hasOpenedStageMode, setHasOpenedStageMode] = useState(() =>
+    typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('jnplay_stage_mode_opened')) : false,
+  );
   const [myAssignments, setMyAssignments] = useState<MemberAssignmentSummary[]>([]);
-  const [practiceSongs, setPracticeSongs] = useState<Array<{ id: string; title: string; key: string }>>([]);
+  const [upcomingServiceDetails, setUpcomingServiceDetails] = useState<ServiceWithDetails | null>(null);
+  const [practiceSongs, setPracticeSongs] = useState<Array<{ id: string; title: string; key: string; bpm?: number | null }>>([]);
   const [selectedSetlistId, setSelectedSetlistId] = useState<string | null>(null);
   const [requestedSetlistVersionId, setRequestedSetlistVersionId] = useState<string | null>(null);
   const [requestedSongId, setRequestedSongId] = useState<string | null>(null);
@@ -203,17 +216,22 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const loadCommunicationsSummary = useCallback(async (teamId: string | null) => {
     if (!teamId) {
       setVisibleAnnouncements([]);
+      setOpenConflictsCount(0);
       return;
     }
     try {
-      const announcements = await communicationsService.listAnnouncements(teamId);
+      const [announcements, conflicts] = await Promise.all([
+        communicationsService.listAnnouncements(teamId),
+        syncAndResourceRepos.listConflictsByTeam(teamId).catch(() => []),
+      ]);
       setVisibleAnnouncements(
         announcements.filter((entry) => entry.lifecycle === 'visible'),
       );
+      setOpenConflictsCount(conflicts.filter((c) => c.estado === 'pendiente').length);
     } catch {
       // Silencioso en barra superior; los errores detallados se muestran en Comunicaciones.
     }
-  }, [communicationsService]);
+  }, [communicationsService, syncAndResourceRepos]);
 
   const refreshWorkspace = useCallback(async () => {
     try {
@@ -350,6 +368,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       if (!cancelled) setPracticeSongs((version?.items ?? []).map(item => ({
         id: item.song_id, title: item.snapshot_contenido_musical.song_titulo,
         key: item.tonalidad_raiz + (item.tonalidad_modo === 'menor' ? 'm' : ''),
+        bpm: item.bpm ?? null,
       })));
     }).catch(() => {});
     return () => { cancelled = true; };
@@ -503,52 +522,99 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     if (!workspace?.activeTeam) {
       setTeamServices([]);
       setTeamSongs([]);
+      setTeamMembers([]);
+      setTeamSetlistsCount(0);
+      setPublishedVersionsCount(0);
+      setUpcomingServiceDetails(null);
       return;
     }
     let cancelled = false;
+    const teamId = workspace.activeTeam.id;
     void agendaService
-      .listServices(workspace.activeTeam.id)
+      .listServices(teamId)
       .then((list) => {
         if (!cancelled) setTeamServices(list);
       })
       .catch(() => {
         if (!cancelled) setTeamServices([]);
       });
-    if (activeSection === 'inicio' && !adminTab && !showAccountAndSync) {
+    if (activeSection === 'inicio' && !adminTab && !showAccountAndSync && !showProfile) {
       void songService
-        .listSongs(workspace.activeTeam.id, { includeArchived: false })
+        .listSongs(teamId, { includeArchived: false })
         .then((list) => {
           if (!cancelled) setTeamSongs(list.map((item) => item.song));
         })
         .catch(() => {
           if (!cancelled) setTeamSongs([]);
         });
+      void teamService
+        .listMembers(teamId)
+        .then((members) => {
+          if (!cancelled) setTeamMembers(members);
+        })
+        .catch(() => {
+          if (!cancelled) setTeamMembers([]);
+        });
+      void setlistService
+        .listSetlists(teamId, { includeArchived: false })
+        .then((lists) => {
+          if (!cancelled) {
+            setTeamSetlistsCount(lists.length);
+            setPublishedVersionsCount(
+              lists.reduce((acc, s) => acc + s.versionsCount, 0),
+            );
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setTeamSetlistsCount(0);
+            setPublishedVersionsCount(0);
+          }
+        });
     }
     return () => {
       cancelled = true;
     };
-  }, [adminTab, activeSection, agendaService, showAccountAndSync, songService, workspace?.activeTeam]);
+  }, [
+    adminTab,
+    activeSection,
+    agendaService,
+    setlistService,
+    showAccountAndSync,
+    showProfile,
+    songService,
+    teamService,
+    workspace?.activeTeam,
+    workspace?.pendingSyncCount,
+    lastSyncedAt,
+  ]);
 
   const upcomingService = useMemo(() => {
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = formatLocalIsoDate(new Date());
     const active = teamServices
       .filter((svc) => svc.estado !== 'cancelado' && svc.estado !== 'finalizado')
       .sort((a, b) => `${a.fecha} ${a.hora_inicio}`.localeCompare(`${b.fecha} ${b.hora_inicio}`));
     return active.find((svc) => svc.fecha >= todayIso) ?? active[0] ?? null;
   }, [teamServices]);
 
-  const nextRehearsal = useMemo(() => {
-    const todayIso = new Date().toISOString().slice(0, 10);
-    const rehearsals = teamServices
-      .filter(
-        (svc) =>
-          svc.tipo_evento === 'ensayo' &&
-          svc.estado !== 'cancelado' &&
-          svc.estado !== 'finalizado',
-      )
-      .sort((a, b) => `${a.fecha} ${a.hora_inicio}`.localeCompare(`${b.fecha} ${b.hora_inicio}`));
-    return rehearsals.find((svc) => svc.fecha >= todayIso) ?? rehearsals[0] ?? null;
-  }, [teamServices]);
+  useEffect(() => {
+    if (!upcomingService || !workspace?.activeTeam || activeSection !== 'inicio') {
+      setUpcomingServiceDetails(null);
+      return;
+    }
+    let cancelled = false;
+    void agendaService
+      .getServiceDetails(upcomingService.id, workspace.activeTeam.id)
+      .then((details) => {
+        if (!cancelled) setUpcomingServiceDetails(details ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setUpcomingServiceDetails(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [agendaService, activeSection, upcomingService, workspace?.activeTeam, lastSyncedAt, workspace?.pendingSyncCount]);
 
   const navIconFor = (id: NavSection): IconName => {
     switch (id) {
@@ -568,11 +634,56 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const navigate = (section: NavSection) => {
     setAdminTab(null);
     setShowInbox(false);
+    setShowProfile(false);
     setShowCommunications(false);
-    setShowTeamAdmin(false);
     setShowAccountAndSync(false);
     setActiveSection(section);
     writeSectionToHash(section);
+  };
+
+  const openStageMode = (versionId: string) => {
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('jnplay_stage_mode_opened', '1');
+      } catch {
+        // Ignorar si localStorage no está disponible
+      }
+    }
+    setHasOpenedStageMode(true);
+    setStageVersionId(versionId);
+  };
+
+  const handleOnboardingCreateTeam = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setOnboardingError(null);
+    if (!onboardingTeamName.trim()) {
+      setOnboardingError('Escribe un nombre para tu equipo de alabanza.');
+      return;
+    }
+    try {
+      setOnboardingSaving(true);
+      setSelectedSetlistId(null);
+      setStageVersionId(null);
+      if (remoteSession && configuredRemote.gateway) {
+        await authAndGovernanceService.createRemoteTeamAndSelect(
+          configuredRemote.gateway,
+          isOnline,
+          { nombre: onboardingTeamName, descripcion: onboardingTeamDesc },
+        );
+        await refreshRemoteSession();
+      } else {
+        await workspaceService.createLocalTeam(onboardingTeamName, onboardingTeamDesc);
+      }
+      setOnboardingTeamName('');
+      setOnboardingTeamDesc('');
+      await refreshWorkspace();
+    } catch (err) {
+      setOnboardingError(
+        err instanceof Error ? err.message : 'No se pudo crear el equipo.',
+      );
+    } finally {
+      setOnboardingSaving(false);
+    }
   };
 
   if (stageVersionId && workspace?.activeTeam) {
@@ -587,111 +698,33 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     );
   }
 
+  const hasActiveTeam = Boolean(workspace?.activeTeam);
+  const syncNeedsAttention =
+    hasActiveTeam &&
+    (!isOnline ||
+      isSyncing ||
+      (workspace?.pendingSyncCount ?? 0) > 0 ||
+      Boolean(lastSyncError) ||
+      openConflictsCount > 0);
+  const discreteSyncLabel = !isOnline
+    ? 'Sin conexión'
+    : openConflictsCount > 0
+      ? `${openConflictsCount} conflicto${openConflictsCount === 1 ? '' : 's'}`
+      : lastSyncError
+        ? 'Revisar sincronización'
+        : isSyncing
+          ? 'Sincronizando…'
+          : `${workspace?.pendingSyncCount ?? 0} pendiente${(workspace?.pendingSyncCount ?? 0) === 1 ? '' : 's'}`;
+  const avatarDisplayName =
+    profileUser?.nombre?.trim() ||
+    remoteSession?.email?.split('@')[0] ||
+    workspace?.activeTeam?.nombre ||
+    'JN PLAY';
+
   return (
     <div className="app-shell">
-      <aside className="app-nav-desktop" aria-label="Navegación principal">
-        <div className="brand-wordmark">
-          <span className="brand-badge-jn" aria-hidden="true">
-            JN
-          </span>
-          <div>
-            <span className="brand-mark">JN PLAY</span>
-            {workspace?.activeTeam && (
-              <span className="brand-sub">
-                {workspace.activeTeam.nombre}
-                {activeRemoteMembership
-                  ? ` · ${
-                      activeRemoteMembership.estado === 'activa'
-                        ? getHumanRoleLabel(activeRemoteMembership.rol)
-                        : 'Pendiente'
-                    }`
-                  : ''}
-              </span>
-            )}
-          </div>
-        </div>
-
-        <ul className="nav-list">
-          {NAV_ITEMS.map((item) => {
-            const isCurrent =
-              adminTab === null && !showAccountAndSync && activeSection === item.id;
-            return (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className={isCurrent ? 'nav-btn nav-btn-active' : 'nav-btn'}
-                  aria-current={isCurrent && !showInbox ? 'page' : undefined}
-                  onClick={() => navigate(item.id)}
-                >
-                  <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
-                  <span>{item.label}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-
-        <div className="nav-status-box">
-          {workspace?.activeTeam && (
-            <button
-              type="button"
-              className="mmw-btn mmw-btn--secondary mmw-btn--sm"
-              onClick={() => {
-                setShowAccountAndSync(false);
-                setAdminTab(null);
-                setShowInbox(true);
-                setShowCommunications(false);
-              }}
-            >
-              <AppIcon name="bell" size={18} /><span>Notificaciones</span>
-              {unreadNotificationsCount > 0 && <span className="notif-badge">{unreadNotificationsCount}</span>}
-            </button>
-          )}
-          {canAdminTeam && <button
-            type="button"
-            className="mmw-btn mmw-btn--secondary mmw-btn--sm"
-            onClick={() => {
-              setShowAccountAndSync(false);
-              setAdminTab('resumen');
-            }}
-          >
-            <AppIcon name="settings" size={16} />
-            <span>Administración y respaldos</span>
-          </button>}
-          <button
-            type="button"
-            className="mmw-btn mmw-btn--secondary mmw-btn--sm"
-            onClick={() => {
-              setAdminTab(null);
-              setShowAccountAndSync(true);
-            }}
-          >
-            <AppIcon name="person" size={16} />
-            <span>Mi cuenta</span>
-          </button>
-          <div>
-            <p
-              className={
-                appSyncStatus === 'error'
-                  ? 'status-dot status-offline'
-                  : isOnline
-                    ? 'status-dot status-online'
-                    : 'status-dot status-offline'
-              }
-            >
-              {syncCopy.label}
-            </p>
-            <p className="status-caption">
-              {remoteSession
-                ? `${remoteSession.email} · ${syncCopy.caption}`
-                : syncCopy.caption}
-            </p>
-          </div>
-        </div>
-      </aside>
-
-      <div className="app-content-wrap">
-        <header className="mobile-topbar">
+      {hasActiveTeam && (
+        <aside className="app-nav-desktop" aria-label="Navegación principal">
           <div className="brand-wordmark">
             <span className="brand-badge-jn" aria-hidden="true">
               JN
@@ -699,49 +732,236 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
             <div>
               <span className="brand-mark">JN PLAY</span>
               {workspace?.activeTeam && (
-                <span className="brand-sub">{workspace.activeTeam.nombre}</span>
+                <span className="brand-sub">
+                  {workspace.activeTeam.nombre}
+                  {activeRemoteMembership
+                    ? ` · ${
+                        activeRemoteMembership.estado === 'activa'
+                          ? getHumanRoleLabel(activeRemoteMembership.rol)
+                          : 'Pendiente'
+                      }`
+                    : ''}
+                </span>
               )}
             </div>
           </div>
-          <div className="mobile-topbar-actions">
-            {workspace?.activeTeam && (
+
+          <ul className="nav-list">
+            {NAV_ITEMS.map((item) => {
+              const isCurrent =
+                adminTab === null &&
+                !showAccountAndSync &&
+                !showProfile &&
+                !showInbox &&
+                !showCommunications &&
+                activeSection === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={isCurrent ? 'nav-btn nav-btn-active' : 'nav-btn'}
+                    aria-current={isCurrent ? 'page' : undefined}
+                    onClick={() => navigate(item.id)}
+                  >
+                    <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
+                    <span>{item.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="nav-status-box">
+            {syncNeedsAttention && (
+              <button
+                type="button"
+                className="mmw-btn mmw-btn--secondary mmw-btn--sm"
+                onClick={() => {
+                  setAdminTab(null);
+                  setShowProfile(false);
+                  setShowAccountAndSync(true);
+                }}
+              >
+                <span
+                  className={`mmw-chip ${
+                    lastSyncError || openConflictsCount > 0 || !isOnline
+                      ? 'mmw-chip--danger'
+                      : 'mmw-chip--warning'
+                  }`}
+                >
+                  {discreteSyncLabel}
+                </span>
+              </button>
+            )}
+            <UserAvatarMenu
+              variant="sidebar"
+              userName={avatarDisplayName}
+              userEmail={remoteSession?.email ?? profileUser?.email ?? undefined}
+              avatarUrl={profileUser?.avatar_url ?? undefined}
+              activeTeam={workspace?.activeTeam}
+              teams={workspace?.teams ?? []}
+              canAdminTeam={canAdminTeam}
+              unreadNotificationsCount={unreadNotificationsCount}
+              syncNeedsAttention={syncNeedsAttention}
+              syncLabel={syncNeedsAttention ? discreteSyncLabel : syncCopy.label}
+              syncTone={
+                syncCopy.tone === 'danger' || openConflictsCount > 0
+                  ? 'danger'
+                  : syncCopy.tone === 'warning'
+                    ? 'warning'
+                    : syncCopy.tone === 'success'
+                      ? 'success'
+                      : 'neutral'
+              }
+              authenticated={Boolean(remoteSession)}
+              onOpenProfile={() => {
+                setAdminTab(null);
+                setShowAccountAndSync(false);
+                setShowInbox(false);
+                setShowCommunications(false);
+                setShowProfile(true);
+              }}
+              onOpenAccountAndSync={() => {
+                setAdminTab(null);
+                setShowProfile(false);
+                setShowInbox(false);
+                setShowCommunications(false);
+                setShowAccountAndSync(true);
+              }}
+              onOpenNotifications={() => {
+                setAdminTab(null);
+                setShowProfile(false);
+                setShowAccountAndSync(false);
+                setShowCommunications(false);
+                setShowInbox(true);
+              }}
+              onOpenAdmin={() => {
+                setShowProfile(false);
+                setShowAccountAndSync(false);
+                setShowInbox(false);
+                setShowCommunications(false);
+                setAdminTab('resumen');
+              }}
+              onSelectTeam={async (teamId) => {
+                setSelectedSetlistId(null);
+                setStageVersionId(null);
+                await workspaceService.selectActiveTeam(teamId);
+                await refreshWorkspace();
+              }}
+            />
+          </div>
+        </aside>
+      )}
+
+      <div className="app-content-wrap">
+        {hasActiveTeam && (
+          <header className="mobile-topbar">
+            <div className="brand-wordmark">
+              <span className="brand-badge-jn" aria-hidden="true">
+                JN
+              </span>
+              <div>
+                <span className="brand-mark">JN PLAY</span>
+                {workspace?.activeTeam && (
+                  <span className="brand-sub">{workspace.activeTeam.nombre}</span>
+                )}
+              </div>
+            </div>
+            <div className="jn-mobile-topbar-right">
+              {syncNeedsAttention && (
+                <button
+                  type="button"
+                  className={`mmw-chip ${
+                    lastSyncError || openConflictsCount > 0 || !isOnline
+                      ? 'mmw-chip--danger'
+                      : 'mmw-chip--warning'
+                  }`}
+                  style={{ border: 'none', cursor: 'pointer' }}
+                  onClick={() => {
+                    setAdminTab(null);
+                    setShowProfile(false);
+                    setShowAccountAndSync(true);
+                  }}
+                >
+                  {discreteSyncLabel}
+                </button>
+              )}
               <button
                 type="button"
                 className="notification-bell"
                 aria-label={`Notificaciones sin leer: ${unreadNotificationsCount}`}
                 onClick={() => {
                   setShowAccountAndSync(false);
+                  setShowProfile(false);
                   setAdminTab(null);
                   setShowInbox(true);
                   setShowCommunications(false);
                 }}
               >
-                <AppIcon name="bell" />{unreadNotificationsCount > 0 && <span className="notif-badge">{unreadNotificationsCount}</span>}
+                <AppIcon name="bell" />
+                {unreadNotificationsCount > 0 && (
+                  <span className="notif-badge">{unreadNotificationsCount}</span>
+                )}
               </button>
-            )}
-            <button
-              type="button"
-              className="mmw-btn mmw-btn--secondary mmw-btn--sm"
-              onClick={() => {
-                setAdminTab(null);
-                setShowAccountAndSync(true);
-              }}
-            >
-              {remoteSession ? 'Mi cuenta' : 'Entrar'}
-            </button>
-            <span
-              className={`mmw-chip ${
-                syncCopy.tone === 'success'
-                  ? 'mmw-chip--success'
-                  : syncCopy.tone === 'danger'
-                    ? 'mmw-chip--danger'
-                    : 'mmw-chip--warning'
-              }`}
-            >
-              {syncCopy.label}
-            </span>
-          </div>
-        </header>
+              <UserAvatarMenu
+                variant="compact"
+                userName={avatarDisplayName}
+                userEmail={remoteSession?.email ?? profileUser?.email ?? undefined}
+                avatarUrl={profileUser?.avatar_url ?? undefined}
+                activeTeam={workspace?.activeTeam}
+                teams={workspace?.teams ?? []}
+                canAdminTeam={canAdminTeam}
+                unreadNotificationsCount={unreadNotificationsCount}
+                syncNeedsAttention={syncNeedsAttention}
+                syncLabel={syncNeedsAttention ? discreteSyncLabel : syncCopy.label}
+                syncTone={
+                  syncCopy.tone === 'danger' || openConflictsCount > 0
+                    ? 'danger'
+                    : syncCopy.tone === 'warning'
+                      ? 'warning'
+                      : syncCopy.tone === 'success'
+                        ? 'success'
+                        : 'neutral'
+                }
+                authenticated={Boolean(remoteSession)}
+                onOpenProfile={() => {
+                  setAdminTab(null);
+                  setShowAccountAndSync(false);
+                  setShowInbox(false);
+                  setShowCommunications(false);
+                  setShowProfile(true);
+                }}
+                onOpenAccountAndSync={() => {
+                  setAdminTab(null);
+                  setShowProfile(false);
+                  setShowInbox(false);
+                  setShowCommunications(false);
+                  setShowAccountAndSync(true);
+                }}
+                onOpenNotifications={() => {
+                  setAdminTab(null);
+                  setShowProfile(false);
+                  setShowAccountAndSync(false);
+                  setShowCommunications(false);
+                  setShowInbox(true);
+                }}
+                onOpenAdmin={() => {
+                  setShowProfile(false);
+                  setShowAccountAndSync(false);
+                  setShowInbox(false);
+                  setShowCommunications(false);
+                  setAdminTab('resumen');
+                }}
+                onSelectTeam={async (teamId) => {
+                  setSelectedSetlistId(null);
+                  setStageVersionId(null);
+                  await workspaceService.selectActiveTeam(teamId);
+                  await refreshWorkspace();
+                }}
+              />
+            </div>
+          </header>
+        )}
 
         <main className="app-main">
           {initError && (
@@ -753,6 +973,88 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           {!workspace && !initError ? (
             <div className="surface-well" role="status">
               Cargando tu espacio musical…
+            </div>
+          ) : workspace && !workspace.activeTeam && !showAccountAndSync ? (
+            <div className="jn-onboarding-shell">
+              <div className="jn-onboarding-card">
+                <div className="jn-onboarding-brand">
+                  <span className="jn-onboarding-mark" aria-hidden="true">JN</span>
+                  <div>
+                    <h1 style={{ margin: 0 }}>JN PLAY</h1>
+                    <p className="page-subtitle" style={{ margin: 0 }}>
+                      Organiza tu equipo de alabanza en un solo lugar.
+                    </p>
+                  </div>
+                </div>
+
+                {myJoinRequests.some((r) => r.request.estado === 'pendiente') && (
+                  <div className="mmw-notice mmw-notice--info" role="status">
+                    <strong>
+                      Solicitud enviada a{' '}
+                      {myJoinRequests.find((r) => r.request.estado === 'pendiente')?.team_nombre}.
+                    </strong>{' '}
+                    Un administrador debe aprobarla para darte acceso.
+                  </div>
+                )}
+
+                <div className="jn-onboarding-paths">
+                  <Surface variant="elevated">
+                    <form onSubmit={handleOnboardingCreateTeam} className="stack-md">
+                      <div>
+                        <h2 style={{ margin: 0 }}>Crear mi equipo de alabanza</h2>
+                        <p className="empty-hint" style={{ marginTop: '4px' }}>
+                          Empieza hoy con tus canciones, setlists y agenda disponibles sin conexión.
+                        </p>
+                      </div>
+                      {onboardingError && (
+                        <div className="mmw-notice mmw-notice--danger" role="alert">
+                          {onboardingError}
+                        </div>
+                      )}
+                      <TextField
+                        id="onboarding-team-name"
+                        label="Nombre del equipo"
+                        placeholder="Ej. Ministerio de Alabanza"
+                        value={onboardingTeamName}
+                        onChange={(e) => setOnboardingTeamName(e.target.value)}
+                      />
+                      <TextField
+                        id="onboarding-team-desc"
+                        label="Descripción (opcional)"
+                        placeholder="Ej. Cultos dominicales y ensayos"
+                        value={onboardingTeamDesc}
+                        onChange={(e) => setOnboardingTeamDesc(e.target.value)}
+                      />
+                      <Button type="submit" variant="primary" disabled={onboardingSaving}>
+                        {onboardingSaving ? 'Creando equipo…' : 'Crear equipo'}
+                      </Button>
+                    </form>
+                  </Surface>
+
+                  <Surface variant="subtle">
+                    <div className="stack-sm">
+                      <div>
+                        <h2 style={{ margin: 0 }}>Tengo una invitación o cuenta</h2>
+                        <p className="empty-hint" style={{ marginTop: '4px' }}>
+                          Inicia sesión o ingresa con el enlace o código que compartió tu administrador.
+                        </p>
+                      </div>
+                      <div className="button-row">
+                        <Button
+                          variant="secondary"
+                          onClick={() => {
+                            setAdminTab(null);
+                            setShowProfile(false);
+                            setShowAccountAndSync(true);
+                          }}
+                        >
+                          Tengo una invitación o cuenta
+                        </Button>
+                      </div>
+                    </div>
+                  </Surface>
+                </div>
+              </div>
             </div>
           ) : workspace ? (
             showAccountAndSync ? (
@@ -798,6 +1100,40 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   navigate('inicio');
                 }}
               />
+            ) : showProfile && workspace.activeTeam ? (
+              <>
+                <button
+                  type="button"
+                  className="st-back-link"
+                  onClick={() => setShowProfile(false)}
+                >
+                  <AppIcon name="arrow_back" /> Volver
+                </button>
+                <ProfilePage
+                  team={workspace.activeTeam}
+                  membership={activeRemoteMembership}
+                  user={profileUser}
+                  teams={remoteTeams}
+                  service={teamService}
+                  gateway={configuredRemote.gateway}
+                  online={isOnline}
+                  authenticated={Boolean(remoteSession)}
+                  onDataChanged={refreshWorkspace}
+                  onUpdated={updateProfileUser}
+                  onAdmin={() => {
+                    setShowProfile(false);
+                    navigate('equipo');
+                  }}
+                  onAccount={() => {
+                    setShowProfile(false);
+                    setShowAccountAndSync(true);
+                  }}
+                  onSelectTeam={async (id) => {
+                    await workspaceService.selectActiveTeam(id);
+                    await refreshWorkspace();
+                  }}
+                />
+              </>
             ) : showCommunications && workspace.activeTeam && canPerformPermissionAction('announcement:write', { membership: activeRemoteMembership }) ? (
               <CommunicationsPanel teamId={workspace.activeTeam.id} services={teamServices}
                 communicationsService={communicationsService}
@@ -846,20 +1182,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     workspace={workspace}
                     isOnline={isOnline}
                     syncStatus={appSyncStatus}
-                    remoteSyncLabel={syncCopy.label}
                     myJoinRequests={myJoinRequests}
-                    remoteTeams={remoteTeams}
-                    onCreateTeam={async (nombre, desc) => {
-                      setSelectedSetlistId(null);
-                      setStageVersionId(null);
-                      if (remoteSession && configuredRemote.gateway) {
-                        await authAndGovernanceService.createRemoteTeamAndSelect(configuredRemote.gateway, isOnline, { nombre, descripcion: desc });
-                        await refreshRemoteSession();
-                      } else {
-                        await workspaceService.createLocalTeam(nombre, desc);
-                      }
-                      await refreshWorkspace();
-                    }}
                     onSelectTeam={async (teamId) => {
                       setSelectedSetlistId(null);
                       setStageVersionId(null);
@@ -869,23 +1192,47 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     onNavigateToSongs={() => navigate('canciones')}
                     onNavigateToSetlists={() => navigate('setlists')}
                     onNavigateToAgenda={() => navigate('agenda')}
-                    onNavigateToTeam={() => navigate('equipo')}
+                    onOpenServiceInAgenda={(serviceId) => {
+                      setRequestedServiceId(serviceId);
+                      navigate('agenda');
+                    }}
+                    onPrepareSetlist={() => navigate('setlists')}
                     upcomingService={upcomingService}
-                    nextRehearsal={nextRehearsal}
-                    recentSongs={teamSongs.slice(0, 3)}
+                    upcomingServiceDetails={upcomingServiceDetails}
+                    teamServices={teamServices}
+                    teamMembers={teamMembers}
+                    teamSongsCount={teamSongs.length}
+                    teamSetlistsCount={teamSetlistsCount}
+                    publishedVersionsCount={publishedVersionsCount}
+                    hasOpenedStageMode={hasOpenedStageMode}
+                    recentSongs={teamSongs.slice(0, 4)}
                     myAssignments={myAssignments}
                     practiceSongs={practiceSongs}
+                    profileDisplayName={profileUser?.nombre ?? remoteSession?.email?.split('@')[0] ?? null}
                     activeRemoteMembership={activeRemoteMembership}
-                    sessionEmail={remoteSession?.email ?? null}
                     onOpenSong={(songId) => {
                       setRequestedSongId(songId);
                       navigate('canciones');
                     }}
-                    onOpenStageMode={(versionId) => setStageVersionId(versionId)}
-                    unreadNotificationsCount={unreadNotificationsCount}
+                    onOpenStageMode={openStageMode}
+                    onRespondToAssignment={async ({ assignmentId, serviceId, membershipId, respuesta }) => {
+                      if (!workspace.activeTeam) return;
+                      await agendaService.registerParticipation({
+                        assignmentId,
+                        serviceId,
+                        teamId: workspace.activeTeam.id,
+                        membershipId,
+                        respuesta,
+                      });
+                      await refreshWorkspace();
+                      const refreshedDetails = await agendaService.getServiceDetails(
+                        serviceId,
+                        workspace.activeTeam.id,
+                      );
+                      setUpcomingServiceDetails(refreshedDetails ?? null);
+                    }}
                     visibleAnnouncements={visibleAnnouncements}
                     onOpenCommunications={() => setShowInbox(true)}
-                    onOpenAdmin={canAdminTeam ? (tab = 'resumen') => setAdminTab(tab) : undefined}
                     onOpenAccountAndSync={() => setShowAccountAndSync(true)}
                   />
                 )}
@@ -939,7 +1286,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     setRequestedSongId(songId);
                     navigate('canciones');
                   }}
-                  onOpenStageMode={(versionId) => setStageVersionId(versionId)}
+                  onOpenStageMode={openStageMode}
                   onGoHome={() => navigate('inicio')}
                 />
               )}
@@ -957,25 +1304,13 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   isOnline={isOnline}
                   activeRemoteMembership={activeRemoteMembership}
                   onPendingChange={refreshWorkspace}
-                  onOpenStageMode={(versionId) => setStageVersionId(versionId)}
+                  onOpenStageMode={openStageMode}
                   onGoHome={() => navigate('inicio')}
                 />
               )}
 
-              {activeSection === 'equipo' && !showTeamAdmin && (
-                <ProfilePage team={workspace.activeTeam} membership={activeRemoteMembership} user={profileUser}
-                  teams={remoteTeams} service={teamService} gateway={configuredRemote.gateway} online={isOnline}
-                  authenticated={Boolean(remoteSession)}
-                  onDataChanged={refreshWorkspace}
-                  onUpdated={updateProfileUser}
-                  onAdmin={() => { if (canAdminTeam) setShowTeamAdmin(true); }}
-                  onAccount={() => setShowAccountAndSync(true)}
-                  onSelectTeam={async id => { await workspaceService.selectActiveTeam(id); await refreshWorkspace(); }} />
-              )}
-              {activeSection === 'equipo' && showTeamAdmin && canAdminTeam && (
-                <><button type="button" className="st-back-link" onClick={() => setShowTeamAdmin(false)}>
-                  <AppIcon name="arrow_back" /> Volver a mi perfil
-                </button><TeamPage
+              {activeSection === 'equipo' && (
+                <TeamPage
                   activeTeam={workspace.activeTeam}
                   teamService={teamService}
                   authService={authAndGovernanceService}
@@ -993,11 +1328,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   onTeamGovernanceUpdated={refreshRemoteSession}
                   onOpenAccount={() => {
                     setAdminTab(null);
+                    setShowProfile(false);
                     setShowAccountAndSync(true);
                   }}
                   onPendingChange={refreshWorkspace}
                   onGoHome={() => navigate('inicio')}
-                /></>
+                />
               )}
               </>
             )
@@ -1005,24 +1341,31 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         </main>
       </div>
 
-      <nav className="app-nav-mobile" aria-label="Navegación inferior">
-        {NAV_ITEMS.map((item) => {
-          const isCurrent =
-            adminTab === null && !showAccountAndSync && activeSection === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              className={isCurrent ? 'nav-tab nav-tab-active' : 'nav-tab'}
-              aria-current={isCurrent ? 'page' : undefined}
-              onClick={() => navigate(item.id)}
-            >
-              <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
-      </nav>
+      {hasActiveTeam && (
+        <nav className="app-nav-mobile" aria-label="Navegación inferior">
+          {NAV_ITEMS.map((item) => {
+            const isCurrent =
+              adminTab === null &&
+              !showAccountAndSync &&
+              !showProfile &&
+              !showInbox &&
+              !showCommunications &&
+              activeSection === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={isCurrent ? 'nav-tab nav-tab-active' : 'nav-tab'}
+                aria-current={isCurrent ? 'page' : undefined}
+                onClick={() => navigate(item.id)}
+              >
+                <AppIcon name={navIconFor(item.id)} size={20} filled={isCurrent} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 };

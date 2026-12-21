@@ -171,35 +171,72 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </a>
             </li>
             <li>
-              <a href="../equipo/Equipo.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
-                <span data-design-text-token="label-lg">Equipo</span>
+              <a href="../desktop-perfil/PerfilDesktop.html" class="flex items-center gap-md px-md py-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-lg">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">person</span>
+                <span data-design-text-token="label-lg">Perfil</span>
               </a>
             </li>
           </ul>
         </nav>
       </div>
 
-      <div class="pt-lg border-t border-light-outline-variant flex items-center gap-md px-sm">
+      <a href="../desktop-perfil/PerfilDesktop.html" class="pt-lg border-t border-light-outline-variant flex items-center gap-md px-sm hover:opacity-80 transition-opacity">
         <div class="w-[36px] h-[36px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-label text-label-md">MV</div>
         <div class="flex flex-col min-w-0">
           <span class="font-title text-body-md text-light-on-surface truncate">Mateo Vargas</span>
           <span class="font-label text-label-md text-light-on-surface-variant">Teclado · Alabanza Central</span>
         </div>
-      </div>
+      </a>
     </aside>
 
     <!-- Main Workspace -->
     <main class="flex-1 px-3xl py-2xl max-w-5xl">
-      <header class="pb-xl border-b border-light-outline-variant flex items-end justify-between">
+      <header class="pb-xl border-b border-light-outline-variant flex items-end justify-between gap-lg relative">
         <div class="flex flex-col gap-xs">
-          <span class="font-label text-label-md text-light-on-surface-variant">Alabanza Central</span>
+          <div class="flex items-center gap-sm">
+            <span class="font-label text-label-md text-light-on-surface-variant">Alabanza Central</span>
+            <span class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-success-container text-on-success-container font-label text-[11px] font-medium">
+              <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+              Sincronizado
+            </span>
+          </div>
           <h1 data-design-text-token="display-lg" class="font-display text-display-lg text-light-on-surface">Hola, Mateo</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Esta es tu semana musical.</p>
         </div>
-        <a href="../modo-escenario/ModoEscenario.html" class="inline-flex items-center gap-sm px-lg py-md min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
-          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fullscreen</span>
-          <span>Abrir Modo Escenario</span>
-        </a>
+        <div class="flex items-center gap-sm">
+          <button type="button" id="btn-desktop-notif" aria-label="Notificaciones" class="relative w-[44px] h-[44px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface flex items-center justify-center hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span id="desktop-notif-badge" class="absolute top-2 right-2 w-2 h-2 rounded-full bg-jn-red ring-2 ring-light-surface"></span>
+          </button>
+          <a href="../modo-escenario/ModoEscenario.html" class="inline-flex items-center gap-sm px-lg py-md min-h-[44px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">fullscreen</span>
+            <span>Abrir Modo Escenario</span>
+          </a>
+        </div>
+
+        <!-- Desktop Notifications Popover -->
+        <div id="popover-notif" hidden class="absolute right-0 top-full mt-sm w-[360px] bg-light-surface rounded-lg border border-light-outline-variant p-lg z-30 flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <span class="font-title text-title-md text-light-on-surface">Notificaciones</span>
+            <button type="button" id="btn-desktop-mark-read" class="font-label text-label-md text-light-primary hover:underline">Marcar todo leído</button>
+          </div>
+          <div class="divide-y divide-light-outline-variant border-y border-light-outline-variant">
+            <a href="../desktop-setlist-editor/SetlistEditorDesktop.html" class="py-sm flex items-start gap-sm">
+              <span class="desktop-notif-dot w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-body-md text-light-on-surface">Setlist dominical publicado</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Hace 18 min · Camila Rojas</span>
+              </div>
+            </a>
+            <a href="../agenda/Agenda.html" class="py-sm flex items-start gap-sm">
+              <span class="desktop-notif-dot w-2 h-2 rounded-full bg-light-primary mt-2 shrink-0"></span>
+              <div class="flex flex-col">
+                <span class="font-title text-body-md text-light-on-surface">Recordatorio: Ensayo general</span>
+                <span class="font-label text-label-md text-light-on-surface-variant">Jueves 7:30 p. m. · Templo principal</span>
+              </div>
+            </a>
+          </div>
+        </div>
       </header>
 
       <div class="grid grid-cols-12 gap-2xl pt-2xl">
@@ -291,6 +328,21 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
     </main>
   </div>
+  <script>
+    (function () {
+      const btnNotif = document.getElementById('btn-desktop-notif');
+      const popover = document.getElementById('popover-notif');
+      const badge = document.getElementById('desktop-notif-badge');
+      btnNotif.addEventListener('click', () => { popover.hidden = !popover.hidden; });
+      document.getElementById('btn-desktop-mark-read').addEventListener('click', () => {
+        document.querySelectorAll('.desktop-notif-dot').forEach((d) => {
+          d.classList.remove('bg-light-primary');
+          d.classList.add('bg-transparent');
+        });
+        badge.hidden = true;
+      });
+    })();
+  </script>
 
 
 </body></html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="es"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editar Perfil — JN PLAY</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'near-black': '#050505',
+        'pure-white': '#FFFFFF',
+        'jn-blue': '#004DA8',
+        'jn-red': '#AA0E1B',
+        'success': '#136F3A',
+        'on-success': '#FFFFFF',
+        'success-container': '#E6F4EC',
+        'on-success-container': '#0B3D20',
+        'warning': '#9A5B00',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3DC',
+        'on-warning-container': '#4D2C00',
+        'light-primary': '#004DA8',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#EDF0FF',
+        'light-on-primary-container': '#002E6A',
+        'light-secondary': '#36466A',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#F0F0F6',
+        'light-on-secondary-container': '#1E3052',
+        'light-error': '#AA0E1B',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFEDEB',
+        'light-on-error-container': '#68000A',
+        'light-surface': '#FFFFFF',
+        'light-surface-container-low': '#F7F8FA',
+        'light-surface-container': '#F0F0F6',
+        'light-surface-container-high': '#E2E2E7',
+        'light-on-surface': '#050505',
+        'light-on-surface-variant': '#45474B',
+        'light-outline': '#76777C',
+        'light-outline-variant': '#E2E2E7',
+        'dark-primary': '#81AAFF',
+        'dark-on-primary': '#001A42',
+        'dark-primary-container': '#002E6A',
+        'dark-on-primary-container': '#D8E2FF',
+        'dark-secondary': '#9AABD4',
+        'dark-on-secondary': '#061B3C',
+        'dark-secondary-container': '#1E3052',
+        'dark-on-secondary-container': '#D8E2FF',
+        'dark-error': '#FF8981',
+        'dark-on-error': '#410004',
+        'dark-error-container': '#68000A',
+        'dark-on-error-container': '#FFDAD7',
+        'dark-surface': '#0D0E12',
+        'dark-surface-container-low': '#15171C',
+        'dark-surface-container': '#1A1C20',
+        'dark-surface-container-high': '#2E3035',
+        'dark-on-surface': '#FFFFFF',
+        'dark-on-surface-variant': '#C6C6CB',
+        'dark-outline': '#8F9096',
+        'dark-outline-variant': '#2E3035',
+      },
+      borderRadius: {
+        'none': '0px',
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '14px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        '3xl': '48px',
+        'page-x': '20px',
+        'section-y': '28px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Text"', 'sans-serif'],
+        'headline': ['"Red Hat Text"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+        'stage': ['"Instrument Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'stage-lyric': ['24px', { lineHeight: '36px', letterSpacing: '-0.2px', fontWeight: '500' }],
+        'stage-chord': ['16px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'sheet-enter': '220ms',
+        'sheet-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'sheet-enter': '0ms',
+        'sheet-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'sheet-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'sheet-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col max-w-md mx-auto bg-light-surface" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header with Automatic Sync Indicator -->
+    <header class="px-page-x pt-lg pb-md flex items-center justify-between border-b border-light-outline-variant sticky top-0 z-20 bg-light-surface">
+      <a href="../perfil/Perfil.html" class="inline-flex items-center gap-xs min-h-[40px] text-light-on-surface hover:text-light-primary font-label text-label-lg">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+        <span>Perfil</span>
+      </a>
+      <button type="button" id="toggle-offline-sim" class="inline-flex items-center gap-xs px-sm py-xs rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-md text-light-on-surface-variant">
+        <span id="edit-sync-icon" class="material-symbols-outlined text-[14px] text-success" aria-hidden="true">cloud_done</span>
+        <span id="edit-sync-text">Todo al día</span>
+      </button>
+    </header>
+
+    <!-- Main Editor -->
+    <main class="flex-1 px-page-x py-xl pb-[104px] flex flex-col gap-2xl">
+      <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface">Editar perfil</h1>
+
+      <!-- Natural Profile Photograph Experience -->
+      <section aria-label="Fotografía de perfil" class="flex flex-col items-center gap-lg p-lg rounded-lg bg-light-surface-container-low border border-light-outline-variant">
+        <div id="photo-preview" class="w-[88px] h-[88px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-display text-headline-lg overflow-hidden">
+          <span id="photo-initials">MV</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-sm">
+          <label class="cursor-pointer inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">photo_camera</span>
+            <span>Cambiar foto</span>
+            <input id="photo-input" type="file" accept="image/*" class="sr-only">
+          </label>
+          <button type="button" id="btn-crop-photo" class="inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">crop</span>
+            <span>Ajustar encuadre</span>
+          </button>
+          <button type="button" id="btn-remove-photo" class="inline-flex items-center gap-xs px-md py-sm min-h-[40px] rounded text-light-error font-label text-label-md hover:bg-light-error-container">
+            Quitar
+          </button>
+        </div>
+
+        <div id="crop-controls" hidden class="w-full flex flex-col gap-xs pt-sm border-t border-light-outline-variant">
+          <label for="zoom-range" class="font-label text-label-md text-light-on-surface-variant">Acercar y centrar</label>
+          <input id="zoom-range" type="range" min="100" max="150" value="110" class="w-full accent-light-primary">
+        </div>
+      </section>
+
+      <!-- Simple Profile Fields -->
+      <form id="profile-form" class="flex flex-col gap-lg">
+        <div class="flex flex-col gap-xs">
+          <label for="edit-name" class="font-label text-label-md text-light-on-surface">Nombre visible</label>
+          <input id="edit-name" type="text" value="Mateo Vargas" required class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="edit-inst" class="font-label text-label-md text-light-on-surface">Instrumento o voz principal</label>
+          <select id="edit-inst" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            <option selected>Teclado (principal) · Coros</option>
+            <option>Voz principal</option>
+            <option>Guitarra acústica y eléctrica</option>
+            <option>Bajo</option>
+            <option>Batería</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-xs">
+          <label for="edit-bio" class="font-label text-label-md text-light-on-surface">Descripción breve (opcional)</label>
+          <input id="edit-bio" type="text" value="Sirviendo con música." maxlength="80" class="w-full min-h-[44px] px-md py-sm rounded bg-light-surface-container-low border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+
+        <details class="border-t border-light-outline-variant pt-md">
+          <summary class="cursor-pointer font-label text-label-lg text-light-primary">Otras capacidades musicales (opcional)</summary>
+          <div class="pt-md flex flex-wrap gap-sm">
+            <span class="px-md py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">Dirección vocal</span>
+            <span class="px-md py-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">Secuencias</span>
+            <span class="px-md py-xs rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-md">Guitarra acústica</span>
+          </div>
+        </details>
+      </form>
+
+      <div id="save-feedback" hidden class="p-md rounded bg-success-container text-on-success-container font-body text-body-md flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+        <span id="save-feedback-text">Cambios guardados y sincronizados.</span>
+      </div>
+    </main>
+
+    <!-- Sticky Save Bar -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant px-page-x py-md">
+      <div class="max-w-md mx-auto">
+        <button type="button" id="btn-save-profile" class="w-full min-h-[48px] px-lg rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-near-black transition-colors">
+          Guardar cambios
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      let offlineMode = false;
+      const syncIcon = document.getElementById('edit-sync-icon');
+      const syncText = document.getElementById('edit-sync-text');
+
+      document.getElementById('toggle-offline-sim').addEventListener('click', () => {
+        offlineMode = !offlineMode;
+        if (offlineMode) {
+          syncIcon.textContent = 'cloud_off';
+          syncIcon.className = 'material-symbols-outlined text-[14px] text-light-on-surface-variant';
+          syncText.textContent = 'Sin conexión';
+        } else {
+          syncIcon.textContent = 'cloud_done';
+          syncIcon.className = 'material-symbols-outlined text-[14px] text-success';
+          syncText.textContent = 'Todo al día';
+        }
+      });
+
+      document.getElementById('btn-crop-photo').addEventListener('click', () => {
+        const c = document.getElementById('crop-controls');
+        c.hidden = !c.hidden;
+      });
+
+      document.getElementById('btn-remove-photo').addEventListener('click', () => {
+        document.getElementById('photo-preview').className = 'w-[88px] h-[88px] rounded-full bg-near-black text-pure-white flex items-center justify-center font-display text-headline-lg overflow-hidden';
+        document.getElementById('photo-initials').textContent = 'MV';
+      });
+
+      document.getElementById('photo-input').addEventListener('change', () => {
+        document.getElementById('photo-preview').className = 'w-[88px] h-[88px] rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-display text-headline-lg overflow-hidden';
+        document.getElementById('photo-initials').textContent = 'Foto';
+      });
+
+      document.getElementById('btn-save-profile').addEventListener('click', () => {
+        try {
+          localStorage.setItem('jnplay_name', document.getElementById('edit-name').value.trim());
+          localStorage.setItem('jnplay_inst', document.getElementById('edit-inst').value);
+          localStorage.setItem('jnplay_bio', document.getElementById('edit-bio').value.trim());
+        } catch (e) {}
+
+        const fb = document.getElementById('save-feedback');
+        const fbText = document.getElementById('save-feedback-text');
+        if (offlineMode) {
+          syncIcon.textContent = 'schedule';
+          syncIcon.className = 'material-symbols-outlined text-[14px] text-warning';
+          syncText.textContent = 'Se actualizará al recuperar conexión';
+          fb.className = 'p-md rounded bg-warning-container text-on-warning-container font-body text-body-md flex items-center gap-sm';
+          fbText.textContent = 'Guardado en este dispositivo. Se actualizará al recuperar conexión.';
+          fb.hidden = false;
+        } else {
+          syncIcon.textContent = 'sync';
+          syncText.textContent = 'Guardando...';
+          setTimeout(() => {
+            syncIcon.textContent = 'cloud_done';
+            syncIcon.className = 'material-symbols-outlined text-[14px] text-success';
+            syncText.textContent = 'Todo al día';
+            fb.className = 'p-md rounded bg-success-container text-on-success-container font-body text-body-md flex items-center gap-sm';
+            fbText.textContent = 'Cambios guardados y sincronizados.';
+            fb.hidden = false;
+          }, 350);
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

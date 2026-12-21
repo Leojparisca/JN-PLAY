@@ -11,6 +11,7 @@ import {
   Service,
   ServiceEventType,
   ServiceStatus,
+  ServiceVestimenta,
   SkillLevel,
 } from './models';
 import { ValidationResult } from './songValidation';
@@ -43,6 +44,7 @@ export interface ServiceInput {
   setlist_id?: string | null;
   setlist_version_id?: string | null;
   funciones_requeridas: RequiredFunctionSlot[];
+  vestimenta?: ServiceVestimenta | null;
   estado: ServiceStatus;
   descripcion?: string;
   notas?: string;

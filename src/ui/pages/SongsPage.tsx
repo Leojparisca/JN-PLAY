@@ -28,7 +28,13 @@ import {
   SectionHeader,
   SegmentedControl,
   SwitchControl,
+  UnderlineTabs,
 } from '../design-system';
+
+function songCoverEnergyClass(bpm?: number): string {
+  if (bpm === undefined) return 'jn-song-cover--neutral';
+  return bpm <= 85 ? 'jn-song-cover--worship' : 'jn-song-cover--praise';
+}
 
 type SongService = ReturnType<typeof createSongService>;
 
@@ -82,6 +88,7 @@ export const SongsPage = ({
   const [error, setError] = useState<string | null>(null);
   const [details, setDetails] = useState<SongWithDetails | null>(null);
   const [selectedArrangementId, setSelectedArrangementId] = useState<string>('');
+  const [detailTab, setDetailTab] = useState<'cifrado' | 'recursos'>('cifrado');
 
   const loadList = useCallback(async () => {
     if (!activeTeam) {
@@ -331,16 +338,26 @@ export const SongsPage = ({
                         className="mmw-list-row-trigger"
                         onClick={() => void loadSongDetails(song.id)}
                       >
-                        <div className="mmw-list-row-main">
-                          <span className="mmw-list-row-title">{song.titulo}</span>
-                          {song.artista && (
-                            <span className="mmw-list-row-sub">{song.artista}</span>
-                          )}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', minWidth: 0 }}>
+                          <span
+                            className={`jn-song-cover ${songCoverEnergyClass(song.bpm_original)}`}
+                            style={{ width: '2.4rem', height: '2.4rem' }}
+                            aria-hidden="true"
+                          >
+                            <span className="jn-song-cover-key" style={{ fontSize: 'var(--text-xs)' }}>
+                              {song.tonalidad_original_raiz ?? '—'}
+                            </span>
+                            <span className="jn-song-cover-bpm">
+                              {song.bpm_original ?? '—'}
+                            </span>
+                          </span>
+                          <div className="mmw-list-row-main">
+                            <span className="mmw-list-row-title">{song.titulo}</span>
+                            {song.artista && (
+                              <span className="mmw-list-row-sub">{song.artista}</span>
+                            )}
+                          </div>
                         </div>
-                        <span className="st-mono" style={{ fontSize: 'var(--text-xs)', color: isSel ? 'var(--accent-primary)' : 'var(--text-secondary)', fontWeight: 600 }}>
-                          {song.tonalidad_original_raiz ?? '—'}
-                          {song.bpm_original ? ` · ${song.bpm_original}` : ''}
-                        </span>
                       </button>
                     </li>
                   );
@@ -397,69 +414,83 @@ export const SongsPage = ({
               )}
             </header>
 
-            <section className="field-band">
-              <SectionHeader
-                title={`Arreglos (${details.arreglos.length})`}
-                action={
-                  canWriteSongs ? (
-                    <>
-                      {activeArrangement && (
+            <UnderlineTabs
+              label="Secciones de la canción"
+              value={detailTab}
+              onChange={setDetailTab}
+              items={[
+                { id: 'cifrado', label: 'Letra y acordes', count: details.arreglos.length },
+                ...(resourceService
+                  ? [{ id: 'recursos' as const, label: 'Recursos adjuntos' }]
+                  : []),
+              ]}
+            />
+
+            {detailTab === 'cifrado' && (
+              <section className="field-band">
+                <SectionHeader
+                  title={`Arreglos (${details.arreglos.length})`}
+                  action={
+                    canWriteSongs ? (
+                      <>
+                        {activeArrangement && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              setView({
+                                mode: 'edit-arrangement',
+                                songId: details.song.id,
+                                arrangement: activeArrangement,
+                              })
+                            }
+                          >
+                            Editar arreglo
+                          </Button>
+                        )}
                         <Button
-                          variant="secondary"
+                          variant="primary"
                           size="sm"
                           onClick={() =>
                             setView({
                               mode: 'edit-arrangement',
                               songId: details.song.id,
-                              arrangement: activeArrangement,
                             })
                           }
                         >
-                          Editar arreglo
+                          + Nuevo arreglo
                         </Button>
-                      )}
-                      <Button
-                        variant="primary"
-                        size="sm"
-                        onClick={() =>
-                          setView({
-                            mode: 'edit-arrangement',
-                            songId: details.song.id,
-                          })
-                        }
-                      >
-                        + Nuevo arreglo
-                      </Button>
-                    </>
-                  ) : undefined
-                }
-              />
-
-              {details.arreglos.length === 0 ? (
-                <EmptyState
-                  title="Sin arreglos registrados"
-                  description="Crea un arreglo para registrar secciones, letras y acordes transponibles."
+                      </>
+                    ) : undefined
+                  }
                 />
-              ) : (
-                <div className="form-stack">
-                  <SegmentedControl
-                    asTabs
-                    label="Arreglos de la canción"
-                    value={activeArrangement?.id ?? ''}
-                    onChange={(id) => setSelectedArrangementId(id)}
-                    options={details.arreglos.map((arr) => ({
-                      value: arr.id,
-                      label: `${arr.nombre_arreglo} (${arr.tonalidad_base_raiz})`,
-                    }))}
-                  />
-                  {activeArrangement && (
-                    <ChordTextView key={activeArrangement.id} arrangement={activeArrangement} />
-                  )}
-                </div>
-              )}
-            </section>
 
-            {resourceService && (
+                {details.arreglos.length === 0 ? (
+                  <EmptyState
+                    title="Sin arreglos registrados"
+                    description="Crea un arreglo para registrar secciones, letras y acordes transponibles."
+                  />
+                ) : (
+                  <div className="form-stack">
+                    <SegmentedControl
+                      asTabs
+                      label="Arreglos de la canción"
+                      value={activeArrangement?.id ?? ''}
+                      onChange={(id) => setSelectedArrangementId(id)}
+                      options={details.arreglos.map((arr) => ({
+                        value: arr.id,
+                        label: `${arr.nombre_arreglo} (${arr.tonalidad_base_raiz})`,
+                      }))}
+                    />
+                    {activeArrangement && (
+                      <ChordTextView key={activeArrangement.id} arrangement={activeArrangement} />
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {detailTab === 'recursos' && resourceService && (
               <SongResourcesPanel
                 songId={details.song.id}
                 teamId={activeTeam.id}
@@ -564,45 +595,37 @@ export const SongsPage = ({
                 type="button"
                 className="mmw-list-row-trigger"
                 onClick={async () => {
+                  setDetailTab('cifrado');
                   await loadSongDetails(song.id);
                   setView({ mode: 'detail', songId: song.id });
                 }}
               >
-                <div className="mmw-list-row-main">
-                  <span className="mmw-list-row-title">{song.titulo}</span>
-                  {(song.artista || tags.length > 0) && (
-                    <span className="mmw-list-row-sub">
-                      {song.artista || ''}
-                      {song.artista && tags.length > 0 ? ' · ' : ''}
-                      {tags.map((t) => t.nombre).join(', ')}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
+                  <span
+                    className={`jn-song-cover ${songCoverEnergyClass(song.bpm_original)}`}
+                    aria-hidden="true"
+                  >
+                    <span className="jn-song-cover-key">
+                      {song.tonalidad_original_raiz ?? '—'}
+                      {song.tonalidad_original_modo === 'menor' ? 'm' : ''}
                     </span>
-                  )}
+                    <span className="jn-song-cover-bpm">
+                      {song.bpm_original !== undefined ? `${song.bpm_original}` : 'BPM'}
+                    </span>
+                  </span>
+                  <div className="mmw-list-row-main">
+                    <span className="mmw-list-row-title">{song.titulo}</span>
+                    {(song.artista || tags.length > 0) && (
+                      <span className="mmw-list-row-sub">
+                        {song.artista || ''}
+                        {song.artista && tags.length > 0 ? ' · ' : ''}
+                        {tags.map((t) => t.nombre).join(', ')}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="mmw-list-row-trailing">
                   {!song.activa && <Chip tone="danger">Archivada</Chip>}
-                  <div style={{ textAlign: 'right' }}>
-                    {song.tonalidad_original_raiz && (
-                      <div
-                        className="st-mono"
-                        style={{
-                          fontSize: 'var(--text-xs)',
-                          fontWeight: 600,
-                          color: 'var(--accent-primary)',
-                        }}
-                      >
-                        {song.tonalidad_original_raiz}{' '}
-                        {song.tonalidad_original_modo === 'menor' ? 'menor' : ''}
-                      </div>
-                    )}
-                    {song.bpm_original !== undefined && (
-                      <div
-                        className="st-mono"
-                        style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}
-                      >
-                        {song.bpm_original} BPM
-                      </div>
-                    )}
-                  </div>
                   <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
                 </div>
               </button>

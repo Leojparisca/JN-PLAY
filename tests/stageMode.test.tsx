@@ -356,7 +356,7 @@ describe('JN PLAY - Modo Escenario', () => {
       target: { value: 'Equipo Integración' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
-    expect(await screen.findByRole('heading', { name: 'Equipo Integración' })).toBeDefined();
+    expect((await screen.findAllByText(/Equipo Integración/i)).length).toBeGreaterThan(0);
 
     // Crear canción y arreglo
     fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);
@@ -385,7 +385,8 @@ describe('JN PLAY - Modo Escenario', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar versión local' }));
     expect(await screen.findByText('Versión local guardada.')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: /Historial \(1\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Más opciones/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Historial \(1\)/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Modo escenario' }));
 
     expect(await screen.findByLabelText('Modo escenario')).toBeDefined();

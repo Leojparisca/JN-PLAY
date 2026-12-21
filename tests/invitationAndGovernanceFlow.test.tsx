@@ -74,8 +74,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     const adminDb = uniqueDb('admin1');
     const adminView = render(<AppShell dbName={adminDb} remoteGateway={adminGw} />);
 
-    // Admin crea su equipo remoto desde Mi cuenta
-    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
+    // Admin crea su equipo remoto desde Onboarding o Mi cuenta
+    fireEvent.click(await screen.findByRole('button', { name: 'Tengo una invitación o cuenta' }));
     fireEvent.change(await screen.findByLabelText(/Nombre del equipo/i), {
       target: { value: 'Alabanza Norte' },
     });
@@ -83,8 +83,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     expect(await screen.findByText(/Equipo "Alabanza Norte" creado/i)).toBeDefined();
 
     // Admin va a Equipo e invita con enlace
-    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
+    fireEvent.click(await screen.findByRole('tab', { name: /Invitar y solicitudes/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Invitar integrante' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Generar enlace de invitación' }));
 
@@ -157,8 +157,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     // --- Admin abre Equipo y ve Solicitudes pendientes con el nombre real ("Sofía Músico") ---
     window.history.replaceState({}, '', '/');
     const adminReviewView = render(<AppShell dbName={adminDb} remoteGateway={adminGw} />);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Equipo' }))[0]);
+    fireEvent.click(await screen.findByRole('tab', { name: /Invitar y solicitudes/i }));
     expect((await screen.findAllByText('Sofía Músico')).length).toBeGreaterThan(0);
 
     const roleSelect = (await screen.findByLabelText('Rol al aprobar')) as HTMLSelectElement;
@@ -173,8 +173,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     // --- Sofía recarga la app y ya entra al equipo con acceso real ---
     const guestFinalView = render(<AppShell dbName={guestDb} remoteGateway={guestGw} />);
     await waitFor(async () => {
-      expect(await screen.findAllByText(/Alabanza Norte/i)).toBeTruthy();
-      expect(await screen.findByText(/Tu rol: Director musical/i)).toBeDefined();
+      expect((await screen.findAllByText(/Alabanza Norte/i)).length).toBeGreaterThan(0);
+      expect((await screen.findAllByText(/Director musical/i)).length).toBeGreaterThan(0);
     });
     guestFinalView.unmount();
   });
@@ -338,9 +338,10 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     const dbName = uniqueDb('esc8-sync');
     render(<AppShell dbName={dbName} remoteGateway={gw} />);
 
-    // Espera estado inicial conectado y sincronizado
+    // Espera estado inicial conectado (sincronización silenciosa en Inicio)
     await waitFor(async () => {
-      expect(await screen.findAllByText('Al día')).toBeTruthy();
+      expect((await screen.findAllByText(/Equipo Sync Auto/i)).length).toBeGreaterThan(0);
+      expect(screen.queryByText('Sin conexión')).toBeNull();
     });
 
     // Simula pérdida de conexión
@@ -371,7 +372,8 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     await waitFor(
       () => {
         expect(server.songs.size).toBe(1);
-        expect(screen.getAllByText('Al día').length).toBeGreaterThan(0);
+        expect(screen.queryByText('Sin conexión')).toBeNull();
+        expect(screen.queryByText(/pendiente/i)).toBeNull();
       },
       { timeout: 3000 },
     );

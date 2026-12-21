@@ -15,11 +15,10 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     const gateway = server.createDeviceGateway('admin@team.test');
     await gateway.createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Equipo Integrado 3.4' });
     render(<AppShell dbName={dbName} remoteGateway={gateway} />);
-    expect(await screen.findByRole('heading', { name: 'Equipo Integrado 3.4' })).toBeDefined();
+    expect((await screen.findAllByText(/Equipo Integrado 3\.4/i)).length).toBeGreaterThan(0);
 
     // 2. Equipo: registrar integrante y dos perfiles musicales
-    fireEvent.click(screen.getAllByRole('button', { name: 'Perfil' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Administrar equipo' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);
     fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo integrante' }));
     fireEvent.change(screen.getByLabelText(/Nombre completo \*/i), {
       target: { value: 'Carlos Vega' },

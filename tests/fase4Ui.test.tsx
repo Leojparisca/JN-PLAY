@@ -17,7 +17,8 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
     });
     fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Mi cuenta y perfil' }))[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mi cuenta' }));
     expect(
       await screen.findByText(/Backend remoto no configurado en este entorno/i),
     ).toBeDefined();
@@ -34,7 +35,7 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
 
     render(<AppShell dbName={dbName} remoteGateway={gw} />);
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Mi cuenta' })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tengo una invitación o cuenta' }));
     fireEvent.change(await screen.findByLabelText(/Correo electrónico \*/i), {
       target: { value: 'director@iglesia.org' },
     });
@@ -61,6 +62,7 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
       target: { value: 'Canto con PDF' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar canción' }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Recursos adjuntos/i }));
     expect(
       await screen.findByRole('heading', { name: /Recursos musicales adjuntos/i }),
     ).toBeDefined();
