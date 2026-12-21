@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
+import { createAgendaService } from '../../application/agendaService';
 import { createSetlistService } from '../../application/setlistService';
 import { createSongService } from '../../application/songService';
 import { createTeamService } from '../../application/teamService';
@@ -10,10 +11,12 @@ import {
   Membership,
   NoteRoot,
   SetlistDraftItem,
+  SetlistCollaborator,
   SetlistVersion,
   SetlistVersionWithItems,
   SetlistWithDraftItems,
   SongWithDetails,
+  Service,
   Team,
   TeamMemberDetails,
 } from '../../domain/models';
@@ -43,7 +46,6 @@ import {
   SelectField,
   StepperNumber,
   Surface,
-  SwitchControl,
   TextAreaField,
   TextField,
   UnderlineTabs,
@@ -51,7 +53,7 @@ import {
 
 type SetlistService = ReturnType<typeof createSetlistService>;
 type SongService = ReturnType<typeof createSongService>;
-type SetlistLibraryTab = 'todos' | 'con_version' | 'borradores' | 'archivados';
+type SetlistLibraryTab = 'con_version' | 'borradores' | 'archivados';
 
 type SetlistViewMode =
   | { mode: 'list' }
@@ -65,6 +67,7 @@ interface SetlistsPageProps {
   setlistService: SetlistService;
   songService: SongService;
   teamService?: ReturnType<typeof createTeamService>;
+  agendaService?: ReturnType<typeof createAgendaService>;
   authService?: ReturnType<typeof createAuthAndGovernanceService>;
   syncRepo?: ReturnType<typeof createSyncAndResourceRepositories>;
   gateway?: RemoteBackendGateway | null;
@@ -76,6 +79,10 @@ interface SetlistsPageProps {
   onOpenSongInLibrary: (songId: string) => void;
   onOpenStageMode: (versionId: string) => void;
   onGoHome: () => void;
+  onSyncBeforePublish: () => Promise<boolean>;
+  requestedVersionId?: string | null;
+  onClearRequestedVersion?: () => void;
+  dataUpdatedAt?: string | null;
 }
 
 function formatDateShort(iso: string): string {
@@ -95,6 +102,7 @@ export const SetlistsPage = ({
   setlistService,
   songService,
   teamService,
+  agendaService,
   authService,
   syncRepo,
   gateway = null,
@@ -106,18 +114,34 @@ export const SetlistsPage = ({
   onOpenSongInLibrary,
   onOpenStageMode,
   onGoHome,
+  onSyncBeforePublish,
+  requestedVersionId,
+  onClearRequestedVersion,
+  dataUpdatedAt,
 }: SetlistsPageProps) => {
   const [view, setView] = useState<SetlistViewMode>(() =>
-    selectedSetlistId ? { mode: 'editor', setlistId: selectedSetlistId } : { mode: 'list' },
+    selectedSetlistId && ((!activeRemoteMembership && activeTeam?.created_by == null) ||
+      canPerformPermissionAction('setlist:edit_draft', { membership: activeRemoteMembership }))
+      ? { mode: 'editor', setlistId: selectedSetlistId } : { mode: 'list' },
   );
   const [summaries, setSummaries] = useState<SetlistListSummary[]>([]);
+  const [collaborations, setCollaborations] = useState<Record<string, SetlistCollaborator>>({});
   const [teamMembers, setTeamMembers] = useState<TeamMemberDetails[]>([]);
   const [query, setQuery] = useState('');
-  const [libraryTab, setLibraryTab] = useState<SetlistLibraryTab>('todos');
-  const [includeArchived, setIncludeArchived] = useState(false);
+  const [libraryTab, setLibraryTab] = useState<SetlistLibraryTab>('con_version');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publicationSnapshot, setPublicationSnapshot] = useState<{ id: string; revision: number } | null>(null);
+  const localWorkspace = !activeRemoteMembership && activeTeam?.created_by == null;
+  const canManage = localWorkspace || canPerformPermissionAction('setlist:edit_draft', { membership: activeRemoteMembership });
+  const canPublish = canPerformPermissionAction('setlist:publish_official', { membership: activeRemoteMembership });
+  const canEditList = (id: string) => canManage ||
+    (summaries.find(s => s.setlist.id === id)?.setlist.estado !== 'publicado' &&
+      canPerformPermissionAction('setlist:edit_draft', {
+        membership: activeRemoteMembership, collaborator: collaborations[id],
+      }));
 
   // Create form state
   const [newName, setNewName] = useState('');
@@ -133,8 +157,6 @@ export const SetlistsPage = ({
   const [confirmArchive, setConfirmArchive] = useState(false);
 
   // Snapshot freeze form
-  const [showFreezeForm, setShowFreezeForm] = useState(false);
-  const [freezeNotes, setFreezeNotes] = useState('');
 
   // Editing individual item state
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -148,7 +170,46 @@ export const SetlistsPage = ({
   // Versions state
   const [versions, setVersions] = useState<SetlistVersion[]>([]);
   const [activeVersion, setActiveVersion] = useState<SetlistVersionWithItems | null>(null);
+  const [services, setServices] = useState<Service[]>([]);
   const [expandedSnapshotItemId, setExpandedSnapshotItemId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTeam && agendaService) {
+      void agendaService.listServices(activeTeam.id).then(setServices).catch(() => setServices([]));
+    } else setServices([]);
+  }, [activeTeam, agendaService, dataUpdatedAt]);
+
+  async function openPublished(versionId: string) {
+    if (!activeTeam) return;
+    try {
+      const loaded = await setlistService.getVersionDetails(versionId, activeTeam.id);
+      if (!loaded || loaded.version.estado_publicacion !== 'publicada_oficial') {
+        setError('La publicación todavía no está disponible en este dispositivo.');
+        return;
+      }
+      setActiveVersion(loaded);
+      setExpandedSnapshotItemId(null);
+      setView({ mode: 'version-detail', setlistId: loaded.version.setlist_id, versionId });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo abrir la publicación.');
+    }
+  }
+
+  useEffect(() => {
+    if (requestedVersionId && activeTeam) {
+      void openPublished(requestedVersionId);
+      onClearRequestedVersion?.();
+    }
+  }, [requestedVersionId, activeTeam]);
+
+  useEffect(() => {
+    if (!selectedSetlistId || canEditList(selectedSetlistId) || !activeTeam) return;
+    void setlistService.getSetlistDetails(selectedSetlistId, activeTeam.id).then((details) => {
+      if (details?.setlist.version_vigente_id && details.setlist.estado !== 'archivado') {
+        void openPublished(details.setlist.version_vigente_id);
+      }
+    });
+  }, [selectedSetlistId, canManage, collaborations, activeTeam, setlistService]);
 
   const loadList = useCallback(async () => {
     if (!activeTeam) {
@@ -160,15 +221,25 @@ export const SetlistsPage = ({
       setError(null);
       const data = await setlistService.listSetlists(activeTeam.id, {
         query,
-        includeArchived: includeArchived || libraryTab === 'archivados',
+        includeArchived: libraryTab === 'archivados',
       });
+      if (!canManage && syncRepo && activeRemoteMembership) {
+        const entries = await Promise.all(data.map(async ({ setlist }) => {
+          const mine = (await syncRepo.listCollaborators(setlist.id))
+            .find((c) => c.membership_id === activeRemoteMembership.id && c.estado === 'activo');
+          return [setlist.id, mine] as const;
+        }));
+        setCollaborations(Object.fromEntries(entries.filter((entry): entry is readonly [string, SetlistCollaborator] => Boolean(entry[1]))));
+      } else {
+        setCollaborations({});
+      }
       setSummaries(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar los setlists.');
     } finally {
       setLoading(false);
     }
-  }, [activeTeam, includeArchived, libraryTab, query, setlistService]);
+  }, [activeTeam, libraryTab, query, setlistService, canManage, syncRepo, activeRemoteMembership]);
 
   const loadEditor = useCallback(
     async (setlistId: string) => {
@@ -231,6 +302,10 @@ export const SetlistsPage = ({
   );
 
   useEffect(() => {
+    if (dataUpdatedAt && view.mode === 'list') void loadList();
+  }, [dataUpdatedAt, loadList, view.mode]);
+
+  useEffect(() => {
     if (!activeTeam) {
       setView({ mode: 'list' });
       setActiveDetails(null);
@@ -253,7 +328,7 @@ export const SetlistsPage = ({
 
   if (!activeTeam) {
     return (
-      <div className="page-stack">
+      <div className="page-stack setlist-page">
         <header className="page-header">
           <h1>Setlists</h1>
         </header>
@@ -275,7 +350,6 @@ export const SetlistsPage = ({
     setShowSongPicker(false);
     setEditingMeta(false);
     setConfirmArchive(false);
-    setShowFreezeForm(false);
     setEditingItemId(null);
     setPreviewItemId(null);
     onSelectSetlistId(setlistId);
@@ -330,7 +404,7 @@ export const SetlistsPage = ({
       });
       await Promise.all([loadEditor(activeDetails.setlist.id), loadList(), onPendingChange()]);
       setEditingMeta(false);
-      setStatusMessage('Metadatos del borrador guardados en IndexedDB.');
+      setStatusMessage('Nombre y descripción guardados.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al actualizar el setlist.');
     }
@@ -341,7 +415,7 @@ export const SetlistsPage = ({
     await setlistService.addDraftItem(activeDetails.setlist.id, activeTeam.id, input);
     await Promise.all([loadEditor(activeDetails.setlist.id), loadList(), onPendingChange()]);
     setShowSongPicker(false);
-    setStatusMessage('Canción añadida al borrador en IndexedDB.');
+    setStatusMessage('Canción añadida.');
   };
 
   const beginEditItem = (item: SetlistDraftItem) => {
@@ -379,7 +453,7 @@ export const SetlistsPage = ({
       });
       await Promise.all([loadEditor(activeDetails.setlist.id), onPendingChange()]);
       setEditingItemId(null);
-      setStatusMessage('Configuración del elemento guardada en IndexedDB.');
+      setStatusMessage('Cambios guardados.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al actualizar el elemento.');
     }
@@ -396,7 +470,7 @@ export const SetlistsPage = ({
         direction,
       );
       await Promise.all([loadEditor(activeDetails.setlist.id), onPendingChange()]);
-      setStatusMessage('Orden actualizado en IndexedDB.');
+      setStatusMessage('Orden actualizado.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo reordenar.');
     }
@@ -439,28 +513,52 @@ export const SetlistsPage = ({
     }
   };
 
-  const handleFreezeSnapshot = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!activeDetails) return;
+  const handlePublish = async () => {
+    if (!activeDetails || !authService || !activeRemoteMembership || !canPublish || publishing) return;
+    if (!gateway || !isOnline) {
+      setError('Conéctate para publicar el setlist al equipo.');
+      return;
+    }
+    setPublishing(true);
     setError(null);
+    setStatusMessage(null);
     try {
-      const created = await setlistService.freezeLocalSnapshot(
-        activeDetails.setlist.id,
-        activeTeam.id,
-        freezeNotes,
-      );
-      await Promise.all([
-        loadEditor(activeDetails.setlist.id),
-        loadVersions(activeDetails.setlist.id),
-        loadList(),
-      ]);
-      setShowFreezeForm(false);
-      setFreezeNotes('');
-      setStatusMessage(
-        `Instantánea local v${created.version.numero_version} congelada e inmutable (pendiente de publicación oficial en Fase 4).`,
-      );
+      if (!(await onSyncBeforePublish())) {
+        throw new Error('Hay cambios pendientes o en conflicto. Revisa la sincronización antes de publicar.');
+      }
+      let snapshot = publicationSnapshot;
+      if (!snapshot || snapshot.revision !== activeDetails.setlist.revision_borrador) {
+        const saved = (await setlistService.listVersions(activeDetails.setlist.id, activeTeam.id))
+          .find((v) => v.estado_publicacion === 'instantanea_local' &&
+            v.snapshot_completo.revision_borrador_origen === activeDetails.setlist.revision_borrador);
+        const version = saved ?? (await setlistService.freezeLocalSnapshot(activeDetails.setlist.id, activeTeam.id)).version;
+        snapshot = { id: version.id, revision: version.snapshot_completo.revision_borrador_origen };
+        setPublicationSnapshot(snapshot);
+      }
+      await authService.publishSetlistOfficial(gateway, true, {
+        setlistId: activeDetails.setlist.id,
+        teamId: activeTeam.id,
+        localVersionId: snapshot.id,
+        actorMembership: activeRemoteMembership,
+      });
+      setPublicationSnapshot(null);
+      await Promise.all([loadEditor(activeDetails.setlist.id), loadList(), onPendingChange()]);
+      setStatusMessage('Publicado. El equipo recibirá la actualización automáticamente.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo congelar la instantánea local.');
+      setError(err instanceof Error ? err.message : 'No se pudo publicar el setlist.');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  const saveLocalVersion = async () => {
+    if (!activeDetails) return;
+    try {
+      await setlistService.freezeLocalSnapshot(activeDetails.setlist.id, activeTeam.id);
+      await Promise.all([loadEditor(activeDetails.setlist.id), loadList()]);
+      setStatusMessage('Versión local guardada.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo guardar la versión.');
     }
   };
 
@@ -478,7 +576,7 @@ export const SetlistsPage = ({
 
   if (view.mode === 'create') {
     return (
-      <div className="page-stack">
+      <div className="page-stack setlist-page">
         <Surface variant="elevated" className="mmw-form-surface">
           <form className="form-stack" onSubmit={handleCreateSetlist} noValidate>
             <SectionHeader
@@ -533,14 +631,14 @@ export const SetlistsPage = ({
 
   if (view.mode === 'version-detail' && activeVersion) {
     return (
-      <div className="page-stack">
+      <div className="page-stack setlist-page">
         <div className="detail-topbar">
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setView({ mode: 'versions', setlistId: view.setlistId })}
+            onClick={() => { onSelectSetlistId(null); setView({ mode: 'list' }); }}
           >
-            ← Volver al historial
+            ← Volver a setlists
           </Button>
           <div className="detail-actions">
             <Button
@@ -550,13 +648,13 @@ export const SetlistsPage = ({
             >
               Modo escenario
             </Button>
-            <Button
+            {canManage && <Button
               variant="secondary"
               size="sm"
               onClick={() => void handleCreateDraftFromVersion(activeVersion.version.id)}
             >
               Crear nuevo borrador desde esta versión
-            </Button>
+            </Button>}
           </div>
         </div>
 
@@ -569,12 +667,12 @@ export const SetlistsPage = ({
         <Surface variant="spotlight">
           <SectionHeader
             title={`${activeVersion.version.snapshot_completo.nombre} (v${activeVersion.version.numero_version})`}
-            subtitle="Instantánea local inmutable de solo lectura"
+            subtitle="Lista de canciones de solo lectura"
             action={
               <Chip tone="accent">
                 {activeVersion.version.estado_publicacion === 'publicada_oficial'
                   ? 'Publicada oficialmente'
-                  : 'Pendiente de publicación oficial'}
+                  : 'Versión de trabajo'}
               </Chip>
             }
           />
@@ -584,16 +682,19 @@ export const SetlistsPage = ({
           )}
 
           <dl className="meta-strip">
+            {services.filter(s => s.setlist_version_id === activeVersion.version.id ||
+              (!s.setlist_version_id && s.setlist_id === activeVersion.version.setlist_id)).map(s => (
+              <div key={s.id}>
+                <dt>Servicio</dt>
+                <dd>{s.titulo} · {formatDateShort(s.fecha)} · {s.hora_inicio}</dd>
+              </div>
+            ))}
             <div>
-              <dt>Congelada el</dt>
+              <dt>Versión del</dt>
               <dd className="num">{formatDateShort(activeVersion.version.created_at)}</dd>
             </div>
             <div>
-              <dt>Revisión de borrador origen</dt>
-              <dd className="num">r{activeVersion.version.snapshot_completo.revision_borrador_origen}</dd>
-            </div>
-            <div>
-              <dt>Canciones congeladas</dt>
+              <dt>Canciones</dt>
               <dd className="num">{activeVersion.items.length}</dd>
             </div>
           </dl>
@@ -604,7 +705,7 @@ export const SetlistsPage = ({
         </Surface>
 
         <section className="field-band">
-          <SectionHeader title="Contenido musical congelado" />
+          <SectionHeader title="Canciones" />
           <ol className="mmw-list" aria-label="Canciones de la instantánea">
             {activeVersion.items.map((item, idx) => {
               const snap = item.snapshot_contenido_musical;
@@ -653,7 +754,7 @@ export const SetlistsPage = ({
                         size="sm"
                         onClick={() => setExpandedSnapshotItemId(isExpanded ? null : item.id)}
                       >
-                        {isExpanded ? 'Ocultar cifrado' : 'Ver cifrado congelado'}
+                        {isExpanded ? 'Ocultar cifrado' : 'Ver cifrado'}
                       </Button>
                     </div>
                   </div>
@@ -678,7 +779,7 @@ export const SetlistsPage = ({
 
   if (view.mode === 'versions') {
     return (
-      <div className="page-stack">
+      <div className="page-stack setlist-page">
         <div className="detail-topbar">
           <Button
             variant="secondary"
@@ -691,7 +792,7 @@ export const SetlistsPage = ({
 
         <Surface variant="elevated" className="form-stack">
           <PageHeader
-            title={`Instantáneas locales ${activeDetails ? `de ${activeDetails.setlist.nombre}` : ''}`}
+            title={`Historial ${activeDetails ? `de ${activeDetails.setlist.nombre}` : ''}`}
             subtitle="Historial inmutable de versiones guardadas"
           />
 
@@ -708,8 +809,8 @@ export const SetlistsPage = ({
 
           {versions.length === 0 ? (
             <EmptyState
-              title="Sin instantáneas congeladas"
-              description="Este setlist aún no tiene instantáneas congeladas."
+              title="Sin versiones guardadas"
+              description="Este setlist aún no tiene versiones guardadas."
             />
           ) : (
             <ul className="mmw-list" aria-label="Historial de versiones">
@@ -758,7 +859,7 @@ export const SetlistsPage = ({
                           }
                         }}
                       >
-                        Abrir instantánea
+                        Abrir versión
                       </Button>
                       <Button
                         variant="secondary"
@@ -781,15 +882,19 @@ export const SetlistsPage = ({
   if (view.mode === 'editor') {
     if (!activeDetails || activeDetails.setlist.id !== view.setlistId) {
       return (
-        <div className="page-stack">
+        <div className="page-stack setlist-page">
           <LoadingState label="Cargando editor del setlist…" />
         </div>
       );
     }
-    const isEditable = canEditSetlist(activeDetails.setlist.estado);
+    const isEditable = canEditList(activeDetails.setlist.id) && canEditSetlist(activeDetails.setlist.estado);
+    const archived = activeDetails.setlist.estado === 'archivado';
+    const currentVersion = versions.find((v) => v.id === activeDetails.setlist.version_vigente_id);
+    const hasChanges = !currentVersion ||
+      activeDetails.setlist.revision_borrador > currentVersion.snapshot_completo.revision_borrador_origen + 1;
 
     return (
-      <div className="page-stack">
+      <div className="page-stack setlist-page">
         <div className="st-sticky-detail-bar">
           <div className="detail-actions">
             <button
@@ -803,12 +908,33 @@ export const SetlistsPage = ({
               <AppIcon name="arrow_back" size={18} />
               <span>Volver a setlists</span>
             </button>
-            <Chip tone={isEditable ? 'warning' : 'danger'}>
-              {isEditable ? 'Borrador local' : 'Archivado'}
+            <Chip tone={archived ? 'danger' : activeDetails.setlist.version_vigente_id ? 'success' : 'warning'}>
+              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Publicado' : 'Borrador'}
             </Chip>
+            {currentVersion && hasChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
           </div>
 
           <div className="detail-actions">
+            {isEditable && canPublish && (
+              <Button variant="primary" size="sm" disabled={publishing || !isOnline || !hasChanges || activeDetails.items.length === 0}
+                onClick={() => void handlePublish()}>
+                {publishing ? 'Publicando…' : activeDetails.setlist.version_vigente_id ? 'Publicar actualización' : 'Publicar'}
+              </Button>
+            )}
+            {isEditable && localWorkspace && (
+              <Button variant="secondary" size="sm" disabled={!activeDetails.items.length}
+                onClick={() => void saveLocalVersion()}>Guardar versión local</Button>
+            )}
+            {isEditable && (
+              <Button variant="secondary" size="sm" onClick={() => {
+                void onPendingChange();
+                setLibraryTab(activeDetails.setlist.version_vigente_id ? 'con_version' : 'borradores');
+                onSelectSetlistId(null);
+                setView({ mode: 'list' });
+              }}>
+                {activeDetails.setlist.version_vigente_id ? 'Guardar cambios' : 'Guardar borrador'}
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="sm"
@@ -816,13 +942,13 @@ export const SetlistsPage = ({
             >
               Historial ({activeDetails.versionsCount})
             </Button>
-            <Button
+            {canManage && <Button
               variant="secondary"
               size="sm"
               onClick={() => void handleDuplicate(activeDetails.setlist.id)}
             >
               Duplicar
-            </Button>
+            </Button>}
             {isEditable && (
               <Button
                 variant="danger"
@@ -847,7 +973,7 @@ export const SetlistsPage = ({
           </InlineNotice>
         )}
 
-        {!isEditable && (
+        {archived && (
           <InlineNotice tone="danger" title="Setlist archivado (solo lectura)" role="status">
             <p>
               No puede modificarse sin conexión. Puedes consultar su historial o duplicarlo para
@@ -920,7 +1046,7 @@ export const SetlistsPage = ({
               <SectionHeader
                 title={activeDetails.setlist.nombre}
                 subtitle={`${
-                  activeDetails.setlist.estado === 'borrador' ? 'Borrador local' : 'Archivado'
+                  activeDetails.setlist.estado === 'borrador' ? 'Borrador' : activeDetails.setlist.estado === 'publicado' ? 'Publicado' : 'Archivado'
                 } (revisión r${activeDetails.setlist.revision_borrador})${
                   activeDetails.setlist.descripcion ? ` · ${activeDetails.setlist.descripcion}` : ''
                 }`}
@@ -938,11 +1064,11 @@ export const SetlistsPage = ({
               />
 
               <div className="badge-row">
-                <Chip tone="accent">Guardado en IndexedDB</Chip>
+                  <Chip tone="accent">Guardado</Chip>
                 <Chip>
                   {activeRemoteMembership
                     ? `Equipo conectado · Rol: ${activeRemoteMembership.rol ?? 'sin rol'}`
-                    : 'Espacio local en dispositivo'}
+                    : 'Equipo activo'}
                 </Chip>
               </div>
             </>
@@ -980,7 +1106,7 @@ export const SetlistsPage = ({
         </Surface>
 
         <div className={isEditable ? 'st-editor-split' : 'page-stack'}>
-          <div className="page-stack">
+          <div className="page-stack setlist-page">
             <section className="field-band" aria-label="Canciones del setlist">
               <div className="panel-header">
                 <div>
@@ -999,48 +1125,10 @@ export const SetlistsPage = ({
                     >
                       + Añadir canción
                     </Button>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={activeDetails.items.length === 0}
-                      onClick={() => setShowFreezeForm((v) => !v)}
-                    >
-                      Congelar instantánea local
-                    </Button>
                   </div>
                 )}
               </div>
 
-              {isEditable && showFreezeForm && (
-                <Surface variant="subtle">
-                  <form className="form-stack" onSubmit={handleFreezeSnapshot}>
-                    <p className="field-help">
-                      Crea una instantánea local inmutable con todas las canciones, arreglos, letras y
-                      acordes actuales. No equivale a publicación oficial compartida.
-                    </p>
-                    <TextField
-                      id="freeze-notes"
-                      label="Notas de la instantánea (opcional)"
-                      type="text"
-                      value={freezeNotes}
-                      onChange={(e) => setFreezeNotes(e.target.value)}
-                      placeholder="Ej. Ensayo jueves · tonos confirmados"
-                    />
-                    <div className="form-actions">
-                      <Button type="submit" variant="primary" size="sm">
-                        Confirmar instantánea local
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setShowFreezeForm(false)}
-                      >
-                        Cancelar
-                      </Button>
-                    </div>
-                  </form>
-                </Surface>
-              )}
 
               {activeDetails.items.length === 0 ? (
                 <EmptyState
@@ -1231,7 +1319,7 @@ export const SetlistsPage = ({
             </section>
           </div>
 
-          <div className="page-stack">
+          <div className="page-stack setlist-page">
             {isEditable && showSongPicker && (
               <SetlistSongPicker
                 teamId={activeTeam.id}
@@ -1243,6 +1331,8 @@ export const SetlistsPage = ({
             )}
 
             {authService && syncRepo && activeRemoteMembership && (
+              <details>
+                <summary>Colaboración y propuestas</summary>
               <SetlistGovernancePanel
                 teamId={activeTeam.id}
                 setlist={activeDetails.setlist}
@@ -1264,6 +1354,7 @@ export const SetlistsPage = ({
                   await onPendingChange();
                 }}
               />
+              </details>
             )}
           </div>
         </div>
@@ -1271,24 +1362,21 @@ export const SetlistsPage = ({
     );
   }
 
-  const filteredSummaries = summaries.filter(({ setlist, versionsCount }) => {
+  const filteredSummaries = summaries.filter(({ setlist, hasUnpublishedChanges }) => {
+    if (!canEditList(setlist.id) && (!setlist.version_vigente_id || setlist.estado === 'archivado')) return false;
     if (libraryTab === 'archivados') return setlist.estado === 'archivado';
     if (libraryTab === 'con_version') {
-      return setlist.estado !== 'archivado' && (versionsCount > 0 || Boolean(setlist.version_vigente_id));
+      return setlist.estado !== 'archivado' && Boolean(setlist.version_vigente_id);
     }
-    if (libraryTab === 'borradores') return setlist.estado === 'borrador';
+    if (libraryTab === 'borradores') return canEditList(setlist.id) && (setlist.estado === 'borrador' || !!hasUnpublishedChanges);
     return true;
   });
-  const featuredSetlist =
-    filteredSummaries.find(({ setlist, versionsCount }) => setlist.estado !== 'archivado' && (Boolean(setlist.version_vigente_id) || versionsCount > 0)) ??
-    null;
-
   return (
-    <div className="page-stack">
+    <div className="page-stack setlist-page">
       <PageHeader
         title="Setlists"
-        subtitle={`Planificación de ${activeTeam.nombre}`}
-        action={
+        subtitle={`Las canciones de cada servicio de ${activeTeam.nombre}, en orden de interpretación.`}
+        action={canManage ?
           <Button
             variant="primary"
             onClick={() => {
@@ -1297,9 +1385,9 @@ export const SetlistsPage = ({
               setView({ mode: 'create' });
             }}
           >
-            + Nuevo setlist
+            + Crear setlist
           </Button>
-        }
+        : undefined}
       />
 
       <UnderlineTabs<SetlistLibraryTab>
@@ -1307,10 +1395,13 @@ export const SetlistsPage = ({
         value={libraryTab}
         onChange={setLibraryTab}
         items={[
-          { id: 'todos', label: 'Todos' },
           { id: 'con_version', label: 'Publicados' },
-          { id: 'borradores', label: 'Borradores' },
-          { id: 'archivados', label: 'Archivados' },
+          ...(canManage || Object.keys(collaborations).length ? [
+            { id: 'borradores' as const, label: 'Borradores' },
+          ] : []),
+          ...(canManage ? [
+            { id: 'archivados' as const, label: 'Archivados' },
+          ] : []),
         ]}
       />
 
@@ -1325,12 +1416,6 @@ export const SetlistsPage = ({
           placeholder="Buscar setlist..."
         />
 
-        <SwitchControl
-          id="setlists-include-archived"
-          label="Mostrar archivados"
-          checked={includeArchived}
-          onChange={setIncludeArchived}
-        />
       </div>
 
       {error && (
@@ -1345,69 +1430,24 @@ export const SetlistsPage = ({
         </InlineNotice>
       )}
 
-      {featuredSetlist && !query && libraryTab === 'todos' && (
-        <Surface variant="spotlight">
-          <div className="panel-header">
-            <div>
-              <span
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                }}
-              >
-                {featuredSetlist.setlist.version_vigente_id
-                  ? 'Setlist publicado vigente'
-                  : 'Con instantánea guardada'}
-              </span>
-              <h2 style={{ marginTop: 2 }}>{featuredSetlist.setlist.nombre}</h2>
-              <p className="mmw-section-sub st-mono">
-                {featuredSetlist.itemsCount}{' '}
-                {featuredSetlist.itemsCount === 1 ? 'canción' : 'canciones'} ·{' '}
-                {featuredSetlist.versionsCount}{' '}
-                {featuredSetlist.versionsCount === 1 ? 'versión' : 'versiones'}
-              </p>
-            </div>
-            <div className="detail-actions">
-              {featuredSetlist.setlist.version_vigente_id && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => onOpenStageMode(featuredSetlist.setlist.version_vigente_id!)}
-                >
-                  Modo escenario
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => openEditor(featuredSetlist.setlist.id)}
-              >
-                Abrir editor
-              </Button>
-            </div>
-          </div>
-        </Surface>
-      )}
-
       {loading ? (
-        <LoadingState label="Cargando setlists desde IndexedDB…" />
+              <LoadingState label="Cargando setlists…" />
       ) : filteredSummaries.length === 0 ? (
         <EmptyState
           title="No hay setlists registrados"
           description={
-            query || libraryTab !== 'todos'
+            query || libraryTab !== 'con_version'
               ? 'No se encontraron setlists con los filtros aplicados.'
               : 'Crea el primer setlist del equipo para ordenar canciones, arreglos y tonalidades.'
           }
         />
       ) : (
         <ul className="mmw-list" aria-label="Listado de setlists">
-          {filteredSummaries.map(({ setlist, itemsCount, versionsCount }) => (
+          {filteredSummaries.map(({ setlist, itemsCount, versionsCount, publishedVersion, hasUnpublishedChanges }) => (
             <ListRow
               key={setlist.id}
-              title={setlist.nombre}
-              subtitle={setlist.descripcion || undefined}
+              title={!canEditList(setlist.id) && publishedVersion ? publishedVersion.snapshot_completo.nombre : setlist.nombre}
+              subtitle={(!canEditList(setlist.id) && publishedVersion ? publishedVersion.snapshot_completo.descripcion : setlist.descripcion) || undefined}
               meta={
                 <span className="num">
                   {itemsCount} {itemsCount === 1 ? 'canción' : 'canciones'} · Actualizado{' '}
@@ -1431,7 +1471,8 @@ export const SetlistsPage = ({
                         ? 'Publicado'
                         : 'Borrador'}
                   </Chip>
-                  {versionsCount > 0 && (
+                  {canEditList(setlist.id) && hasUnpublishedChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
+              {canManage && versionsCount > 0 && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -1440,20 +1481,25 @@ export const SetlistsPage = ({
                       Historial ({versionsCount})
                     </Button>
                   )}
-                  <Button
+                  {canManage && <Button
                     variant="secondary"
                     size="sm"
                     onClick={() => void handleDuplicate(setlist.id)}
                   >
                     Duplicar
-                  </Button>
+                  </Button>}
+                  {setlist.version_vigente_id && <Button variant="secondary" size="sm"
+                    onClick={() => void openPublished(setlist.version_vigente_id!)}>
+                    Consultar
+                  </Button>}
+                  {canEditList(setlist.id) &&
                   <Button
                     variant="primary"
                     size="sm"
                     onClick={() => openEditor(setlist.id)}
                   >
-                    Abrir
-                  </Button>
+                    Editar
+                  </Button>}
                 </div>
               }
             />

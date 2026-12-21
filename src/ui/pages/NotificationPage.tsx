@@ -21,8 +21,8 @@ export function NotificationPage({ items, reads, onRead, onOpen, onManage }: {
     </div>
     {visible.length ? <ul className="mmw-list">{visible.map(n => <li key={n.id}
       className={'mmw-list-row notification-row ' + (!reads.includes(n.id) ? 'notification-unread' : '')}>
-      <span className="notification-icon" aria-hidden="true">♪</span>
-      <div className="mmw-list-row-main"><span className="mmw-field-hint">{n.tipo} · {new Date(n.created_at).toLocaleString('es')}</span>
+      <span className="notification-icon" aria-hidden="true">{n.referencia_tipo?.startsWith('setlist') ? '♫' : '•'}</span>
+      <div className="mmw-list-row-main"><span className="mmw-field-hint">{n.referencia_tipo?.startsWith('setlist') ? 'Setlist' : n.tipo} · {new Date(n.created_at).toLocaleString('es')}</span>
         <strong>{n.titulo}</strong><p>{n.mensaje}</p>
         <div className="form-actions">
           {n.referencia_id && <Button variant="secondary" onClick={() => { void onRead(n.id); onOpen(n); }}>Ver contenido</Button>}

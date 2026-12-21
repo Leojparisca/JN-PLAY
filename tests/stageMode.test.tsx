@@ -372,7 +372,7 @@ describe('JN PLAY - Modo Escenario', () => {
 
     // Crear setlist, añadir canción, congelar instantánea y abrir Modo escenario
     fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Crear setlist' }));
     fireEvent.change(screen.getByLabelText(/Nombre del setlist \*/i), {
       target: { value: 'Ensayo Viernes' },
     });
@@ -382,9 +382,8 @@ describe('JN PLAY - Modo Escenario', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Añadir al setlist' }));
     expect(await screen.findByText(/1\. Eres Fiel/i)).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Congelar instantánea local' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar instantánea local' }));
-    expect(await screen.findByText(/Instantánea local v1 congelada e inmutable/i)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar versión local' }));
+    expect(await screen.findByText('Versión local guardada.')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: /Historial \(1\)/i }));
     fireEvent.click(await screen.findByRole('button', { name: 'Modo escenario' }));

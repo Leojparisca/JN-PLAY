@@ -68,7 +68,7 @@ export function validateSetlistDraftItemInput(input: SetlistDraftItemInput): Val
 }
 
 export function canEditSetlist(estado: SetlistStatus): boolean {
-  return estado === 'borrador';
+  return estado === 'borrador' || estado === 'publicado';
 }
 
 export function validateContiguousPositions(items: readonly Pick<SetlistDraftItem, 'id' | 'posicion'>[]): boolean {

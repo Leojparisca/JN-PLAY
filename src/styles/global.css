@@ -32,6 +32,23 @@
 .notification-bell .notif-badge { position: absolute; top: 0; right: 0; }
 .profile-page input[type="file"] { display: block; max-width: 100%; margin-top: var(--space-2); }
 
+.setlist-page .st-sticky-detail-bar {
+  border-bottom: 1px solid var(--color-rule);
+}
+.setlist-page details > summary {
+  cursor: pointer;
+  padding: var(--space-3) 0;
+  font-weight: 600;
+}
+.setlist-page .field-band .mmw-list-row-title {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .setlist-page .detail-actions { flex-wrap: wrap; gap: var(--space-2); }
+  .setlist-page .mmw-list-row-static { align-items: flex-start; }
+  .setlist-page button { min-height: 40px; }
+}
+
 code,
 pre,
 .song-line-wrap,

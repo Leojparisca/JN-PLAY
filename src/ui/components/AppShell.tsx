@@ -186,6 +186,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [myAssignments, setMyAssignments] = useState<MemberAssignmentSummary[]>([]);
   const [practiceSongs, setPracticeSongs] = useState<Array<{ id: string; title: string; key: string }>>([]);
   const [selectedSetlistId, setSelectedSetlistId] = useState<string | null>(null);
+  const [requestedSetlistVersionId, setRequestedSetlistVersionId] = useState<string | null>(null);
   const [requestedSongId, setRequestedSongId] = useState<string | null>(null);
   const [requestedServiceId, setRequestedServiceId] = useState<string | null>(null);
   const [stageVersionId, setStageVersionId] = useState<string | null>(null);
@@ -391,6 +392,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         lastFailedSyncKeyRef.current = null;
         setLastSyncedAt(new Date().toISOString());
         await refreshWorkspace();
+        await inbox.refresh();
         if (report.recoverableErrors > 0) {
           setLastSyncError(
             'Algunos cambios no pudieron enviarse todavía. Se reintentará automáticamente al estabilizarse la conexión.',
@@ -414,6 +416,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       configuredRemote.gateway,
       isOnline,
       refreshWorkspace,
+    inbox.refresh,
       remoteSession,
       syncEngineService,
       workspace?.activeTeam?.id,
@@ -457,10 +460,12 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   useEffect(() => {
     if (!isOnline || !remoteSession || !activeRemoteMembership) return;
+    const refreshOnFocus = () => { void runTeamSyncNow(); };
+    window.addEventListener('focus', refreshOnFocus);
     const timer = window.setInterval(() => {
       void runTeamSyncNow().then(() => inbox.refresh());
     }, 60000);
-    return () => window.clearInterval(timer);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshOnFocus); };
   }, [isOnline, remoteSession, activeRemoteMembership, runTeamSyncNow, inbox.refresh]);
 
   const appSyncStatus: AppSyncStatus = useMemo(() => {
@@ -804,7 +809,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   if (n.referencia_id && n.referencia_tipo === 'service') setRequestedServiceId(n.referencia_id);
                   navigate('agenda');
                 }
-                else if (n.referencia_tipo === 'setlist') navigate('setlists');
+                else if (n.referencia_tipo === 'setlist' || n.referencia_tipo === 'setlist_version') {
+                  setSelectedSetlistId(null);
+                  setRequestedSetlistVersionId(n.referencia_id ?? null);
+                  navigate('setlists');
+                }
                 else navigate('inicio');
               }} onManage={canPerformPermissionAction('announcement:write', { membership: activeRemoteMembership })
                 ? () => { setShowInbox(false); setShowCommunications(true); } : undefined} />
@@ -906,6 +915,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   setlistService={setlistService}
                   songService={songService}
                   teamService={teamService}
+                  agendaService={agendaService}
                   authService={authAndGovernanceService}
                   syncRepo={syncAndResourceRepos}
                   gateway={configuredRemote.gateway}
@@ -913,6 +923,17 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   activeRemoteMembership={activeRemoteMembership}
                   selectedSetlistId={selectedSetlistId}
                   onSelectSetlistId={setSelectedSetlistId}
+                  requestedVersionId={requestedSetlistVersionId}
+                  dataUpdatedAt={lastSyncedAt}
+                  onClearRequestedVersion={() => setRequestedSetlistVersionId(null)}
+                  onSyncBeforePublish={async () => {
+                    for (let attempt = 0; syncInFlightRef.current && attempt < 150; attempt++) {
+                      await new Promise(resolve => window.setTimeout(resolve, 100));
+                    }
+                    const report = await runTeamSyncNow();
+                    return Boolean(report && !report.pushedConflicts && !report.pushedRejectedAuth &&
+                      !report.pushedUnsupported && !report.recoverableErrors && !report.blockedByDependencies);
+                  }}
                   onPendingChange={refreshWorkspace}
                   onOpenSongInLibrary={(songId) => {
                     setRequestedSongId(songId);

@@ -510,7 +510,7 @@ export function createAuthAndGovernanceService(deps: {
           membership: input.actorMembership,
         })
       ) {
-        throw new Error('Solo un Director musical activo puede publicar una versión oficial.');
+        throw new Error('Solo un administrador o director musical activo puede publicar.');
       }
 
       const bundle = await deps.setlistVersionRepo.getWithItems(
@@ -521,10 +521,9 @@ export function createAuthAndGovernanceService(deps: {
         throw new PersistenceError('NOT_FOUND', 'La instantánea base para publicar no existe.');
       }
 
-      const officialVersionId = generateId();
+      const officialVersionId = bundle.version.id;
       const officialItems = bundle.items.map((item) => ({
         ...item,
-        id: generateId(),
         setlist_version_id: officialVersionId,
       }));
 

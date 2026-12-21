@@ -35,7 +35,7 @@ describe('JN PLAY - Interfaz de Setlists y Planificación Musical', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
     expect(await screen.findByText('No hay setlists registrados')).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: '+ Nuevo setlist' }));
+    fireEvent.click(screen.getByRole('button', { name: '+ Crear setlist' }));
     fireEvent.change(screen.getByLabelText(/Nombre del setlist \*/i), {
       target: { value: 'Domingo Noche' },
     });
@@ -69,20 +69,15 @@ describe('JN PLAY - Interfaz de Setlists y Planificación Musical', () => {
     });
 
     // 6. Congelar instantánea local e inspeccionarla en historial
-    fireEvent.click(screen.getByRole('button', { name: 'Congelar instantánea local' }));
-    fireEvent.change(await screen.findByLabelText(/Notas de la instantánea/i), {
-      target: { value: 'Versión ensayo' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar instantánea local' }));
-
-    expect(await screen.findByText(/Instantánea local v1 congelada e inmutable/i)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar versión local' }));
+    expect(await screen.findByText('Versión local guardada.')).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: /Historial \(1\)/i }));
     expect(await screen.findByText(/Versión v1 · Domingo Noche/i)).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir instantánea' }));
-    expect(await screen.findByText('Contenido musical congelado')).toBeDefined();
-    fireEvent.click(screen.getByRole('button', { name: 'Ver cifrado congelado' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir versión' }));
+    expect(await screen.findByRole('heading', { name: 'Canciones' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver cifrado' }));
     await waitFor(() => {
       const chordsRow = screen.getByLabelText('Acordes');
       expect(chordsRow.textContent).toContain('C#m7');

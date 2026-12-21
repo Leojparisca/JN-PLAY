@@ -50,7 +50,7 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     expect(await screen.findByText('Estrofa 1')).toBeDefined();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Setlists' })[0]);
-    fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: '+ Crear setlist' }));
     fireEvent.change(screen.getByLabelText(/Nombre del setlist \*/i), {
       target: { value: 'Domingo Especial' },
     });
@@ -60,9 +60,8 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     fireEvent.click(await screen.findByRole('button', { name: 'Añadir al setlist' }));
     expect(await screen.findByText(/1\. Rey Eterno/i)).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Congelar instantánea local' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar instantánea local' }));
-    expect(await screen.findByText(/Instantánea local v1 congelada e inmutable/i)).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    expect(await screen.findByText(/Publicado. El equipo recibirá/i)).toBeDefined();
 
     // 4. Agenda: crear servicio con función requerida Piano y versión concreta del setlist
     fireEvent.click(screen.getAllByRole('button', { name: 'Agenda' })[0]);
@@ -73,7 +72,7 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     fireEvent.change(screen.getByLabelText(/Setlist asociado/i), {
       target: { value: (setlistOption as HTMLOptionElement).value },
     });
-    const versionOption = await screen.findByRole('option', { name: /v1 · Instantánea local/i });
+    const versionOption = await screen.findByRole('option', { name: /v1 · Publicada oficialmente/i });
     fireEvent.change(screen.getByLabelText(/Versión concreta del setlist/i), {
       target: { value: (versionOption as HTMLOptionElement).value },
     });

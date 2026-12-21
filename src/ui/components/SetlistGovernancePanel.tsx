@@ -52,7 +52,7 @@ const CHANGE_TYPE_LABELS: Record<ProposalChangeType, string> = {
 export function SetlistGovernancePanel({
   teamId,
   setlist,
-  versions,
+
   members,
   activeMembership,
   gateway,
@@ -70,8 +70,6 @@ export function SetlistGovernancePanel({
   const [propType, setPropType] = useState<ProposalChangeType>('editar_notas');
   const [propDetail, setPropDetail] = useState('');
   const [propComment, setPropComment] = useState('');
-  const [publishVersionId, setPublishVersionId] = useState('');
-  const [publishNotes, setPublishNotes] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -95,11 +93,6 @@ export function SetlistGovernancePanel({
     }
   }, [collabMemId, members]);
 
-  useEffect(() => {
-    if (!publishVersionId && versions.length > 0) {
-      setPublishVersionId(versions[0].id);
-    }
-  }, [publishVersionId, versions]);
 
   const myCollab =
     activeMembership
@@ -115,10 +108,6 @@ export function SetlistGovernancePanel({
     membership: activeMembership,
     collaborator: myCollab,
   });
-  const canPublishOfficial = canPerformPermissionAction('setlist:publish_official', {
-    membership: activeMembership,
-  });
-
   const memberNameById = new Map(members.map((m) => [m.membership.id, m.user.nombre]));
 
   async function handleGrantCollaborator(e: FormEvent) {
@@ -226,34 +215,10 @@ export function SetlistGovernancePanel({
     }
   }
 
-  async function handlePublishOfficial(e: FormEvent) {
-    e.preventDefault();
-    if (!activeMembership || !publishVersionId) return;
-    setError(null);
-    setMessage(null);
-    setBusy(true);
-    try {
-      const published = await authService.publishSetlistOfficial(gateway, isOnline, {
-        setlistId: setlist.id,
-        teamId,
-        localVersionId: publishVersionId,
-        notasPublicacion: publishNotes,
-        actorMembership: activeMembership,
-      });
-      setPublishNotes('');
-      await onUpdated();
-      setMessage(`Versión v${published.numero_version} publicada oficialmente en el servidor.`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo publicar la versión oficial.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <Surface variant="elevated" className="form-stack">
       <SectionHeader
-        title="Publicación oficial, colaboración y propuestas"
+        title="Colaboración y propuestas"
         subtitle={`Tu rol en equipo: ${activeMembership?.rol ?? 'sin membresía activa'}${
           myCollab ? ` · Acceso setlist: ${myCollab.nivel_acceso}` : ''
         }`}
@@ -273,52 +238,6 @@ export function SetlistGovernancePanel({
         <InlineNotice tone="info" role="status">
           {message}
         </InlineNotice>
-      )}
-
-      {canPublishOfficial && setlist.estado !== 'archivado' && (
-        <FormSection title="Publicar versión oficial (Director musical · en línea)">
-          <form className="form-stack" onSubmit={handlePublishOfficial}>
-            {versions.length === 0 ? (
-              <p className="empty-hint">
-                Congela primero una instantánea local desde la planificación para publicarla oficialmente.
-              </p>
-            ) : (
-              <>
-                <div className="form-grid-2">
-                  <SelectField
-                    id="pub-ver-select"
-                    label="Instantánea base"
-                    value={publishVersionId}
-                    onChange={(e) => setPublishVersionId(e.target.value)}
-                  >
-                    {versions.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        v{v.numero_version} · {v.estado_publicacion}
-                      </option>
-                    ))}
-                  </SelectField>
-                  <TextField
-                    id="pub-notes"
-                    label="Notas de publicación oficial"
-                    value={publishNotes}
-                    onChange={(e) => setPublishNotes(e.target.value)}
-                    placeholder="Ej. Aprobada para culto dominical"
-                  />
-                </div>
-                <div className="form-actions">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    disabled={busy || !gateway || !isOnline}
-                  >
-                    Publicar versión oficial
-                  </Button>
-                </div>
-              </>
-            )}
-          </form>
-        </FormSection>
       )}
 
       <FormSection

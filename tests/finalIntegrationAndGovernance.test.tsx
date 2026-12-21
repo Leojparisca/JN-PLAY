@@ -34,6 +34,7 @@ function buildDevice(dbName: string) {
     setlistRepos,
     teamAndServiceRepos,
     syncRepo,
+    commRepos,
     songService: createSongService(repos.songRepo, repos.arrangementRepo, repos.syncQueueRepo),
     setlistService: createSetlistService(setlistRepos.setlistRepo, setlistRepos.setlistVersionRepo),
     teamService: createTeamService(teamAndServiceRepos.memberRepo, teamAndServiceRepos.assignmentRepo),
@@ -208,6 +209,22 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
       actorMembership: dirApproved.membership!,
     });
 
+    // El administrador puede editar y publicar directamente una nueva versión.
+    await devAdmin.syncEngine.synchronizeTeam(gwAdmin, team.id, { isOnline: true });
+    await devAdmin.setlistService.updateSetlistMetadata(setlist.id, team.id, {
+      nombre: 'Domingo Mañana actualizado',
+    });
+    const updatedSnapshot = await devAdmin.setlistService.freezeLocalSnapshot(setlist.id, team.id);
+    await devAdmin.syncEngine.synchronizeTeam(gwAdmin, team.id, { isOnline: true });
+    const publishInput = {
+      setlistId: setlist.id, teamId: team.id, localVersionId: updatedSnapshot.version.id,
+      actorMembership: adminMem,
+    };
+    const updated = await devAdmin.authService.publishSetlistOfficial(gwAdmin, true, publishInput);
+    const retry = await devAdmin.authService.publishSetlistOfficial(gwAdmin, true, publishInput);
+    expect(retry.id).toBe(updated.id);
+    expect(updated.version_anterior_id).toBe(publishedVer.id);
+
     const svc = await devDir.agendaService.createService({
       team_id: team.id,
       tipo_evento: 'servicio',
@@ -246,6 +263,14 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
     const musVer = await devMus.setlistService.getVersionDetails(publishedVer.id, team.id);
     expect(musVer?.version.estado_publicacion).toBe('publicada_oficial');
     expect(musVer?.items).toHaveLength(1);
+    expect((await devMus.setlistService.getSetlistDetails(setlist.id, team.id))?.setlist.version_vigente_id).toBe(updated.id);
+    expect((await devMus.setlistService.getVersionDetails(updated.id, team.id))?.items).toHaveLength(1);
+    const notices = (await devMus.commRepos.notificationRepo.listByTeam(team.id))
+      .filter(n => n.referencia_tipo === 'setlist_version');
+    expect(notices).toHaveLength(2);
+    await expect(devMus.authService.publishSetlistOfficial(gwMus, true, {
+      ...publishInput, actorMembership: musApproved.membership!,
+    })).rejects.toThrow();
 
     // Verificar navegación por secciones de StageMode sobre versión oficial sincronizada
     render(

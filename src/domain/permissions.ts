@@ -96,7 +96,7 @@ export function canPerformPermissionAction(
 
     case 'setlist:edit_draft':
       return (
-        role === 'director_musical' || activeCollab?.nivel_acceso === 'editar_borrador'
+        role === 'administrador' || role === 'director_musical' || activeCollab?.nivel_acceso === 'editar_borrador'
       );
 
     case 'setlist:propose_change':
@@ -117,7 +117,7 @@ export function canPerformPermissionAction(
     }
 
     case 'setlist:publish_official':
-      return role === 'director_musical';
+      return role === 'administrador' || role === 'director_musical';
 
     case 'setlist:restore_archived':
       return role === 'administrador' || role === 'director_musical';

@@ -614,7 +614,8 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
           ...existingSetlist,
           estado: 'publicado',
           version_vigente_id: published.id,
-          revision_borrador: existingSetlist.revision_borrador + 1,
+          revision_borrador: Math.max(existingSetlist.revision_borrador,
+            published.snapshot_completo.revision_borrador_origen + 1),
           updated_at: new Date().toISOString(),
         });
       }

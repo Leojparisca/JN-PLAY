@@ -23,6 +23,8 @@ export interface SetlistListSummary {
   setlist: Setlist;
   itemsCount: number;
   versionsCount: number;
+  publishedVersion?: SetlistVersion;
+  hasUnpublishedChanges?: boolean;
 }
 
 export interface SetlistRepository {
@@ -82,10 +84,14 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
             db.getAllFromIndex('setlist_draft_items', 'by-setlist', setlist.id),
             db.getAllFromIndex('setlist_versions', 'by-setlist', setlist.id),
           ]);
+          const publishedVersion = versions.find((v) => v.id === setlist.version_vigente_id);
           summaries.push({
             setlist,
-            itemsCount: draftItems.length,
+            itemsCount: publishedVersion?.snapshot_completo.items_count ?? draftItems.length,
             versionsCount: versions.length,
+            publishedVersion,
+            hasUnpublishedChanges: Boolean(publishedVersion &&
+              setlist.revision_borrador > publishedVersion.snapshot_completo.revision_borrador_origen + 1),
           });
         }
         return summaries;
@@ -152,7 +158,8 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
           }
         }
 
-        if (setlist.estado === 'publicado') {
+        if (setlist.estado === 'publicado' &&
+            (existing?.estado !== 'publicado' || existing.version_vigente_id !== setlist.version_vigente_id)) {
           throw new PersistenceError(
             'INTEGRITY_ERROR',
             'La publicación oficial requiere backend y autorización (Fase 4).',

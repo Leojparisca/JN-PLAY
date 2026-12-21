@@ -724,6 +724,8 @@ export class InMemoryRemoteProtocolServer {
         if (existingSl.record.estado === 'archivado') {
           throw new Error('No se puede publicar un setlist archivado.');
         }
+        const alreadyPublished = server.versions.get(input.version.id);
+        if (alreadyPublished?.record.setlist_id === input.setlist_id) return alreadyPublished.record;
         const existingCount = Array.from(server.versions.values()).filter(
           (v) => v.record.setlist_id === input.setlist_id,
         ).length;
@@ -750,6 +752,20 @@ export class InMemoryRemoteProtocolServer {
             updated_at: new Date().toISOString(),
           },
           cursor: server.nextCursor(),
+        });
+        server.addNotification({
+          id: crypto.randomUUID(),
+          team_id: setlistTeamId,
+          membership_id: null,
+          alcance: 'equipo_local',
+          tipo: 'propuesta',
+          titulo: published.version_anterior_id ? 'Setlist actualizado' : 'Nuevo setlist publicado',
+          mensaje: published.version_anterior_id ? 'El setlist del próximo servicio ha sido actualizado.' :
+            'Ya puedes consultar las canciones del próximo servicio.',
+          referencia_tipo: 'setlist_version',
+          referencia_id: published.id,
+          clave_idempotencia: 'setlist-version:' + published.id,
+          created_at: new Date().toISOString(),
         });
         return published;
       },
@@ -1076,7 +1092,7 @@ export class InMemoryRemoteProtocolServer {
                 c.estado === 'activo' &&
                 c.nivel_acceso === 'editar_borrador',
             );
-            if (mem.rol !== 'director_musical' && !canCollab) {
+            if (mem.rol !== 'administrador' && mem.rol !== 'director_musical' && !canCollab) {
               finishOp(idemKey, {
                 operation_id: op.id,
                 outcome: 'rejected_auth',
@@ -1113,7 +1129,7 @@ export class InMemoryRemoteProtocolServer {
               continue;
             }
             if (!existing) {
-              if (mem.rol !== 'director_musical') {
+              if (mem.rol !== 'administrador' && mem.rol !== 'director_musical') {
                 finishOp(idemKey, {
                   operation_id: op.id,
                   outcome: 'rejected_auth',
@@ -1162,10 +1178,15 @@ export class InMemoryRemoteProtocolServer {
               });
               continue;
             }
+            if (existing.record.estado === 'publicado' && mem.rol !== 'administrador' && mem.rol !== 'director_musical') {
+              finishOp(idemKey, { operation_id: op.id, outcome: 'rejected_auth', persisted: false,
+                error: 'Solo administradores y directores pueden editar un setlist publicado.' });
+              continue;
+            }
 
             const action = pSl.action as string | undefined;
             if (action) {
-              if (existing.record.estado !== 'borrador' && existing.record.estado !== 'en_revision') {
+              if (existing.record.estado !== 'borrador' && existing.record.estado !== 'en_revision' && existing.record.estado !== 'publicado') {
                 finishOp(idemKey, {
                   operation_id: op.id,
                   outcome: 'rejected_auth',
@@ -1279,7 +1300,7 @@ export class InMemoryRemoteProtocolServer {
               continue;
             }
 
-            if (mem.rol !== 'director_musical') {
+            if (mem.rol !== 'administrador' && mem.rol !== 'director_musical') {
               finishOp(idemKey, {
                 operation_id: op.id,
                 outcome: 'rejected_auth',
@@ -1288,7 +1309,7 @@ export class InMemoryRemoteProtocolServer {
               });
               continue;
             }
-            if (existing.record.estado !== 'borrador' && existing.record.estado !== 'en_revision' && op.operacion !== 'soft_delete') {
+            if (existing.record.estado !== 'borrador' && existing.record.estado !== 'en_revision' && existing.record.estado !== 'publicado' && op.operacion !== 'soft_delete') {
               finishOp(idemKey, {
                 operation_id: op.id,
                 outcome: 'rejected_auth',

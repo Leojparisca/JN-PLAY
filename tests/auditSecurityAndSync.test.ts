@@ -622,7 +622,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     expect(publishAttemptRes[0].outcome).toBe('rejected_auth');
     expect(publishAttemptRes[0].persisted).toBe(false);
 
-    // Setlist publicado rechaza actualización de borrador en colaborador (0 filas -> nunca persisted: true)
+    // El colaborador delegado no puede editar un setlist publicado.
     const slEntry = server.setlists.get(sl.id)!;
     slEntry.record = { ...slEntry.record, estado: 'publicado' };
     const pubEditRes = await gwColab.pushSyncBatch(team.id, [
