@@ -66,11 +66,9 @@ import {
   Button,
   Chip,
   EmptyState,
-  FormField,
   InlineNotice,
   ListRow,
   LoadingState,
-  MusicalKeyPicker,
   OverlayDialog,
   PageHeader,
   SectionHeader,
@@ -962,56 +960,27 @@ export const SetlistsPage = ({
 
     return (
       <div className="page-stack setlist-page">
-        <div className="st-sticky-detail-bar">
-          <div className="detail-actions">
-            <button
-              type="button"
-              className="st-back-link"
-              onClick={() => {
-                onSelectSetlistId(null);
-                setView({ mode: 'list' });
-              }}
-            >
-              <AppIcon name="arrow_back" size={18} />
-              <span>Volver a setlists</span>
-            </button>
-            <Chip tone={archived ? 'danger' : activeDetails.setlist.version_vigente_id ? 'success' : 'warning'}>
-              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Publicado' : 'En borrador'}
-            </Chip>
-            {currentVersion && hasChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
-          </div>
-
-          <div className="detail-actions">
-            {isEditable && canPublish && (
-              <Button variant="primary" size="sm" disabled={publishing || !isOnline || !hasChanges || activeDetails.items.length === 0}
-                onClick={() => void handlePublish()}>
-                {publishing ? 'Publicando…' : activeDetails.setlist.version_vigente_id ? 'Publicar actualización' : 'Publicar'}
-              </Button>
-            )}
-            {isEditable && localWorkspace && (
-              <Button variant="secondary" size="sm" disabled={!activeDetails.items.length}
-                onClick={() => void saveLocalVersion()}>Guardar versión local</Button>
-            )}
-            {activeDetails.setlist.version_vigente_id && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onOpenStageMode(activeDetails.setlist.version_vigente_id!)}
-              >
-                <AppIcon name="fullscreen" size={16} />
-                <span>Modo Escenario</span>
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              aria-label="Más opciones"
-              onClick={() => setMoreMenuOpen(true)}
-            >
-              <AppIcon name="more_horiz" size={16} />
-              <span>Más opciones</span>
-            </Button>
-          </div>
+        <div className="jn-editor-topbar">
+          <button
+            type="button"
+            className="st-back-link"
+            onClick={() => {
+              onSelectSetlistId(null);
+              setView({ mode: 'list' });
+            }}
+          >
+            <AppIcon name="arrow_back" size={18} />
+            <span>Setlists</span>
+          </button>
+          <button
+            type="button"
+            className="jn-team-icon-btn"
+            aria-label="Más opciones"
+            title="Más opciones"
+            onClick={() => setMoreMenuOpen(true)}
+          >
+            <AppIcon name="more_horiz" size={19} />
+          </button>
         </div>
 
         <OverlayDialog
@@ -1261,40 +1230,75 @@ export const SetlistsPage = ({
           </div>
         </OverlayDialog>
 
-        <Surface variant="spotlight">
+        <div className="jn-team-bento">
           {!editingMeta ? (
             <>
-              <SectionHeader
-                title={activeDetails.setlist.nombre}
-                subtitle={`${
-                  activeDetails.setlist.estado === 'borrador' ? 'Borrador' : activeDetails.setlist.estado === 'publicado' ? 'Publicado' : 'Archivado'
-                } (revisión r${activeDetails.setlist.revision_borrador})${
-                  activeDetails.setlist.descripcion ? ` · ${activeDetails.setlist.descripcion}` : ''
-                }`}
-                action={
-                  isEditable ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setEditingMeta(true)}
-                    >
-                      Editar nombre
-                    </Button>
-                  ) : undefined
-                }
-              />
+              <div className="jn-team-bento-top">
+                <div style={{ minWidth: 0 }}>
+                  <span className="jn-team-bento-chip">
+                    <span className={`jn-status-dot ${archived ? 'jn-status-dot--danger' : activeDetails.setlist.version_vigente_id ? 'jn-status-dot--success' : 'jn-status-dot--warning'}`} />
+                    {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Publicado' : 'Borrador'} · r{activeDetails.setlist.revision_borrador}
+                    {currentVersion && hasChanges ? ' · Sin publicar' : ''}
+                  </span>
+                  <div className="jn-editor-hero-title-row">
+                    <h1 className="jn-team-bento-title">{activeDetails.setlist.nombre}</h1>
+                    {isEditable && (
+                      <button
+                        type="button"
+                        className="jn-editor-edit-icon"
+                        aria-label="Editar nombre"
+                        title="Editar nombre"
+                        onClick={() => setEditingMeta(true)}
+                      >
+                        <AppIcon name="edit" size={15} />
+                      </button>
+                    )}
+                  </div>
+                  {activeDetails.setlist.descripcion && (
+                    <p className="jn-team-bento-sub">{activeDetails.setlist.descripcion}</p>
+                  )}
+                </div>
+                <span className="jn-editor-saved">
+                  <AppIcon name="check" size={13} />
+                  Guardado
+                </span>
+              </div>
 
-              <div className="badge-row">
-                  <Chip tone="accent">Guardado</Chip>
-                <Chip>
-                  {activeRemoteMembership
-                    ? `Equipo conectado · Rol: ${activeRemoteMembership.rol ?? 'sin rol'}`
-                    : 'Equipo activo'}
-                </Chip>
+              <div className="jn-team-bento-foot">
+                {activeDetails.setlist.version_vigente_id && (
+                  <button
+                    type="button"
+                    className="jn-push-bento-btn jn-setlist-stage-btn"
+                    onClick={() => onOpenStageMode(activeDetails.setlist.version_vigente_id!)}
+                  >
+                    <AppIcon name="play_arrow" size={15} />
+                    <span>Modo escenario</span>
+                  </button>
+                )}
+                {isEditable && canPublish && (
+                  <button
+                    type="button"
+                    className="jn-editor-ghost-btn"
+                    disabled={publishing || !isOnline || !hasChanges || activeDetails.items.length === 0}
+                    onClick={() => void handlePublish()}
+                  >
+                    {publishing ? 'Publicando…' : activeDetails.setlist.version_vigente_id ? 'Publicar actualización' : 'Publicar'}
+                  </button>
+                )}
+                {isEditable && localWorkspace && (
+                  <button
+                    type="button"
+                    className="jn-editor-ghost-btn"
+                    disabled={!activeDetails.items.length}
+                    onClick={() => void saveLocalVersion()}
+                  >
+                    Guardar versión local
+                  </button>
+                )}
               </div>
             </>
           ) : (
-            <form className="form-stack" onSubmit={handleSaveMeta} noValidate>
+            <form className="form-stack jn-editor-meta-form" onSubmit={handleSaveMeta} noValidate>
               <TextField
                 id="edit-setlist-name"
                 label="Nombre del setlist"
@@ -1324,29 +1328,29 @@ export const SetlistsPage = ({
               </div>
             </form>
           )}
-        </Surface>
+        </div>
 
         <div className={isEditable ? 'st-editor-split' : 'page-stack'}>
           <div className="page-stack setlist-page">
             <section className="field-band" aria-label="Canciones del setlist">
-              <div className="panel-header">
+              <div className="jn-editor-seq-head">
                 <div>
-                  <h3>Secuencia musical</h3>
-                  <span className="mmw-field-hint st-mono">
+                  <h3 className="jn-notif-section-title">Secuencia musical</h3>
+                  <span className="jn-member-tile-meta">
                     {activeDetails.items.length}{' '}
                     {activeDetails.items.length === 1 ? 'canción' : 'canciones'}
                   </span>
                 </div>
                 {isEditable && (
-                  <div className="detail-actions">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => setShowSongPicker((v) => !v)}
-                    >
-                      + Añadir canción
-                    </Button>
-                  </div>
+                  <button
+                    type="button"
+                    className="jn-team-invite-btn jn-editor-add-btn"
+                    aria-label="+ Añadir canción"
+                    onClick={() => setShowSongPicker((v) => !v)}
+                  >
+                    <AppIcon name="add" size={16} />
+                    <span>Añadir</span>
+                  </button>
                 )}
               </div>
 
@@ -1357,75 +1361,45 @@ export const SetlistsPage = ({
                   description="Añade canciones de la biblioteca del equipo para definir orden, arreglo, tonalidad y BPM."
                 />
               ) : (
-                <ol className="mmw-list jn-stagger-group">
+                <ol className="jn-editorial-list jn-stagger-group">
                   {activeDetails.items.map((item, idx) => {
                     const sDetails = songDetailsMap[item.song_id];
                     const selectedArr = sDetails?.arreglos.find((a) => a.id === item.arrangement_id);
                     const isEditingThis = editingItemId === item.id;
                     const isPreviewingThis = previewItemId === item.id;
+                    const quickKeys: NoteRoot[] = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B'];
 
                     return (
-                      <li key={item.id} className="mmw-list-row">
-                        <div className="mmw-list-row-static">
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0, flex: '1 1 220px' }}>
-                            <span
-                              className={`jn-song-cover ${
-                                item.bpm === undefined
-                                  ? 'jn-song-cover--neutral'
-                                  : item.bpm <= 85
-                                    ? 'jn-song-cover--worship'
-                                    : 'jn-song-cover--praise'
-                              }`}
-                              aria-hidden="true"
-                            >
-                              <span className="jn-song-cover-key">
-                                {item.tonalidad_raiz}
-                                {item.tonalidad_modo === 'menor' ? 'm' : ''}
-                              </span>
-                              <span className="jn-song-cover-bpm">
-                                {item.bpm !== undefined ? `${item.bpm}` : 'BPM'}
-                              </span>
+                      <li key={item.id} className="jn-seq-tile">
+                        <div className="jn-seq-tile-row">
+                          <AppIcon
+                            name="drag_indicator"
+                            size={15}
+                            style={{ color: 'var(--text-muted)', flexShrink: 0 }}
+                          />
+                          <span className="jn-seq-badge" aria-hidden="true">
+                            <strong>
+                              {item.tonalidad_raiz}
+                              {item.tonalidad_modo === 'menor' ? 'm' : ''}
+                            </strong>
+                            <small>{item.bpm !== undefined ? item.bpm : '—'}</small>
+                          </span>
+                          <div className="jn-member-tile-main">
+                            <span className="jn-member-tile-name">
+                              {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
                             </span>
-                            <div className="mmw-list-row-main">
-                              <div
-                                className="mmw-list-row-title num"
-                                style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}
-                              >
-                                <AppIcon
-                                  name="drag_indicator"
-                                  size={16}
-                                  style={{ color: 'var(--text-muted)', flexShrink: 0 }}
-                                />
-                                <span>
-                                  {idx + 1}. {sDetails?.song.titulo ?? 'Canción no disponible'}
-                                </span>
-                              </div>
-                              {sDetails?.song.artista && (
-                                <div className="mmw-list-row-sub">{sDetails.song.artista}</div>
-                              )}
-                              <div
-                                className="mmw-list-row-meta num"
-                                style={{ display: 'flex', flexWrap: 'wrap', columnGap: 'var(--space-3)', rowGap: '2px' }}
-                              >
-                                <span>
-                                  Arreglo: <strong>{selectedArr?.nombre_arreglo ?? 'No encontrado'}</strong>
-                                </span>
-                                <span>
-                                  Tonalidad:{' '}
-                                  <strong style={{ color: 'var(--accent-primary)' }}>
-                                    {item.tonalidad_raiz} {item.tonalidad_modo}
-                                  </strong>
-                                </span>
-                                {item.bpm !== undefined && <span>{item.bpm} BPM</span>}
-                              </div>
-                              {sDetails && !sDetails.song.activa && (
-                                <Chip tone="danger">Canción archivada en biblioteca</Chip>
-                              )}
-                              {item.notas && <p className="arrangement-notes">{item.notas}</p>}
-                            </div>
+                            <span className="jn-member-tile-meta">
+                              {selectedArr?.nombre_arreglo ?? 'Sin arreglo'} · {item.tonalidad_raiz} {item.tonalidad_modo}
+                              {item.bpm !== undefined ? ` · ${item.bpm} BPM` : ''}
+                            </span>
+                            {sDetails && !sDetails.song.activa && (
+                              <Chip tone="danger">Canción archivada</Chip>
+                            )}
+                            {item.notas && !isEditingThis && (
+                              <span className="jn-seq-note">{item.notas}</span>
+                            )}
                           </div>
-
-                          <div className="mmw-list-row-trailing detail-actions">
+                          <div className="jn-setlist-tile-actions">
                             {selectedArr && (
                               <button
                                 type="button"
@@ -1434,31 +1408,11 @@ export const SetlistsPage = ({
                                 title={isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
                                 onClick={() => setPreviewItemId(isPreviewingThis ? null : item.id)}
                               >
-                                <AppIcon name={isPreviewingThis ? 'visibility_off' : 'music_note'} size={19} />
+                                <AppIcon name={isPreviewingThis ? 'visibility_off' : 'music_note'} size={17} />
                               </button>
                             )}
                             {isEditable && (
                               <>
-                                <button
-                                  type="button"
-                                  className="jn-icon-bare"
-                                  disabled={idx === 0}
-                                  onClick={() => void handleMoveItem(item.id, -1)}
-                                  aria-label={`Subir ${sDetails?.song.titulo ?? 'canción'}`}
-                                  title="Subir"
-                                >
-                                  <AppIcon name="arrow_upward" size={18} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="jn-icon-bare"
-                                  disabled={idx === activeDetails.items.length - 1}
-                                  onClick={() => void handleMoveItem(item.id, 1)}
-                                  aria-label={`Bajar ${sDetails?.song.titulo ?? 'canción'}`}
-                                  title="Bajar"
-                                >
-                                  <AppIcon name="arrow_downward" size={18} />
-                                </button>
                                 <button
                                   type="button"
                                   className={`jn-icon-bare${isEditingThis ? ' jn-icon-bare--active' : ''}`}
@@ -1468,17 +1422,19 @@ export const SetlistsPage = ({
                                     isEditingThis ? setEditingItemId(null) : beginEditItem(item)
                                   }
                                 >
-                                  <AppIcon name={isEditingThis ? 'close' : 'settings'} size={19} />
+                                  <AppIcon name={isEditingThis ? 'close' : 'settings'} size={17} />
                                 </button>
-                                <button
-                                  type="button"
-                                  className="jn-icon-bare jn-icon-bare--danger"
-                                  aria-label="Quitar"
-                                  title="Quitar canción"
-                                  onClick={() => void handleRemoveItem(item.id)}
-                                >
-                                  <AppIcon name="trash" size={18} />
-                                </button>
+                                {!isEditingThis && (
+                                  <button
+                                    type="button"
+                                    className="jn-icon-bare jn-icon-bare--danger"
+                                    aria-label="Quitar"
+                                    title="Quitar canción"
+                                    onClick={() => void handleRemoveItem(item.id)}
+                                  >
+                                    <AppIcon name="trash" size={17} />
+                                  </button>
+                                )}
                               </>
                             )}
                           </div>
@@ -1486,53 +1442,61 @@ export const SetlistsPage = ({
 
                         {isEditingThis && sDetails && (
                           <form
-                            className="form-stack sub-form mmw-row-expand"
+                            className="jn-seq-editor"
                             onSubmit={(e) => void handleSaveItem(e, item)}
                           >
-                            <SelectField
-                              id={`item-arr-${item.id}`}
-                              label="Arreglo"
-                              value={itemArrId}
-                              onChange={(e) => setItemArrId(e.target.value)}
-                            >
-                              {sDetails.arreglos.map((arr) => (
-                                <option key={arr.id} value={arr.id}>
-                                  {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
-                                </option>
-                              ))}
-                            </SelectField>
+                            <div className="jn-seq-editor-grid">
+                              <SelectField
+                                id={`item-arr-${item.id}`}
+                                label="Arreglo"
+                                value={itemArrId}
+                                onChange={(e) => setItemArrId(e.target.value)}
+                              >
+                                {sDetails.arreglos.map((arr) => (
+                                  <option key={arr.id} value={arr.id}>
+                                    {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
+                                  </option>
+                                ))}
+                              </SelectField>
 
-                            <div className="mmw-key-mode-grid">
-                              <MusicalKeyPicker
-                                selectId={`item-key-${item.id}`}
-                                label="Tonalidad"
-                                value={itemKeyRoot}
-                                onChange={(next) => setItemKeyRoot((next || 'C') as NoteRoot)}
+                              <StepperNumber
+                                id={`item-bpm-${item.id}`}
+                                label="BPM"
+                                valueText={itemBpmText}
+                                onChangeText={setItemBpmText}
+                                min={20}
+                                max={350}
+                                unit="BPM"
                               />
+                            </div>
 
-                              <div className="mmw-side-stack">
-                                <FormField label="Modo">
-                                  <SegmentedControl<KeyMode>
-                                    label="Modo"
-                                    value={itemKeyMode}
-                                    onChange={setItemKeyMode}
-                                    options={KEY_MODES.map((m) => ({
-                                      value: m,
-                                      label: m === 'mayor' ? 'Mayor' : 'Menor',
-                                    }))}
-                                  />
-                                </FormField>
-
-                                <StepperNumber
-                                  id={`item-bpm-${item.id}`}
-                                  label="BPM"
-                                  valueText={itemBpmText}
-                                  onChangeText={setItemBpmText}
-                                  min={20}
-                                  max={350}
-                                  unit="BPM"
-                                />
+                            <div className="jn-seq-key-row">
+                              <span className="jn-micro-label">Tonalidad</span>
+                              <div className="jn-team-filter-chips" role="group" aria-label="Tonalidad">
+                                {quickKeys.map((k) => {
+                                  const active = itemKeyRoot === k;
+                                  return (
+                                    <button
+                                      key={k}
+                                      type="button"
+                                      className={`jn-team-filter-chip${active ? ' jn-team-filter-chip--active' : ''}`}
+                                      aria-pressed={active}
+                                      onClick={() => setItemKeyRoot(k)}
+                                    >
+                                      {k}
+                                    </button>
+                                  );
+                                })}
                               </div>
+                              <SegmentedControl<KeyMode>
+                                label="Modo"
+                                value={itemKeyMode}
+                                onChange={setItemKeyMode}
+                                options={KEY_MODES.map((m) => ({
+                                  value: m,
+                                  label: m === 'mayor' ? 'Mayor' : 'Menor',
+                                }))}
+                              />
                             </div>
 
                             <TextField
@@ -1541,18 +1505,50 @@ export const SetlistsPage = ({
                               type="text"
                               value={itemNotes}
                               onChange={(e) => setItemNotes(e.target.value)}
+                              placeholder="Ej. Entrar suave en piano..."
                             />
 
-                            <div className="form-actions">
+                            <div className="jn-seq-editor-foot">
                               <Button type="submit" variant="primary" size="sm">
                                 Guardar cambios
                               </Button>
+                              <div className="jn-setlist-tile-actions">
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare"
+                                  disabled={idx === 0}
+                                  onClick={() => void handleMoveItem(item.id, -1)}
+                                  aria-label={`Subir ${sDetails?.song.titulo ?? 'canción'}`}
+                                  title="Subir"
+                                >
+                                  <AppIcon name="arrow_upward" size={17} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare"
+                                  disabled={idx === activeDetails.items.length - 1}
+                                  onClick={() => void handleMoveItem(item.id, 1)}
+                                  aria-label={`Bajar ${sDetails?.song.titulo ?? 'canción'}`}
+                                  title="Bajar"
+                                >
+                                  <AppIcon name="arrow_downward" size={17} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare jn-icon-bare--danger"
+                                  aria-label="Quitar"
+                                  title="Quitar canción"
+                                  onClick={() => void handleRemoveItem(item.id)}
+                                >
+                                  <AppIcon name="trash" size={17} />
+                                </button>
+                              </div>
                             </div>
                           </form>
                         )}
 
                         {isPreviewingThis && selectedArr && (
-                          <div className="sub-form mmw-row-expand">
+                          <div className="jn-seq-editor">
                             <ChordTextView
                               key={`${selectedArr.id}-${item.tonalidad_raiz}-${item.id}`}
                               arrangement={selectedArr}
