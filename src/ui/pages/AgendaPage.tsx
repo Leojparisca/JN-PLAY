@@ -574,10 +574,6 @@ export const AgendaPage = ({
 
     return (
       <div className="page-stack">
-        {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-          services={services} serviceId={svc.id} mode="attendance" onChanged={onPendingChange} />}
-        {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-          services={services} serviceId={svc.id} mode="practice" onChanged={onPendingChange} />}
         <div className="st-sticky-detail-bar">
           <button
             type="button"
@@ -588,31 +584,50 @@ export const AgendaPage = ({
             <AppIcon name="arrow_back" size={18} />
             <span>Volver a la agenda</span>
           </button>
-          {!isCanceled && canManageServices && (
-            <div className="detail-actions">
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setView({ mode: 'edit', serviceId: svc.id })}
+          <div className="detail-actions" style={{ gap: 2 }}>
+            {!isCanceled && canManageServices && (
+              <>
+                <button
+                  type="button"
+                  className="jn-icon-bare"
+                  aria-label="Editar servicio"
+                  title="Editar servicio"
+                  onClick={() => setView({ mode: 'edit', serviceId: svc.id })}
+                >
+                  <AppIcon name="edit" size={20} />
+                </button>
+                <button
+                  type="button"
+                  className="jn-icon-bare jn-icon-bare--danger"
+                  disabled={Boolean(activeRemoteMembership && !isOnline)}
+                  aria-label={
+                    activeRemoteMembership ? 'Cancelar servicio (en línea)' : 'Cancelar servicio'
+                  }
+                  title={
+                    activeRemoteMembership && !isOnline
+                      ? 'La cancelación oficial exige conexión a Internet.'
+                      : activeRemoteMembership
+                        ? 'Cancelar servicio (en línea)'
+                        : 'Cancelar servicio'
+                  }
+                  onClick={() => setConfirmCancel(true)}
+                >
+                  <AppIcon name="close" size={20} />
+                </button>
+              </>
+            )}
+            {canDeleteServices && (
+              <button
+                type="button"
+                className="jn-icon-bare jn-icon-bare--danger"
+                aria-label="Eliminar servicio"
+                title="Eliminar servicio"
+                onClick={() => setConfirmDelete(true)}
               >
-                Editar servicio
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                disabled={Boolean(activeRemoteMembership && !isOnline)}
-                title={
-                  activeRemoteMembership && !isOnline
-                    ? 'La cancelación oficial exige conexión a Internet.'
-                    : undefined
-                }
-                onClick={() => setConfirmCancel(true)}
-              >
-                {activeRemoteMembership ? 'Cancelar servicio (en línea)' : 'Cancelar servicio'}
-              </Button>
-            </div>
-          )}
-          {canDeleteServices && <Button variant="danger" size="sm" onClick={() => setConfirmDelete(true)}>Eliminar servicio</Button>}
+                <AppIcon name="trash" size={20} />
+              </button>
+            )}
+          </div>
         </div>
 
         <OverlayDialog open={confirmDelete} title="Eliminar servicio" onClose={() => setConfirmDelete(false)}>
@@ -742,6 +757,27 @@ export const AgendaPage = ({
           <VestimentaBlock vestimenta={svc.vestimenta} />
         </Surface>
 
+        {activeRemoteMembership && (
+          <TeamActivityPanel
+            dbName={dbName}
+            member={activeRemoteMembership}
+            services={services}
+            serviceId={svc.id}
+            mode="attendance"
+            onChanged={onPendingChange}
+          />
+        )}
+        {activeRemoteMembership && (
+          <TeamActivityPanel
+            dbName={dbName}
+            member={activeRemoteMembership}
+            services={services}
+            serviceId={svc.id}
+            mode="practice"
+            onChanged={onPendingChange}
+          />
+        )}
+
         <section className="field-band">
           <SectionHeader title="Funciones requeridas y cobertura" />
           {coverage.length === 0 ? (
@@ -756,15 +792,11 @@ export const AgendaPage = ({
                   key={c.slotId}
                   title={c.funcion}
                   meta={
-                    <div className="badge-row num">
-                      <span className="label-muted">
-                        Confirmados: {c.confirmados} / {c.requeridos}
-                      </span>
-                      <span className="label-muted">
-                        Pendientes/tentativos: {c.pendientesOTentativos}
-                      </span>
-                      <span className="label-muted">Sin asignar: {c.sinAsignar}</span>
-                    </div>
+                    <span className="label-muted">
+                      {c.confirmados}/{c.requeridos} confirmados
+                      {c.pendientesOTentativos > 0 ? ` · ${c.pendientesOTentativos} pend.` : ''}
+                      {c.sinAsignar > 0 ? ` · ${c.sinAsignar} sin asignar` : ''}
+                    </span>
                   }
                   trailing={
                     <Chip
@@ -796,99 +828,9 @@ export const AgendaPage = ({
             title={`Asignaciones y participación (${activeService.assignments.length})`}
           />
 
-          {!isCanceled && canAssignServices && (
-            <form
-              className="form-stack sub-form"
-              onSubmit={handleCreateAssignment}
-              noValidate
-            >
-              <h3>Nueva convocatoria local</h3>
-              {members.length === 0 ? (
-                <p className="empty-hint">
-                  Registra integrantes en la pestaña Equipo para poder asignarlos a este servicio.
-                </p>
-              ) : (
-                <>
-                  <div className="jn-preset-chips" aria-label="Funciones rápidas para convocatoria">
-                    {MUSICAL_FUNCTION_PRESETS.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        className={`jn-preset-chip ${
-                          assignFunction.trim().toLowerCase() === preset.label.toLowerCase()
-                            ? 'jn-preset-chip--active'
-                            : ''
-                        }`}
-                        onClick={() => setAssignFunction(preset.label)}
-                      >
-                        <AppIcon name={preset.icon} size={14} />
-                        <span>{preset.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                  <div className="form-grid-3">
-                    <SelectField
-                      id="assign-member"
-                      label="Integrante"
-                      required
-                      value={assignMemberId}
-                      onChange={(e) => setAssignMemberId(e.target.value)}
-                    >
-                      {members.map((m) => (
-                        <option key={m.membership.id} value={m.membership.id}>
-                          {m.user.nombre}
-                          {m.perfiles.length > 0
-                            ? ` (${m.perfiles.map((p) => p.instrumento).join(', ')})`
-                            : ''}
-                        </option>
-                      ))}
-                    </SelectField>
-
-                    <div className="mmw-field">
-                      <label htmlFor="assign-function" className="mmw-label">
-                        Función musical *
-                      </label>
-                      <input
-                        id="assign-function"
-                        type="text"
-                        list="required-functions-list"
-                        className="mmw-input"
-                        value={assignFunction}
-                        onChange={(e) => setAssignFunction(e.target.value)}
-                        placeholder="Ej. Piano, Voz principal"
-                        required
-                      />
-                      <datalist id="required-functions-list">
-                        {svc.funciones_requeridas.map((slot) => (
-                          <option key={slot.id} value={slot.funcion} />
-                        ))}
-                      </datalist>
-                    </div>
-
-                    <TextField
-                      id="assign-notes"
-                      label="Notas"
-                      type="text"
-                      value={assignNotes}
-                      onChange={(e) => setAssignNotes(e.target.value)}
-                      placeholder="Indicaciones..."
-                    />
-                  </div>
-                  <div className="form-actions">
-                    <Button type="submit" variant="primary" size="sm">
-                      Asignar integrante
-                    </Button>
-                  </div>
-                </>
-              )}
-            </form>
-          )}
-
-          {activeService.assignments.length === 0 ? (
-            <p className="empty-hint">Aún no hay integrantes asignados a este servicio.</p>
-          ) : (
-            <>
-              {(() => {
+          
+          {activeService.assignments.length > 0 &&
+            (() => {
                 const activeList = activeService.assignments.filter(
                   (item) => item.assignment.estado !== 'cancelada_admin',
                 );
@@ -1004,10 +946,17 @@ export const AgendaPage = ({
                   </div>
                 );
               })()}
-              <p className="field-help">
-                Modo local sin cuentas autenticadas: las respuestas se registran localmente a
-                nombre de la membresía asignada conservando el historial completo.
-              </p>
+{activeService.assignments.length === 0 ? (
+            <p className="empty-hint">Aún no hay integrantes asignados a este servicio.</p>
+          ) : (
+            <>
+              
+              {!activeRemoteMembership && (
+                <p className="field-help">
+                  Modo local sin cuentas autenticadas: las respuestas se registran localmente a
+                  nombre de la membresía asignada conservando el historial completo.
+                </p>
+              )}
               <ul className="mmw-list" aria-label="Listado de asignaciones">
                 {activeService.assignments.map(({ assignment, member, participations, vigente }) => {
                   const historyOpen = expandedHistoryId === assignment.id;
@@ -1018,15 +967,13 @@ export const AgendaPage = ({
                           <div className="mmw-list-row-title">
                             {member.user.nombre} · {assignment.funcion_musical}
                           </div>
-                          <div className="mmw-list-row-meta">
-                            Estado:{' '}
-                            <strong>
+                          {(isCanceled || vigente) && (
+                            <div className="mmw-list-row-meta">
                               {isCanceled
                                 ? 'Sin compromiso vigente (servicio cancelado)'
-                                : ASSIGNMENT_STATUS_LABELS[assignment.estado]}
-                            </strong>
-                            {vigente ? ` · Respuesta actual: ${RESPONSE_LABELS[vigente.respuesta]}` : ''}
-                          </div>
+                                : `Respuesta: ${RESPONSE_LABELS[vigente!.respuesta]}`}
+                            </div>
+                          )}
                           {assignment.notas && <p className="arrangement-notes">{assignment.notas}</p>}
                         </div>
 
@@ -1140,6 +1087,95 @@ export const AgendaPage = ({
               </ul>
             </>
           )}
+
+          {!isCanceled && canAssignServices && (
+            <form
+              className="form-stack sub-form"
+              onSubmit={handleCreateAssignment}
+              noValidate
+            >
+              <h3>Nueva convocatoria local</h3>
+              {members.length === 0 ? (
+                <p className="empty-hint">
+                  Registra integrantes en la pestaña Equipo para poder asignarlos a este servicio.
+                </p>
+              ) : (
+                <>
+                  <div className="jn-preset-chips" aria-label="Funciones rápidas para convocatoria">
+                    {MUSICAL_FUNCTION_PRESETS.map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        className={`jn-preset-chip ${
+                          assignFunction.trim().toLowerCase() === preset.label.toLowerCase()
+                            ? 'jn-preset-chip--active'
+                            : ''
+                        }`}
+                        onClick={() => setAssignFunction(preset.label)}
+                      >
+                        <AppIcon name={preset.icon} size={14} />
+                        <span>{preset.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="form-grid-3">
+                    <SelectField
+                      id="assign-member"
+                      label="Integrante"
+                      required
+                      value={assignMemberId}
+                      onChange={(e) => setAssignMemberId(e.target.value)}
+                    >
+                      {members.map((m) => (
+                        <option key={m.membership.id} value={m.membership.id}>
+                          {m.user.nombre}
+                          {m.perfiles.length > 0
+                            ? ` (${m.perfiles.map((p) => p.instrumento).join(', ')})`
+                            : ''}
+                        </option>
+                      ))}
+                    </SelectField>
+
+                    <div className="mmw-field">
+                      <label htmlFor="assign-function" className="mmw-label">
+                        Función musical *
+                      </label>
+                      <input
+                        id="assign-function"
+                        type="text"
+                        list="required-functions-list"
+                        className="mmw-input"
+                        value={assignFunction}
+                        onChange={(e) => setAssignFunction(e.target.value)}
+                        placeholder="Ej. Piano, Voz principal"
+                        required
+                      />
+                      <datalist id="required-functions-list">
+                        {svc.funciones_requeridas.map((slot) => (
+                          <option key={slot.id} value={slot.funcion} />
+                        ))}
+                      </datalist>
+                    </div>
+
+                    <TextField
+                      id="assign-notes"
+                      label="Notas"
+                      type="text"
+                      value={assignNotes}
+                      onChange={(e) => setAssignNotes(e.target.value)}
+                      placeholder="Indicaciones..."
+                    />
+                  </div>
+                  <div className="form-actions">
+                    <Button type="submit" variant="primary" size="sm">
+                      Asignar integrante
+                    </Button>
+                  </div>
+                </>
+              )}
+            </form>
+          )}
+
         </Surface>
       </div>
     );

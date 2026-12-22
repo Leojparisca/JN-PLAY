@@ -2131,7 +2131,16 @@ button[aria-disabled='true'] {
 }
 
 .jn-event-showcase-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
   margin-right: calc(-1 * clamp(74px, 24vw, 138px));
+}
+
+.jn-event-showcase-badge {
+  flex-shrink: 0;
 }
 
 .jn-event-showcase-art {
