@@ -43,7 +43,9 @@ export type IconName =
   | 'more_horiz'
   | 'sun'
   | 'moon'
-  | 'monitor';
+  | 'monitor'
+  | 'chevron_down'
+  | 'heart';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -341,6 +343,12 @@ function renderPaths(name: IconName, filled: boolean) {
           <rect x="3" y="4" width="18" height="12" rx="2" />
           <path d="M8 20h8M12 16v4" />
         </>
+      );
+    case 'chevron_down':
+      return <path d="m6 9 6 6 6-6" />;
+    case 'heart':
+      return (
+        <path d="M12 20.5 4.9 13.4a5 5 0 0 1 7.1-7.1 5 5 0 0 1 7.1 7.1L12 20.5Z" />
       );
   }
 }

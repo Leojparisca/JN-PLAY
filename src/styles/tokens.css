@@ -13,10 +13,10 @@
   --brand-blue: #004DA8;
   --brand-red: #AA0E1B;
 
-  /* Superficies y fondos (Light editorial canvas puro) */
-  --surface-canvas: #FFFFFF;
+  /* Superficies y fondos (Light pearl canvas estilo Onstage) */
+  --surface-canvas: #F5F6F8;
   --surface-elevated: #FFFFFF;
-  --surface-subtle: #F7F8FA;
+  --surface-subtle: #EFF1F5;
   --surface-sunken: #F0F0F6;
   --surface-bar-backdrop: rgba(255, 255, 255, 0.96);
   --surface-ink: #0D0E12;
@@ -61,6 +61,11 @@
   --border-subtle: #E2E2E7;
   --border-strong: #C9CAD2;
   --border-focus: #004DA8;
+
+  /* Regla de 3 radios (Fase 2 Onstage) */
+  --radius-card: 22px;
+  --radius-control: 14px;
+  --radius-pill: 9999px;
 
   /* Tokens compatibles de capa anterior */
   --color-paper: var(--surface-elevated);

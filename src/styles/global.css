@@ -1197,3 +1197,377 @@ button[aria-disabled='true'] {
 :root[data-theme="dark"] .jn-song-key-cover {
   border: 1px solid var(--border-subtle);
 }
+
+/* ==========================================================================
+   Fase 2 — Refinamiento visual estilo Onstage (Claro & Oscuro)
+   ========================================================================== */
+
+/* Header limpio de Canciones con selector desplegable y botón circular + */
+.onstage-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.onstage-header-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-display, inherit);
+  font-size: clamp(1.45rem, 4vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  cursor: pointer;
+  border-radius: var(--radius-control);
+  transition: opacity var(--dur-micro) var(--ease-out);
+}
+
+.onstage-header-trigger:hover {
+  opacity: 0.8;
+}
+
+.onstage-header-count {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.onstage-circle-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  flex-shrink: 0;
+  transition: transform var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+
+.onstage-circle-add:hover {
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-ink);
+}
+
+.onstage-circle-add:active {
+  transform: scale(0.96);
+}
+
+/* Buscador en cápsula */
+.onstage-search-wrap .search-field-input,
+.onstage-search-wrap input[type="search"],
+.onstage-search-wrap input[type="text"] {
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  min-height: 46px;
+}
+
+/* Lista de canciones compacta de 2 líneas */
+.onstage-song-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.onstage-song-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  padding: 4px 8px 4px 14px;
+  transition: border-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.onstage-song-card:hover {
+  border-color: var(--border-strong);
+}
+
+.onstage-song-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 10px 4px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.onstage-song-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+.onstage-song-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.2;
+}
+
+.onstage-key-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: 1px solid var(--border-subtle);
+}
+
+.onstage-fav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    transform var(--dur-micro) var(--ease-out);
+}
+
+.onstage-fav-btn:hover {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.onstage-fav-btn.is-fav {
+  color: var(--danger);
+}
+
+.onstage-fav-btn.is-fav svg {
+  fill: currentColor;
+}
+
+/* Selector compacto desplegable de arreglos (cuando hay >= 2 arreglos) */
+.onstage-arrangement-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.onstage-arrangement-select {
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 40px;
+  padding: 6px 34px 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-elevated);
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%),
+    linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.onstage-arrangement-select:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+/* Bottom Sheet "Mostrar" (carpetas/etiquetas/favoritas) */
+.onstage-filter-list {
+  display: grid;
+  gap: 6px;
+}
+
+.onstage-filter-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out);
+}
+
+.onstage-filter-item.is-active {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+}
+
+/* Skeleton Loader shimmer */
+@keyframes onstage-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.onstage-skeleton-list {
+  display: grid;
+  gap: 10px;
+}
+
+.onstage-skeleton-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+}
+
+.onstage-skeleton-main {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+}
+
+.onstage-skeleton-line,
+.onstage-skeleton-circle {
+  background: linear-gradient(
+    90deg,
+    var(--surface-subtle) 25%,
+    var(--border-subtle) 50%,
+    var(--surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: onstage-shimmer 1.4s ease-in-out infinite;
+}
+
+.onstage-skeleton-line--title {
+  height: 15px;
+  width: 62%;
+  border-radius: var(--radius-pill);
+}
+
+.onstage-skeleton-line--sub {
+  height: 11px;
+  width: 38%;
+  border-radius: var(--radius-pill);
+}
+
+.onstage-skeleton-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onstage-skeleton-line,
+  .onstage-skeleton-circle {
+    animation: none;
+  }
+}
+
+/* Bloques agrupados estilo iOS en Menú de Perfil */
+.onstage-settings-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 6px;
+  margin-bottom: -4px;
+}
+
+.onstage-settings-card {
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.onstage-settings-card .jn-avatar-menu-list {
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.onstage-settings-card .jn-avatar-menu-item {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 13px 16px;
+}
+
+.onstage-settings-card .jn-avatar-menu-item:last-child {
+  border-bottom: 0;
+}
+
+.onstage-settings-profile-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: 16px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+}
+
+.onstage-team-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 12px 14px;
+}
+
+/* Modo oscuro: bordes limpios con jerarquía tonal */
+:root[data-theme="dark"] .onstage-song-card,
+:root[data-theme="dark"] .onstage-settings-card,
+:root[data-theme="dark"] .onstage-settings-profile-card,
+:root[data-theme="dark"] .onstage-circle-add,
+:root[data-theme="dark"] .onstage-arrangement-select {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .onstage-settings-card .jn-avatar-menu-item {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}

@@ -16,6 +16,7 @@ import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway
 import { ArrangementEditor } from '../components/ArrangementEditor';
 import { ChordTextView } from '../components/ChordTextView';
 import { SongForm } from '../components/SongForm';
+import { SkeletonList } from '../components/SkeletonList';
 import { SongResourcesPanel } from '../components/SongResourcesPanel';
 import {
   AppIcon,
@@ -23,9 +24,7 @@ import {
   Chip,
   EmptyState,
   InlineNotice,
-  LoadingState,
   OverlayDialog,
-  PageHeader,
   SearchField,
   SectionHeader,
   SegmentedControl,
@@ -94,6 +93,39 @@ export const SongsPage = ({
   const [details, setDetails] = useState<SongWithDetails | null>(null);
   const [selectedArrangementId, setSelectedArrangementId] = useState<string>('');
   const [detailTab, setDetailTab] = useState<'cifrado' | 'recursos'>('cifrado');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [favoriteSongIds, setFavoriteSongIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!activeTeam || typeof window === 'undefined') {
+      setFavoriteSongIds([]);
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(`jn-play:favorite-songs:${activeTeam.id}`);
+      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+      setFavoriteSongIds(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []);
+    } catch {
+      setFavoriteSongIds([]);
+    }
+  }, [activeTeam?.id]);
+
+  const toggleFavoriteSong = useCallback(
+    (songId: string) => {
+      if (!activeTeam) return;
+      setFavoriteSongIds((prev) => {
+        const next = prev.includes(songId) ? prev.filter((id) => id !== songId) : [...prev, songId];
+        try {
+          window.localStorage.setItem(`jn-play:favorite-songs:${activeTeam.id}`, JSON.stringify(next));
+        } catch {
+          // Ignore storage quota errors
+        }
+        return next;
+      });
+    },
+    [activeTeam],
+  );
   const [sheetViewMode, setSheetViewMode] = useState<'letra' | 'acordes'>(() =>
     getDefaultShowChordsForRole(activeRemoteMembership?.rol) ? 'acordes' : 'letra',
   );
@@ -575,17 +607,7 @@ export const SongsPage = ({
                   />
                 ) : (
                   <div className="form-stack">
-                    <SegmentedControl
-                      asTabs
-                      label="Arreglos de la canción"
-                      value={activeArrangement?.id ?? ''}
-                      onChange={(id) => setSelectedArrangementId(id)}
-                      options={details.arreglos.map((arr) => ({
-                        value: arr.id,
-                        label: `${arr.nombre_arreglo} (${arr.tonalidad_base_raiz})`,
-                      }))}
-                    />
-                    <div className="toolbar-group">
+                    <div className="onstage-arrangement-row">
                       <SegmentedControl<'letra' | 'acordes'>
                         label="Vista de canción"
                         value={sheetViewMode}
@@ -595,6 +617,21 @@ export const SongsPage = ({
                           { value: 'acordes', label: 'Acordes' },
                         ]}
                       />
+                      {details.arreglos.length >= 2 && (
+                        <select
+                          aria-label="Arreglos de la canción"
+                          className="onstage-arrangement-select"
+                          value={activeArrangement?.id ?? ''}
+                          onChange={(e) => setSelectedArrangementId(e.target.value)}
+                        >
+                          {details.arreglos.map((arr) => (
+                            <option key={arr.id} value={arr.id}>
+                              {arr.nombre_arreglo} ({arr.tonalidad_base_raiz}
+                              {arr.tonalidad_base_modo === 'menor' ? 'm' : ''})
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                     {activeArrangement && (
                       <ChordTextView
@@ -624,23 +661,45 @@ export const SongsPage = ({
     );
   }
 
+  const visibleItems = favoritesOnly
+    ? items.filter(({ song }) => favoriteSongIds.includes(song.id))
+    : items;
+  const activeFilterLabel = favoritesOnly
+    ? 'Favoritas'
+    : selectedTagId
+      ? teamTags.find((t) => t.id === selectedTagId)?.nombre ?? 'Canciones'
+      : 'Canciones';
+
   return (
     <div className="page-stack">
-      <PageHeader
-        title="Canciones"
-        subtitle={`${items.length} ${items.length === 1 ? 'canción' : 'canciones'} · ${activeTeam.nombre}`}
-        action={
-          canWriteSongs ? (
-            <Button variant="primary" onClick={() => setView({ mode: 'create' })}>
-              + Nueva canción
-            </Button>
-          ) : (
-            <Chip>Modo lectura ({activeRemoteMembership?.rol})</Chip>
-          )
-        }
-      />
+      <header className="onstage-page-header">
+        <button
+          type="button"
+          className="onstage-header-trigger"
+          onClick={() => setFilterSheetOpen(true)}
+          aria-label="Filtrar canciones por carpeta o etiqueta"
+        >
+          <span className="onstage-header-count">{visibleItems.length}</span>
+          <span>{activeFilterLabel}</span>
+          <AppIcon name="chevron_down" size={20} />
+        </button>
 
-      <div className="form-stack">
+        {canWriteSongs ? (
+          <button
+            type="button"
+            className="onstage-circle-add"
+            aria-label="+ Nueva canción"
+            title="Nueva canción"
+            onClick={() => setView({ mode: 'create' })}
+          >
+            <AppIcon name="add" size={22} />
+          </button>
+        ) : (
+          <Chip>Solo lectura</Chip>
+        )}
+      </header>
+
+      <div className="onstage-search-wrap">
         <SearchField
           id="song-search"
           label="Buscar por título, artista o etiqueta"
@@ -649,34 +708,60 @@ export const SongsPage = ({
           onClear={() => setQuery('')}
           placeholder="Buscar por título, autor o tono…"
         />
+      </div>
 
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-3)',
-          }}
-        >
-          <div className="st-filter-strip" role="group" aria-label="Filtrar por etiqueta">
+      <OverlayDialog
+        open={filterSheetOpen}
+        title="Mostrar"
+        onClose={() => setFilterSheetOpen(false)}
+        variant="sheet"
+      >
+        <div className="stack-md">
+          <div className="onstage-filter-list">
             <button
               type="button"
-              className={`st-filter-chip ${selectedTagId === '' ? 'st-filter-chip--active' : ''}`}
-              onClick={() => setSelectedTagId('')}
+              className={`onstage-filter-item ${!favoritesOnly && selectedTagId === '' ? 'is-active' : ''}`}
+              onClick={() => {
+                setFavoritesOnly(false);
+                setSelectedTagId('');
+                setFilterSheetOpen(false);
+              }}
             >
-              Todas
+              <span>Todas las canciones</span>
+              {!favoritesOnly && selectedTagId === '' && <AppIcon name="check" size={18} />}
             </button>
-            {teamTags.map((tag) => (
-              <button
-                key={tag.id}
-                type="button"
-                className={`st-filter-chip ${selectedTagId === tag.id ? 'st-filter-chip--active' : ''}`}
-                onClick={() => setSelectedTagId(tag.id)}
-              >
-                {tag.nombre}
-              </button>
-            ))}
+
+            <button
+              type="button"
+              className={`onstage-filter-item ${favoritesOnly ? 'is-active' : ''}`}
+              onClick={() => {
+                setFavoritesOnly(true);
+                setSelectedTagId('');
+                setFilterSheetOpen(false);
+              }}
+            >
+              <span>Favoritas ({favoriteSongIds.length})</span>
+              {favoritesOnly && <AppIcon name="check" size={18} />}
+            </button>
+
+            {teamTags.map((tag) => {
+              const active = !favoritesOnly && selectedTagId === tag.id;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  className={`onstage-filter-item ${active ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setFavoritesOnly(false);
+                    setSelectedTagId(tag.id);
+                    setFilterSheetOpen(false);
+                  }}
+                >
+                  <span>{tag.nombre}</span>
+                  {active && <AppIcon name="check" size={18} />}
+                </button>
+              );
+            })}
           </div>
 
           <SwitchControl
@@ -686,7 +771,7 @@ export const SongsPage = ({
             onChange={setIncludeArchived}
           />
         </div>
-      </div>
+      </OverlayDialog>
 
       {error && (
         <InlineNotice tone="danger" role="alert">
@@ -695,60 +780,53 @@ export const SongsPage = ({
       )}
 
       {loading ? (
-        <LoadingState label="Cargando canciones desde IndexedDB…" />
-      ) : items.length === 0 ? (
+        <SkeletonList rows={7} label="Cargando canciones desde IndexedDB…" />
+      ) : visibleItems.length === 0 ? (
         <EmptyState
           title="No hay canciones registradas"
           description={
-            query || selectedTagId
+            query || selectedTagId || favoritesOnly
               ? 'No se encontraron canciones con los filtros aplicados.'
               : 'Agrega la primera canción del equipo para empezar a organizar arreglos y acordes.'
           }
         />
       ) : (
-        <ul className="mmw-list" aria-label="Listado de canciones">
-          {items.map(({ song, tags }) => (
-            <li key={song.id} className="mmw-list-row">
-              <button
-                type="button"
-                className="mmw-list-row-trigger"
-                onClick={async () => {
-                  setDetailTab('cifrado');
-                  await loadSongDetails(song.id);
-                  setView({ mode: 'detail', songId: song.id });
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', minWidth: 0 }}>
-                  <span
-                    className={`jn-song-cover ${songCoverEnergyClass(song.bpm_original)}`}
-                    aria-hidden="true"
-                  >
-                    <span className="jn-song-cover-key">
-                      {song.tonalidad_original_raiz ?? '—'}
-                      {song.tonalidad_original_modo === 'menor' ? 'm' : ''}
-                    </span>
-                    <span className="jn-song-cover-bpm">
-                      {song.bpm_original !== undefined ? `${song.bpm_original}` : 'BPM'}
-                    </span>
+        <ul className="onstage-song-list" aria-label="Listado de canciones">
+          {visibleItems.map(({ song }) => {
+            const isFav = favoriteSongIds.includes(song.id);
+            const keyLabel = song.tonalidad_original_raiz
+              ? `${song.tonalidad_original_raiz}${song.tonalidad_original_modo === 'menor' ? 'm' : ''}`
+              : null;
+            return (
+              <li key={song.id} className="onstage-song-card">
+                <button
+                  type="button"
+                  className="onstage-song-main"
+                  onClick={async () => {
+                    setDetailTab('cifrado');
+                    await loadSongDetails(song.id);
+                    setView({ mode: 'detail', songId: song.id });
+                  }}
+                >
+                  <span className="onstage-song-title">{song.titulo}</span>
+                  <span className="onstage-song-meta">
+                    {song.artista && <span>{song.artista}</span>}
+                    {keyLabel && <span className="onstage-key-pill">{keyLabel}</span>}
+                    {!song.activa && <Chip tone="danger">Archivada</Chip>}
                   </span>
-                  <div className="mmw-list-row-main">
-                    <span className="mmw-list-row-title">{song.titulo}</span>
-                    {(song.artista || tags.length > 0) && (
-                      <span className="mmw-list-row-sub">
-                        {song.artista || ''}
-                        {song.artista && tags.length > 0 ? ' · ' : ''}
-                        {tags.map((t) => t.nombre).join(', ')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="mmw-list-row-trailing">
-                  {!song.activa && <Chip tone="danger">Archivada</Chip>}
-                  <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
-                </div>
-              </button>
-            </li>
-          ))}
+                </button>
+                <button
+                  type="button"
+                  className={`onstage-fav-btn ${isFav ? 'is-fav' : ''}`}
+                  aria-label={isFav ? 'Quitar de favoritas' : 'Marcar como favorita'}
+                  aria-pressed={isFav}
+                  onClick={() => toggleFavoriteSong(song.id)}
+                >
+                  <AppIcon name="heart" size={18} />
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

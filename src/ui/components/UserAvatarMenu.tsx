@@ -103,93 +103,58 @@ export const UserAvatarMenu = ({
 
       <OverlayDialog
         open={open}
-        title="Mi perfil y cuenta"
+        title="Ajustes"
         onClose={() => setOpen(false)}
         variant="sheet"
       >
         <div className="stack-md">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-            <UserAvatar
-              name={userName}
-              avatarUrl={avatarUrl}
-              gateway={gateway}
-              online={online}
-              size="lg"
-            />
-            <div style={{ display: 'grid', gap: '2px', minWidth: 0 }}>
-              <strong>{userName}</strong>
-              {userEmail && <span className="empty-hint">{userEmail}</span>}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: '4px' }}>
-                {activeTeam && <Chip tone="accent">{activeTeam.nombre}</Chip>}
-                {(syncNeedsAttention || !authenticated) && (
-                  <Chip tone={syncTone}>{syncLabel}</Chip>
-                )}
+          <div className="onstage-settings-profile-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <UserAvatar
+                name={userName}
+                avatarUrl={avatarUrl}
+                gateway={gateway}
+                online={online}
+                size="lg"
+              />
+              <div style={{ display: 'grid', gap: '3px', minWidth: 0 }}>
+                <strong style={{ fontSize: '1.05rem' }}>{userName}</strong>
+                {userEmail && <span className="empty-hint">{userEmail}</span>}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: '4px' }}>
+                  {activeTeam && <Chip tone="accent">{activeTeam.nombre}</Chip>}
+                  {(syncNeedsAttention || !authenticated) && (
+                    <Chip tone={syncTone}>{syncLabel}</Chip>
+                  )}
+                </div>
               </div>
             </div>
+            <Button variant="secondary" onClick={() => closeAnd(onOpenProfile)}>
+              Mi perfil musical
+            </Button>
           </div>
 
-          <div className="jn-avatar-menu-list">
-            <button
-              type="button"
-              className="jn-avatar-menu-item"
-              onClick={() => closeAnd(onOpenProfile)}
-            >
-              <span className="jn-avatar-menu-item-left">
-                <AppIcon name="person" size={18} />
-                <span>Mi perfil musical</span>
-              </span>
-              <AppIcon name="chevron_right" size={16} />
-            </button>
-
-            <button
-              type="button"
-              className="jn-avatar-menu-item"
-              onClick={() => closeAnd(onOpenAccountAndSync)}
-            >
-              <span className="jn-avatar-menu-item-left">
-                <AppIcon name="sync" size={18} />
-                <span>Mi cuenta</span>
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                {syncNeedsAttention && <Chip tone={syncTone}>{syncLabel}</Chip>}
-                <AppIcon name="chevron_right" size={16} />
-              </span>
-            </button>
-
-            <button
-              type="button"
-              className="jn-avatar-menu-item"
-              onClick={() => closeAnd(onOpenNotifications)}
-            >
-              <span className="jn-avatar-menu-item-left">
-                <AppIcon name="bell" size={18} />
-                <span>Notificaciones</span>
-              </span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-                {unreadNotificationsCount > 0 && (
-                  <span className="notif-badge">{unreadNotificationsCount}</span>
-                )}
-                <AppIcon name="chevron_right" size={16} />
-              </span>
-            </button>
-
-            {canAdminTeam && (
-              <button
-                type="button"
-                className="jn-avatar-menu-item"
-                onClick={() => closeAnd(onOpenAdmin)}
-              >
-                <span className="jn-avatar-menu-item-left">
-                  <AppIcon name="settings" size={18} />
-                  <span>Administración y respaldos</span>
-                </span>
-                <AppIcon name="chevron_right" size={16} />
-              </button>
-            )}
-          </div>
+          {teams.length > 1 && (
+            <div className="stack-xs">
+              <span className="onstage-settings-label">Equipos</span>
+              <div className="onstage-settings-card">
+                <div className="onstage-team-pill-row">
+                  {teams.map((item) => (
+                    <Button
+                      key={item.id}
+                      variant={item.id === activeTeam?.id ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => closeAnd(() => onSelectTeam(item.id))}
+                    >
+                      {item.nombre}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="stack-xs">
-            <strong style={{ fontSize: 'var(--text-sm)' }}>Apariencia</strong>
+            <span className="onstage-settings-label">Apariencia</span>
             <div
               className="jn-theme-switcher"
               role="radiogroup"
@@ -220,23 +185,58 @@ export const UserAvatarMenu = ({
             </div>
           </div>
 
-          {teams.length > 1 && (
-            <div className="stack-xs">
-              <strong style={{ fontSize: 'var(--text-sm)' }}>Cambiar de equipo</strong>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-                {teams.map((item) => (
-                  <Button
-                    key={item.id}
-                    variant={item.id === activeTeam?.id ? 'primary' : 'secondary'}
-                    size="sm"
-                    onClick={() => closeAnd(() => onSelectTeam(item.id))}
+          <div className="stack-xs">
+            <span className="onstage-settings-label">General</span>
+            <div className="onstage-settings-card">
+              <div className="jn-avatar-menu-list">
+                <button
+                  type="button"
+                  className="jn-avatar-menu-item"
+                  onClick={() => closeAnd(onOpenNotifications)}
+                >
+                  <span className="jn-avatar-menu-item-left">
+                    <AppIcon name="bell" size={18} />
+                    <span>Notificaciones</span>
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    {unreadNotificationsCount > 0 && (
+                      <span className="notif-badge">{unreadNotificationsCount}</span>
+                    )}
+                    <AppIcon name="chevron_right" size={16} />
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  className="jn-avatar-menu-item"
+                  onClick={() => closeAnd(onOpenAccountAndSync)}
+                >
+                  <span className="jn-avatar-menu-item-left">
+                    <AppIcon name="sync" size={18} />
+                    <span>Mi cuenta</span>
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                    {syncNeedsAttention && <Chip tone={syncTone}>{syncLabel}</Chip>}
+                    <AppIcon name="chevron_right" size={16} />
+                  </span>
+                </button>
+
+                {canAdminTeam && (
+                  <button
+                    type="button"
+                    className="jn-avatar-menu-item"
+                    onClick={() => closeAnd(onOpenAdmin)}
                   >
-                    {item.nombre}
-                  </Button>
-                ))}
+                    <span className="jn-avatar-menu-item-left">
+                      <AppIcon name="settings" size={18} />
+                      <span>Administración y respaldos</span>
+                    </span>
+                    <AppIcon name="chevron_right" size={16} />
+                  </button>
+                )}
               </div>
             </div>
-          )}
+          </div>
         </div>
       </OverlayDialog>
     </>

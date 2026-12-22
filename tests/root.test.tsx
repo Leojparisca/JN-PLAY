@@ -109,7 +109,8 @@ describe('JN PLAY - Interfaz, Navegación y Biblioteca de Canciones', () => {
     fireEvent.click(screen.getByRole('button', { name: /Volver a la biblioteca/i }));
     expect(await screen.findByText('No hay canciones registradas')).toBeDefined();
 
-    fireEvent.click(screen.getByLabelText('Mostrar archivadas'));
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrar canciones por carpeta o etiqueta' }));
+    fireEvent.click(await screen.findByLabelText('Mostrar archivadas'));
     expect(await screen.findByText('Santo Espíritu')).toBeDefined();
   });
 });
