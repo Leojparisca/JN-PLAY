@@ -1675,13 +1675,17 @@ export const SetlistsPage = ({
                       <span className="jn-icon-bare-count">{versionsCount}</span>
                     </button>
                   )}
-                  {canManage && <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => void handleDuplicate(setlist.id)}
-                  >
-                    Duplicar
-                  </Button>}
+                  {canManage && (
+                    <button
+                      type="button"
+                      className="jn-icon-bare"
+                      aria-label="Duplicar"
+                      title="Duplicar setlist"
+                      onClick={() => void handleDuplicate(setlist.id)}
+                    >
+                      <AppIcon name="content_copy" size={19} />
+                    </button>
+                  )}
                   {setlist.version_vigente_id && (
                     <button
                       type="button"
@@ -1693,14 +1697,17 @@ export const SetlistsPage = ({
                       <AppIcon name="visibility" size={19} />
                     </button>
                   )}
-                  {canEditList(setlist.id) &&
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => openEditor(setlist.id)}
-                  >
-                    Editar
-                  </Button>}
+                  {canEditList(setlist.id) && (
+                    <button
+                      type="button"
+                      className="jn-icon-bare jn-icon-bare--active"
+                      aria-label="Editar"
+                      title="Editar setlist"
+                      onClick={() => openEditor(setlist.id)}
+                    >
+                      <AppIcon name="edit" size={19} />
+                    </button>
+                  )}
                 </div>
               }
             />

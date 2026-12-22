@@ -2198,3 +2198,213 @@ button[aria-disabled='true'] {
 .jn-weekly-banner--cancelado {
   background: linear-gradient(125deg, #1f242d 0%, #333946 100%);
 }
+/* === FASE 3.6: PULIDO UX MOVIL (EVENTO SAFE-ZONE, VESTIMENTA Y BARRA DE TONALIDAD) === */
+
+/* 1. Safe-zone estricta en tarjetas 3D de eventos: el arte NUNCA choca con el texto */
+.jn-event-showcase {
+  padding: 18px 20px;
+  min-height: 146px;
+}
+
+.jn-event-showcase--hero {
+  padding: 20px 22px;
+  min-height: 156px;
+}
+
+.jn-event-showcase-content {
+  max-width: 100%;
+  padding-right: clamp(74px, 24vw, 138px);
+}
+
+.jn-event-showcase-top {
+  margin-right: calc(-1 * clamp(74px, 24vw, 138px));
+}
+
+.jn-event-showcase-art {
+  position: absolute;
+  right: -14px;
+  bottom: -14px;
+  top: auto;
+  transform: none;
+  width: clamp(98px, 27vw, 152px);
+  height: auto;
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(to left, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 62%, transparent 100%);
+  filter: drop-shadow(0 14px 22px rgba(2, 6, 23, 0.34));
+}
+
+.jn-event-showcase--interactive:hover .jn-event-showcase-art {
+  transform: scale(1.06) rotate(-2deg);
+}
+
+.jn-event-showcase-actions {
+  margin-right: calc(-1 * clamp(74px, 24vw, 138px));
+  padding-top: 6px;
+  gap: 14px 20px;
+}
+
+/* 2. Contraste y espaciado limpio para VestimentaBlock en modo claro y oscuro */
+.jn-vestimenta-block {
+  color: var(--text-primary);
+}
+
+.jn-vestimenta-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.jn-vestimenta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--text-primary);
+}
+
+.jn-vestimenta-who {
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.jn-vestimenta-desc {
+  color: var(--text-primary);
+}
+
+/* 3. Barra compacta de tonalidad, transposición y tamaño de texto (baja carga cognitiva) */
+.jn-chord-bar-wrap {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.jn-chord-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-xs);
+}
+
+:root[data-theme="dark"] .jn-chord-bar {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.jn-chord-key-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jn-chord-step {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  min-width: 30px;
+  min-height: 32px;
+  padding: 4px;
+}
+
+.jn-chord-key-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft, rgba(37, 99, 235, 0.1));
+  color: var(--accent-primary);
+  cursor: pointer;
+  min-height: 32px;
+}
+
+.jn-chord-key-label {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
+.jn-chord-key-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  color: var(--accent-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 750;
+  padding: 0 2px 0 0;
+  cursor: pointer;
+  outline: none;
+}
+
+.jn-chord-key-select option {
+  color: var(--text-primary);
+  background: var(--surface-elevated);
+}
+
+.jn-chord-delta {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.jn-chord-key-caret {
+  pointer-events: none;
+  opacity: 0.75;
+}
+
+.jn-chord-mode-hint {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding-left: 4px;
+}
+
+.jn-chord-bar-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.jn-chord-font-btn {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  min-width: 32px;
+  padding: 4px 5px;
+}
+
+.jn-chord-drawer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+:root[data-theme="dark"] .jn-chord-drawer {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.jn-chord-base-note {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.jn-chord-base-note strong {
+  color: var(--text-primary);
+}

@@ -680,7 +680,7 @@ export const AgendaPage = ({
           canceled={isCanceled}
           size="hero"
           headingLevel="h2"
-          eyebrow={`${EVENT_LABELS[svc.tipo_evento]} · Registro local`}
+          eyebrow={EVENT_LABELS[svc.tipo_evento]}
           title={svc.titulo}
           ariaLabel="Resumen del servicio"
           badge={
@@ -712,7 +712,9 @@ export const AgendaPage = ({
                 }
               : undefined
           }
-        >
+        />
+
+        <Surface variant="elevated" className="stack-md">
           <dl className="meta-strip">
             <div>
               <dt>Responsable</dt>
@@ -738,7 +740,7 @@ export const AgendaPage = ({
           {svc.descripcion && <p style={{ margin: 0 }}>{svc.descripcion}</p>}
           {svc.notas && <p className="arrangement-notes" style={{ margin: 0 }}>{svc.notas}</p>}
           <VestimentaBlock vestimenta={svc.vestimenta} />
-        </EventShowcaseCard>
+        </Surface>
 
         <section className="field-band">
           <SectionHeader title="Funciones requeridas y cobertura" />

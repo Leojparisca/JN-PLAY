@@ -9,11 +9,12 @@ import {
   ArrangementWithStructure,
   ChordPlacement,
   KeyMode,
+  NOTE_ROOTS,
   NoteRoot,
   SectionLineWithChords,
   SongSectionWithLines,
 } from '../../domain/models';
-import { Button, MusicalKeyPicker, SegmentedControl } from '../design-system';
+import { AppIcon, SegmentedControl } from '../design-system';
 
 interface ChordTextViewProps {
   arrangement: ArrangementWithStructure;
@@ -233,6 +234,7 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
     arrangement.preferencia_alteraciones,
   );
   const [fontSizePx, setFontSizePx] = useState<number>(16);
+  const [readingControlsOpen, setReadingControlsOpen] = useState(false);
 
   const semitones = useMemo(
     () => calculateSemitones(arrangement.tonalidad_base_raiz, targetRoot),
@@ -261,94 +263,128 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
 
   return (
     <div className="arrangement-viewer">
-      <div className="transpose-toolbar" aria-label="Controles de transposición y lectura">
-        {showChords && (
-          <div className="transpose-primary-row">
-            <MusicalKeyPicker
-              selectId="transpose-key-select"
-              label="Tonalidad vista"
-              value={targetRoot}
-              onChange={(next) => setTargetRoot((next || arrangement.tonalidad_base_raiz) as NoteRoot)}
+      <div className="jn-chord-bar-wrap" aria-label="Controles de transposición y lectura">
+        <div className="jn-chord-bar">
+          {showChords ? (
+            <div className="jn-chord-key-group" role="group" aria-label="Semitonos">
+              <button
+                type="button"
+                className="jn-icon-bare jn-chord-step"
+                onClick={() => shiftBySemitone(-1)}
+                aria-label="Bajar un semitono"
+                title="Bajar un semitono"
+              >
+                −
+              </button>
+
+              <label className="jn-chord-key-pill" htmlFor="transpose-key-select">
+                <span className="jn-chord-key-label">Tono</span>
+                <select
+                  id="transpose-key-select"
+                  aria-label="Tonalidad vista"
+                  className="jn-chord-key-select"
+                  value={targetRoot}
+                  onChange={(e) =>
+                    setTargetRoot((e.target.value || arrangement.tonalidad_base_raiz) as NoteRoot)
+                  }
+                >
+                  {NOTE_ROOTS.map((note) => (
+                    <option key={note} value={note}>
+                      {note}
+                      {arrangement.tonalidad_base_modo === 'menor' ? 'm' : ''}
+                    </option>
+                  ))}
+                </select>
+                {semitones !== 0 && (
+                  <span className="jn-chord-delta st-mono">
+                    {semitones > 0 ? `+${semitones}` : `${semitones}`}
+                  </span>
+                )}
+                <AppIcon name="chevron_down" size={14} className="jn-chord-key-caret" />
+              </label>
+
+              <button
+                type="button"
+                className="jn-icon-bare jn-chord-step"
+                onClick={() => shiftBySemitone(1)}
+                aria-label="Subir un semitono"
+                title="Subir un semitono"
+              >
+                +
+              </button>
+
+              {semitones !== 0 && (
+                <button
+                  type="button"
+                  className="jn-icon-bare"
+                  onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
+                  aria-label="Original"
+                  title={`Volver a tono original (${arrangement.tonalidad_base_raiz})`}
+                >
+                  <AppIcon name="history" size={17} />
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="jn-chord-mode-hint">Modo lectura</span>
+          )}
+
+          <div className="jn-chord-bar-right">
+            <button
+              type="button"
+              className="jn-icon-bare jn-chord-font-btn"
+              onClick={() => setFontSizePx((s) => Math.max(12, s - 2))}
+              aria-label="Reducir tamaño de letra"
+              title="Reducir tamaño de texto"
+            >
+              A−
+            </button>
+            <button
+              type="button"
+              className="jn-icon-bare jn-chord-font-btn"
+              onClick={() => setFontSizePx((s) => Math.min(26, s + 2))}
+              aria-label="Aumentar tamaño de letra"
+              title="Aumentar tamaño de texto"
+            >
+              A+
+            </button>
+            {showChords && (
+              <button
+                type="button"
+                className={`jn-icon-bare${readingControlsOpen ? ' jn-icon-bare--active' : ''}`}
+                onClick={() => setReadingControlsOpen((v) => !v)}
+                aria-label="Opciones de lectura y alteraciones"
+                aria-expanded={readingControlsOpen}
+                title="Alteraciones (# / b) y tonalidad base"
+              >
+                <AppIcon name="settings" size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {showChords && readingControlsOpen && (
+          <div className="jn-chord-drawer">
+            <span className="jn-chord-base-note">
+              Base:{' '}
+              <strong>
+                {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
+              </strong>
+            </span>
+            <SegmentedControl<AccidentalPreference>
+              label="Alteraciones"
+              value={preference}
+              onChange={setPreference}
+              options={[
+                { value: 'auto', label: 'Auto' },
+                { value: 'sostenidos', label: '#' },
+                { value: 'bemoles', label: 'b' },
+              ]}
             />
           </div>
         )}
-
-        <div className="transpose-actions-row">
-          {showChords && (
-            <>
-              <span className="toolbar-label">
-                Base:{' '}
-                <strong>
-                  {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
-                </strong>
-              </span>
-
-              <div className="toolbar-group">
-                <div className="st-transpose-pill" role="group" aria-label="Semitonos">
-                  <button
-                    type="button"
-                    className="st-transpose-step"
-                    onClick={() => shiftBySemitone(-1)}
-                    aria-label="Bajar un semitono"
-                  >
-                    -
-                  </button>
-                  <span className="st-transpose-readout">
-                    {semitones === 0 ? '0' : semitones > 0 ? `+${semitones}` : `${semitones}`}
-                  </span>
-                  <button
-                    type="button"
-                    className="st-transpose-step"
-                    onClick={() => shiftBySemitone(1)}
-                    aria-label="Subir un semitono"
-                  >
-                    +
-                  </button>
-                </div>
-                {semitones !== 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
-                  >
-                    Original
-                  </Button>
-                )}
-              </div>
-
-              <SegmentedControl<AccidentalPreference>
-                label="Alteraciones"
-                value={preference}
-                onChange={setPreference}
-                options={[
-                  { value: 'auto', label: 'Auto' },
-                  { value: 'sostenidos', label: '#' },
-                  { value: 'bemoles', label: 'b' },
-                ]}
-              />
-            </>
-          )}
-
-          <div className="toolbar-group">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setFontSizePx((s) => Math.max(12, s - 2))}
-              aria-label="Reducir tamaño de letra"
-            >
-              A-
-            </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setFontSizePx((s) => Math.min(26, s + 2))}
-              aria-label="Aumentar tamaño de letra"
-            >
-              A+
-            </Button>
-          </div>
-        </div>
       </div>
+
 
       {arrangement.notas_musicales && (
         <p className="arrangement-notes">{arrangement.notas_musicales}</p>
