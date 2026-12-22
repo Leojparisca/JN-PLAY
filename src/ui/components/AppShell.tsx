@@ -781,7 +781,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         <aside className="app-nav-desktop" aria-label="Navegación principal">
           <div className="brand-wordmark">
             <span className="brand-badge-jn" aria-hidden="true">
-              JN
+              <img src="./icons/icon-192x192.png" alt="" width={32} height={32} />
             </span>
             <div>
               <span className="brand-mark">JN PLAY</span>
@@ -912,17 +912,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       <div className="app-content-wrap">
         {hasActiveTeam && (
           <header className="mobile-topbar">
-            <div className="brand-wordmark">
-              <span className="brand-badge-jn" aria-hidden="true">
-                JN
-              </span>
-              <div>
-                <span className="brand-mark">JN PLAY</span>
-                {workspace?.activeTeam && (
-                  <span className="brand-sub">{workspace.activeTeam.nombre}</span>
-                )}
-              </div>
-            </div>
+            {workspace?.activeTeam && (
+              <span className="mobile-topbar-team">{workspace.activeTeam.nombre}</span>
+            )}
             <div className="jn-mobile-topbar-right">
               {syncNeedsAttention && (
                 <button
