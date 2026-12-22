@@ -7,7 +7,7 @@ import { TeamActivityPanel } from '../components/TeamActivityPanel';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway, RemoteTeamMembershipSummary } from '../../infrastructure/remote/backendGateway';
-import { Button, InlineNotice, Surface, TextField, UserAvatar } from '../design-system';
+import { AppIcon, Button, InlineNotice, Surface, TextField, UserAvatar } from '../design-system';
 import { PushSettings } from '../components/PushSettings';
 import { requireRateLimit } from '../../domain/rateLimit';
 import {
@@ -167,7 +167,21 @@ export function ProfilePage({ dbName = DEFAULT_DB_NAME, services = [], team, mem
       </section>
       <section className="field-band"><h2>Mi información musical</h2>
         {details?.perfiles.length ? <ul>{details.perfiles.map(p => <li key={p.id}>{p.instrumento}{p.funcion ? ' · ' + p.funcion : ''}
-          {canEdit && <Button variant="ghost" onClick={() => { setMusicEdit(p.id); setInstrument(p.instrumento); setFunctionName(p.funcion ?? ''); }}>Editar</Button>}
+          {canEdit && (
+            <button
+              type="button"
+              className="jn-icon-bare"
+              aria-label="Editar"
+              title="Editar instrumento"
+              onClick={() => {
+                setMusicEdit(p.id);
+                setInstrument(p.instrumento);
+                setFunctionName(p.funcion ?? '');
+              }}
+            >
+              <AppIcon name="edit" size={18} />
+            </button>
+          )}
         </li>)}</ul>
           : <p className="empty-hint">No hay instrumentos registrados para este equipo.</p>}
         {canEdit && musicEdit === null && <Button variant="secondary" onClick={() => {

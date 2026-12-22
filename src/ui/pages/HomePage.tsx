@@ -397,25 +397,7 @@ export const HomePage = ({
           <Surface variant="spotlight">
             <div className="stack-md">
               <div className="panel-header">
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                  <h2 style={{ margin: 0 }}>Próximo servicio</h2>
-                  {upcomingService && (
-                    <Chip tone="accent">{computeCountdownLabel(upcomingService.fecha, todayIso)}</Chip>
-                  )}
-                </div>
-                {upcomingService && (
-                  <button
-                    type="button"
-                    className="st-back-link"
-                    onClick={() =>
-                      onOpenServiceInAgenda
-                        ? onOpenServiceInAgenda(upcomingService.id)
-                        : onNavigateToAgenda?.()
-                    }
-                  >
-                    Ver detalle
-                  </button>
-                )}
+                <h2 style={{ margin: 0 }}>Próximo servicio</h2>
               </div>
 
               {upcomingService ? (

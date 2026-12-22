@@ -1496,7 +1496,6 @@ export const AgendaPage = ({
                       <button
                         type="button"
                         className="jn-event-showcase-link"
-                        style={{ color: '#ffffff' }}
                         onClick={() => void openDetail(svc.id)}
                       >
                         <AppIcon name="arrow_outward" size={15} />
