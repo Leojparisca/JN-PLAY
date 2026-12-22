@@ -3,7 +3,7 @@ import { Membership } from '../../domain/models';
 import { readVapidPublicKey } from '../../infrastructure/config/env';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { pushAvailability, subscribeToPush } from '../../infrastructure/pwa/pushNotifications';
-import { Button, Surface } from '../design-system';
+import { AppIcon, Button, Surface } from '../design-system';
 import { requireRateLimit } from '../../domain/rateLimit';
 
 export function PushSettings({ membership, gateway, online, compact = false }: {
@@ -49,7 +49,7 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
   if (compact && subscription) return <div className="push-status">
     <span>🟢 Avisos activos en este celular</span>
     <Button variant="ghost" onClick={() => void test()}>Probar</Button>
-    <Button variant="ghost" onClick={() => setConfiguring(!configuring)}>Configurar</Button>
+    <button type="button" className="jn-icon-bare" aria-label="Configurar" title="Configurar notificaciones" onClick={() => setConfiguring(!configuring)}><AppIcon name="settings" size={18} /></button>
     {configuring && <Button variant="secondary" disabled={busy || !online} onClick={() => void toggle()}>Desactivar</Button>}
     {message && <small role="status">{message}</small>}
   </div>;

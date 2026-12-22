@@ -45,7 +45,12 @@ export type IconName =
   | 'moon'
   | 'monitor'
   | 'chevron_down'
-  | 'heart';
+  | 'heart'
+  | 'archive'
+  | 'unarchive'
+  | 'trash'
+  | 'history'
+  | 'arrow_outward';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -349,6 +354,46 @@ function renderPaths(name: IconName, filled: boolean) {
     case 'heart':
       return (
         <path d="M12 20.5 4.9 13.4a5 5 0 0 1 7.1-7.1 5 5 0 0 1 7.1 7.1L12 20.5Z" />
+      );
+    case 'archive':
+      return (
+        <>
+          <rect x="3" y="4" width="18" height="4" rx="1" />
+          <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+          <path d="M10 12h4" />
+        </>
+      );
+    case 'unarchive':
+      return (
+        <>
+          <rect x="3" y="4" width="18" height="4" rx="1" />
+          <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+          <path d="M12 16v-5M9.5 13.5 12 11l2.5 2.5" />
+        </>
+      );
+    case 'trash':
+      return (
+        <>
+          <path d="M3 6h18" />
+          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+          <path d="M19 6v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+          <path d="M10 11v6M14 11v6" />
+        </>
+      );
+    case 'history':
+      return (
+        <>
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M12 7v5l3 2" />
+        </>
+      );
+    case 'arrow_outward':
+      return (
+        <>
+          <path d="M7 17 17 7" />
+          <path d="M8 7h9v9" />
+        </>
       );
   }
 }

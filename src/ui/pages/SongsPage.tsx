@@ -371,28 +371,34 @@ export const SongsPage = ({
           <div className="detail-actions">
             {canWriteSongs && (
               <>
-                <Button
-                  variant="secondary"
-                  size="sm"
+                <button
+                  type="button"
+                  className="jn-icon-bare"
+                  aria-label="Editar canción"
+                  title="Editar canción"
                   onClick={() => setView({ mode: 'edit', songId: details.song.id })}
                 >
-                  Editar canción
-                </Button>
-                <Button
-                  variant={details.song.activa ? 'danger' : 'primary'}
-                  size="sm"
+                  <AppIcon name="edit" size={20} />
+                </button>
+                <button
+                  type="button"
+                  className={`jn-icon-bare${details.song.activa ? '' : ' jn-icon-bare--active'}`}
+                  aria-label={details.song.activa ? 'Archivar' : 'Restaurar'}
+                  title={details.song.activa ? 'Archivar' : 'Restaurar'}
                   onClick={() => handleToggleArchive(details.song.id, details.song.activa)}
                 >
-                  {details.song.activa ? 'Archivar' : 'Restaurar'}
-                </Button>
+                  <AppIcon name={details.song.activa ? 'archive' : 'unarchive'} size={20} />
+                </button>
                 {canDeleteSongs && (
-                  <Button
-                    variant="danger"
-                    size="sm"
+                  <button
+                    type="button"
+                    className="jn-icon-bare jn-icon-bare--danger"
+                    aria-label="Eliminar permanentemente"
+                    title="Eliminar permanentemente"
                     onClick={() => void openDeleteConfirm(details.song.id)}
                   >
-                    Eliminar permanentemente
-                  </Button>
+                    <AppIcon name="trash" size={20} />
+                  </button>
                 )}
               </>
             )}

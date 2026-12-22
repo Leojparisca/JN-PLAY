@@ -19,6 +19,7 @@ import {
   validateSectionInput,
 } from '../../domain/songValidation';
 import {
+  AppIcon,
   Button,
   FormField,
   FormSection,
@@ -492,33 +493,36 @@ export const ArrangementEditor = ({
                   </div>
 
                   <div className="section-controls">
-                    <Button
+                    <button
                       type="button"
-                      variant="secondary"
-                      size="sm"
+                      className="jn-icon-bare"
+                      aria-label="Subir"
+                      title="Subir sección"
                       onClick={() => moveSection(sIdx, -1)}
                       disabled={sIdx === 0}
                     >
-                      Subir
-                    </Button>
-                    <Button
+                      <AppIcon name="arrow_upward" size={18} />
+                    </button>
+                    <button
                       type="button"
-                      variant="secondary"
-                      size="sm"
+                      className="jn-icon-bare"
+                      aria-label="Bajar"
+                      title="Bajar sección"
                       onClick={() => moveSection(sIdx, 1)}
                       disabled={sIdx === sections.length - 1}
                     >
-                      Bajar
-                    </Button>
-                    <Button
+                      <AppIcon name="arrow_downward" size={18} />
+                    </button>
+                    <button
                       type="button"
-                      variant="danger"
-                      size="sm"
+                      className="jn-icon-bare jn-icon-bare--danger"
+                      aria-label="Quitar"
+                      title="Quitar sección"
                       onClick={() => removeSection(sIdx)}
                       disabled={sections.length <= 1}
                     >
-                      Quitar
-                    </Button>
+                      <AppIcon name="trash" size={18} />
+                    </button>
                   </div>
                 </div>
 
@@ -644,41 +648,45 @@ export const ArrangementEditor = ({
                       </div>
                     </div>
                     <div className="section-controls">
-                      <Button
+                      <button
                         type="button"
-                        variant="secondary"
-                        size="sm"
+                        className="jn-icon-bare"
+                        aria-label="Subir"
+                        title="Subir sección"
                         onClick={() => moveSection(sIdx, -1)}
                         disabled={sIdx === 0}
                       >
-                        Subir
-                      </Button>
-                      <Button
+                        <AppIcon name="arrow_upward" size={18} />
+                      </button>
+                      <button
                         type="button"
-                        variant="secondary"
-                        size="sm"
+                        className="jn-icon-bare"
+                        aria-label="Bajar"
+                        title="Bajar sección"
                         onClick={() => moveSection(sIdx, 1)}
                         disabled={sIdx === sections.length - 1}
                       >
-                        Bajar
-                      </Button>
-                      <Button
+                        <AppIcon name="arrow_downward" size={18} />
+                      </button>
+                      <button
                         type="button"
-                        variant="secondary"
-                        size="sm"
+                        className="jn-icon-bare"
+                        aria-label="Editar"
+                        title="Editar contenido"
                         onClick={() => setEditorTab('contenido')}
                       >
-                        Editar
-                      </Button>
-                      <Button
+                        <AppIcon name="edit" size={18} />
+                      </button>
+                      <button
                         type="button"
-                        variant="danger"
-                        size="sm"
+                        className="jn-icon-bare jn-icon-bare--danger"
+                        aria-label="Quitar"
+                        title="Quitar sección"
                         onClick={() => removeSection(sIdx)}
                         disabled={sections.length <= 1}
                       >
-                        Quitar
-                      </Button>
+                        <AppIcon name="trash" size={18} />
+                      </button>
                     </div>
                   </li>
                 ))}

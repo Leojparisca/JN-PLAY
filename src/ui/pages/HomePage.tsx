@@ -24,6 +24,7 @@ import {
 } from '../../infrastructure/remote/backendGateway';
 import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface, UserAvatar } from '../design-system';
 import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { EventShowcaseCard } from '../components/EventShowcaseCard';
 import { StageLaunchButton } from '../components/StageLaunchButton';
 import { AnnouncementCard } from '../components/AnnouncementCard';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
@@ -419,15 +420,30 @@ export const HomePage = ({
 
               {upcomingService ? (
                 <div className="stack-md">
-                  <div className="stack-xs">
-                    <strong style={{ fontSize: 'var(--text-lg)' }}>{upcomingService.titulo}</strong>
-                    <p className="empty-hint" style={{ margin: 0 }}>
+                  <EventShowcaseCard
+                    eventType={upcomingService.tipo_evento}
+                    canceled={upcomingService.estado === 'cancelado'}
+                    size="compact"
+                    eyebrow={computeCountdownLabel(upcomingService.fecha, todayIso)}
+                    title={upcomingService.titulo}
+                    meta={
                       <span className="st-mono">
                         {upcomingService.fecha} · {upcomingService.hora_inicio}
+                        {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
                       </span>
-                      {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
-                    </p>
-                  </div>
+                    }
+                    ctaLabel="Abrir servicio"
+                    onCtaClick={() =>
+                      onOpenServiceInAgenda
+                        ? onOpenServiceInAgenda(upcomingService.id)
+                        : onNavigateToAgenda?.()
+                    }
+                    onCardClick={() =>
+                      onOpenServiceInAgenda
+                        ? onOpenServiceInAgenda(upcomingService.id)
+                        : onNavigateToAgenda?.()
+                    }
+                  />
 
                   {facepileMembers.length > 0 && (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>

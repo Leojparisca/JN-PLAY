@@ -51,6 +51,7 @@ import { TeamActivityPanel } from '../components/TeamActivityPanel';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { VestimentaBlock } from '../components/VestimentaBlock';
 import { SkeletonList } from '../components/SkeletonList';
+import { EventShowcaseCard } from '../components/EventShowcaseCard';
 import { downloadOrShareWeeklyScheduleImage } from '../utils/weeklyScheduleImage';
 import {
   AppIcon,
@@ -674,56 +675,44 @@ export const AgendaPage = ({
           </div>
         </OverlayDialog>
 
-        <section className="onstage-event-hero" aria-label="Resumen del servicio">
-          <div className="onstage-event-hero-top">
-            <div>
-              <span className="onstage-event-eyebrow">
-                {EVENT_LABELS[svc.tipo_evento]} · Registro local
-              </span>
-              <h2 className="onstage-event-title">{svc.titulo}</h2>
-            </div>
+        <EventShowcaseCard
+          eventType={svc.tipo_evento}
+          canceled={isCanceled}
+          size="hero"
+          headingLevel="h2"
+          eyebrow={`${EVENT_LABELS[svc.tipo_evento]} · Registro local`}
+          title={svc.titulo}
+          ariaLabel="Resumen del servicio"
+          badge={
             <Chip tone={isCanceled ? 'danger' : 'accent'}>
               {SERVICE_STATUS_LABELS[svc.estado]}
             </Chip>
-          </div>
-
-          <div className="onstage-event-date-pill st-mono">
-            <span>{formatDisplayDate(svc.fecha)}</span>
-            <span>·</span>
-            <span>
-              {svc.hora_inicio}
+          }
+          meta={
+            <span className="st-mono">
+              {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
               {svc.hora_fin ? ` – ${svc.hora_fin}` : ''}
+              {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
             </span>
-            {svc.ubicacion && (
-              <>
-                <span>·</span>
-                <span>{svc.ubicacion}</span>
-              </>
-            )}
-          </div>
-
-          {linkedVersion && (
-            <div className="onstage-action-pair">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onOpenStageMode(linkedVersion.id)}
-              >
-                Abrir versión v{linkedVersion.numero_version} en Modo escenario
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
+          }
+          ctaLabel={
+            linkedVersion
+              ? `Abrir versión v${linkedVersion.numero_version} en Modo escenario`
+              : undefined
+          }
+          onCtaClick={linkedVersion ? () => onOpenStageMode(linkedVersion.id) : undefined}
+          secondaryCtaLabel={
+            linkedVersion ? `Ver equipo (${activeService.assignments.length})` : undefined
+          }
+          onSecondaryCtaClick={
+            linkedVersion
+              ? () => {
                   const el = document.getElementById('agenda-assignments-section');
                   el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-              >
-                Ver equipo ({activeService.assignments.length})
-              </Button>
-            </div>
-          )}
-
+                }
+              : undefined
+          }
+        >
           <dl className="meta-strip">
             <div>
               <dt>Responsable</dt>
@@ -746,11 +735,10 @@ export const AgendaPage = ({
               </dd>
             </div>
           </dl>
-
-          {svc.descripcion && <p>{svc.descripcion}</p>}
-          {svc.notas && <p className="arrangement-notes">{svc.notas}</p>}
+          {svc.descripcion && <p style={{ margin: 0 }}>{svc.descripcion}</p>}
+          {svc.notas && <p className="arrangement-notes" style={{ margin: 0 }}>{svc.notas}</p>}
           <VestimentaBlock vestimenta={svc.vestimenta} />
-        </section>
+        </EventShowcaseCard>
 
         <section className="field-band">
           <SectionHeader title="Funciones requeridas y cobertura" />
@@ -1185,44 +1173,29 @@ export const AgendaPage = ({
       />
 
       {featuredUpcoming ? (
-        <section className="onstage-event-hero" aria-label="Próximo evento">
-          <div className="onstage-event-hero-top">
-            <div>
-              <span className="onstage-event-eyebrow">Próxima actividad programada</span>
-              <h2 className="onstage-event-title">{featuredUpcoming.titulo}</h2>
-            </div>
-            <Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>
-          </div>
-          <div className="onstage-event-date-pill st-mono">
-            <span>{formatDisplayDate(featuredUpcoming.fecha)}</span>
-            <span>·</span>
-            <span>{featuredUpcoming.hora_inicio}</span>
-            {featuredUpcoming.ubicacion && (
-              <>
-                <span>·</span>
-                <span>{featuredUpcoming.ubicacion}</span>
-              </>
-            )}
-          </div>
-          <div className="onstage-action-pair">
-            {featuredUpcoming.setlist_version_id && (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onOpenStageMode(featuredUpcoming.setlist_version_id!)}
-              >
-                Modo escenario
-              </Button>
-            )}
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => void openDetail(featuredUpcoming.id)}
-            >
-              Ver servicio
-            </Button>
-          </div>
-        </section>
+        <EventShowcaseCard
+          eventType={featuredUpcoming.tipo_evento}
+          size="hero"
+          headingLevel="h2"
+          eyebrow={`Próxima actividad · ${EVENT_LABELS[featuredUpcoming.tipo_evento]}`}
+          title={featuredUpcoming.titulo}
+          ariaLabel="Próximo evento"
+          badge={<Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>}
+          meta={
+            <span className="st-mono">
+              {formatDisplayDate(featuredUpcoming.fecha)} · {featuredUpcoming.hora_inicio}
+              {featuredUpcoming.ubicacion ? ` · ${featuredUpcoming.ubicacion}` : ''}
+            </span>
+          }
+          ctaLabel="Ver servicio"
+          onCtaClick={() => void openDetail(featuredUpcoming.id)}
+          secondaryCtaLabel={featuredUpcoming.setlist_version_id ? 'Modo escenario' : undefined}
+          onSecondaryCtaClick={
+            featuredUpcoming.setlist_version_id
+              ? () => onOpenStageMode(featuredUpcoming.setlist_version_id!)
+              : undefined
+          }
+        />
       ) : !loading ? (
         <section
           className="onstage-event-hero onstage-event-hero--empty"
@@ -1339,26 +1312,32 @@ export const AgendaPage = ({
                   <Button key={s.id} variant="secondary" onClick={() => { setSelectedDate(s.fecha); void openDetail(s.id); }}>Ir al próximo evento ({formatDisplayDate(s.fecha)}) →</Button>)}
               </div>
             ) : (
-              <ul className="mmw-list" aria-label="Servicios de la fecha seleccionada">
+              <div className="jn-event-bento-grid" aria-label="Servicios de la fecha seleccionada">
                 {selectedDayServices.map((svc) => (
-                  <ListRow
+                  <EventShowcaseCard
                     key={svc.id}
+                    eventType={svc.tipo_evento}
+                    canceled={svc.estado === 'cancelado'}
+                    size="compact"
+                    eyebrow={EVENT_LABELS[svc.tipo_evento]}
                     title={svc.titulo}
-                    meta={
-                      <span className="agenda-metadata">
-                        {EVENT_LABELS[svc.tipo_evento]}, {svc.hora_inicio}
-                        {svc.ubicacion ? `, ${svc.ubicacion}` : ''}
-                      </span>
-                    }
-                    trailing={
+                    badge={
                       <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
                         {SERVICE_STATUS_LABELS[svc.estado]}
                       </Chip>
                     }
-                    onClick={() => void openDetail(svc.id)}
+                    meta={
+                      <span className="st-mono">
+                        {svc.hora_inicio}
+                        {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
+                      </span>
+                    }
+                    ctaLabel="Abrir servicio"
+                    onCtaClick={() => void openDetail(svc.id)}
+                    onCardClick={() => void openDetail(svc.id)}
                   />
                 ))}
-              </ul>
+              </div>
             )}
           </section>
         </div>
@@ -1495,23 +1474,32 @@ export const AgendaPage = ({
                 );
                 return (
                   <article key={svc.id} className="jn-weekly-card">
-                    <div className="panel-header">
+                    <div
+                      className={`jn-weekly-banner jn-weekly-banner--${
+                        svc.estado === 'cancelado' ? 'cancelado' : svc.tipo_evento
+                      }`}
+                    >
                       <div>
-                        <strong style={{ fontSize: 'var(--text-base)' }}>
+                        <span className="jn-event-showcase-eyebrow" style={{ color: 'rgba(255,255,255,0.8)' }}>
+                          {EVENT_LABELS[svc.tipo_evento]}
+                        </span>
+                        <div style={{ fontSize: 'var(--text-base)', fontWeight: 750 }}>
                           {svc.titulo.toUpperCase()}
-                        </strong>
-                        <p className="empty-hint" style={{ margin: 0 }}>
+                        </div>
+                        <p style={{ margin: 0, fontSize: 'var(--text-xs)', opacity: 0.85 }} className="st-mono">
                           {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
                           {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
                         </p>
                       </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
+                      <button
+                        type="button"
+                        className="jn-event-showcase-link"
+                        style={{ color: '#ffffff' }}
                         onClick={() => void openDetail(svc.id)}
                       >
-                        Abrir servicio
-                      </Button>
+                        <AppIcon name="arrow_outward" size={15} />
+                        <span>Abrir servicio</span>
+                      </button>
                     </div>
 
                     {activeAssigns.length > 0 && (
@@ -1601,10 +1589,14 @@ export const AgendaPage = ({
               description="Crea el primer servicio o ensayo para asignar funciones y asociar una versión de setlist."
             />
           ) : (
-            <ul className="mmw-list" aria-label="Vista cronológica de servicios">
+            <div className="jn-event-bento-grid" aria-label="Vista cronológica de servicios">
               {services.map((svc) => (
-                <ListRow
+                <EventShowcaseCard
                   key={svc.id}
+                  eventType={svc.tipo_evento}
+                  canceled={svc.estado === 'cancelado'}
+                  size="compact"
+                  eyebrow={EVENT_LABELS[svc.tipo_evento]}
                   title={svc.titulo}
                   subtitle={
                     svc.responsable_membership_id
@@ -1612,21 +1604,22 @@ export const AgendaPage = ({
                       : undefined
                   }
                   meta={
-                    <span className="num">
-                      {EVENT_LABELS[svc.tipo_evento]} · {formatDisplayDate(svc.fecha)} ·{' '}
-                      {svc.hora_inicio}
+                    <span className="st-mono">
+                      {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
                       {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
                     </span>
                   }
-                  trailing={
+                  badge={
                     <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
                       {SERVICE_STATUS_LABELS[svc.estado]}
                     </Chip>
                   }
-                  onClick={() => void openDetail(svc.id)}
+                  ctaLabel="Ver servicio"
+                  onCtaClick={() => void openDetail(svc.id)}
+                  onCardClick={() => void openDetail(svc.id)}
                 />
               ))}
-            </ul>
+            </div>
           )}
         </div>
       )}

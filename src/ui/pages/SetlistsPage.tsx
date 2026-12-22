@@ -1396,50 +1396,58 @@ export const SetlistsPage = ({
 
                           <div className="mmw-list-row-trailing detail-actions">
                             {selectedArr && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
+                              <button
+                                type="button"
+                                className={`jn-icon-bare${isPreviewingThis ? ' jn-icon-bare--active' : ''}`}
+                                aria-label={isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
+                                title={isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
                                 onClick={() => setPreviewItemId(isPreviewingThis ? null : item.id)}
                               >
-                                {isPreviewingThis ? 'Ocultar vista' : 'Vista transpuesta'}
-                              </Button>
+                                <AppIcon name={isPreviewingThis ? 'visibility_off' : 'music_note'} size={19} />
+                              </button>
                             )}
                             {isEditable && (
                               <>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare"
                                   disabled={idx === 0}
                                   onClick={() => void handleMoveItem(item.id, -1)}
                                   aria-label={`Subir ${sDetails?.song.titulo ?? 'canción'}`}
+                                  title="Subir"
                                 >
-                                  Subir
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
+                                  <AppIcon name="arrow_upward" size={18} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare"
                                   disabled={idx === activeDetails.items.length - 1}
                                   onClick={() => void handleMoveItem(item.id, 1)}
                                   aria-label={`Bajar ${sDetails?.song.titulo ?? 'canción'}`}
+                                  title="Bajar"
                                 >
-                                  Bajar
-                                </Button>
-                                <Button
-                                  variant="secondary"
-                                  size="sm"
+                                  <AppIcon name="arrow_downward" size={18} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`jn-icon-bare${isEditingThis ? ' jn-icon-bare--active' : ''}`}
+                                  aria-label={isEditingThis ? 'Cerrar' : 'Configurar'}
+                                  title={isEditingThis ? 'Cerrar' : 'Configurar'}
                                   onClick={() =>
                                     isEditingThis ? setEditingItemId(null) : beginEditItem(item)
                                   }
                                 >
-                                  {isEditingThis ? 'Cerrar' : 'Configurar'}
-                                </Button>
-                                <Button
-                                  variant="danger"
-                                  size="sm"
+                                  <AppIcon name={isEditingThis ? 'close' : 'settings'} size={19} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="jn-icon-bare jn-icon-bare--danger"
+                                  aria-label="Quitar"
+                                  title="Quitar canción"
                                   onClick={() => void handleRemoveItem(item.id)}
                                 >
-                                  Quitar
-                                </Button>
+                                  <AppIcon name="trash" size={18} />
+                                </button>
                               </>
                             )}
                           </div>
@@ -1656,13 +1664,16 @@ export const SetlistsPage = ({
                   </Chip>
                   {canEditList(setlist.id) && hasUnpublishedChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
               {canManage && versionsCount > 0 && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
+                    <button
+                      type="button"
+                      className="jn-icon-bare"
+                      aria-label={`Historial (${versionsCount})`}
+                      title={`Historial (${versionsCount})`}
                       onClick={() => void openVersions(setlist.id)}
                     >
-                      Historial ({versionsCount})
-                    </Button>
+                      <AppIcon name="history" size={19} />
+                      <span className="jn-icon-bare-count">{versionsCount}</span>
+                    </button>
                   )}
                   {canManage && <Button
                     variant="secondary"
@@ -1671,10 +1682,17 @@ export const SetlistsPage = ({
                   >
                     Duplicar
                   </Button>}
-                  {setlist.version_vigente_id && <Button variant="secondary" size="sm"
-                    onClick={() => void openPublished(setlist.version_vigente_id!)}>
-                    Consultar
-                  </Button>}
+                  {setlist.version_vigente_id && (
+                    <button
+                      type="button"
+                      className="jn-icon-bare"
+                      aria-label="Consultar"
+                      title="Consultar setlist publicado"
+                      onClick={() => void openPublished(setlist.version_vigente_id!)}
+                    >
+                      <AppIcon name="visibility" size={19} />
+                    </button>
+                  )}
                   {canEditList(setlist.id) &&
                   <Button
                     variant="primary"

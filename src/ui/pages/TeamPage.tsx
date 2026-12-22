@@ -825,13 +825,15 @@ export const TeamPage = ({
                       >
                         Editar
                       </Button>
-                      <Button
-                        variant="danger"
-                        size="sm"
+                      <button
+                        type="button"
+                        className="jn-icon-bare jn-icon-bare--danger"
+                        aria-label="Quitar"
+                        title="Quitar función musical"
                         onClick={() => void handleDeleteProfile(p.id)}
                       >
-                        Quitar
-                      </Button>
+                        <AppIcon name="trash" size={18} />
+                      </button>
                     </div> : undefined
                   }
                 />

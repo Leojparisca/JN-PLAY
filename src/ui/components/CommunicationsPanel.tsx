@@ -17,6 +17,7 @@ import {
   Service,
 } from '../../domain/models';
 import {
+  AppIcon,
   Button,
   Chip,
   EmptyState,
@@ -474,13 +475,15 @@ export function CommunicationsPanel({
                         >
                           Editar
                         </Button>
-                        <Button
-                          variant="danger"
-                          size="sm"
+                        <button
+                          type="button"
+                          className="jn-icon-bare jn-icon-bare--danger"
+                          aria-label="Archivar"
+                          title="Archivar anuncio"
                           onClick={() => void handleArchive(announcement, true)}
                         >
-                          Archivar
-                        </Button>
+                          <AppIcon name="archive" size={18} />
+                        </button>
                       </>
                     ) : (
                       <Button
