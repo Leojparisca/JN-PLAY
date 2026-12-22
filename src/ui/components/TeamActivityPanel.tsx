@@ -1,3 +1,4 @@
+import { registerParticipationFromUI } from '../../application/participationActions';
 import { useCallback, useEffect, useState } from 'react';
 import { createTeamActivityService } from '../../application/teamActivityService';
 import { createAgendaService } from '../../application/agendaService';
@@ -6,6 +7,7 @@ import { canPerformPermissionAction } from '../../domain/permissions';
 import { monthlyInsights, replacementCandidates, smartAlerts } from '../../domain/teamInsights';
 import { getJnPlayDb } from '../../infrastructure/idb/db';
 import { Button, OverlayDialog, Surface } from '../design-system';
+import { openAgendaMonth } from '../navigation';
 
 export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, agenda, monthIso }: {
   dbName: string; member: Membership; services: Service[]; serviceId?: string;
@@ -140,13 +142,13 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
     {(published || mode === 'responses') && agenda && data.assignments.filter(a => a.membership_id === member.id && a.estado === 'pendiente' &&
       monthServices.some(s => s.id === a.service_id)).map(a => <div key={a.id} className="form-actions">
       <span>{monthServices.find(s => s.id === a.service_id)?.fecha} · {a.funcion_musical}</span>
-      <Button onClick={() => void perform(() => agenda.registerParticipation({ assignmentId: a.id, serviceId: a.service_id,
+      <Button onClick={() => void perform(() => registerParticipationFromUI(agenda, { assignmentId: a.id, serviceId: a.service_id,
         teamId: member.team_id, membershipId: member.id, respuesta: 'aceptado' }))}>Confirmo</Button>
       <Button variant="secondary" onClick={() => { setDeclining(a.id); setReason(''); }}>No puedo</Button>
       {declining === a.id && <div className="form-stack">
         <input aria-label="Motivo opcional" placeholder="Motivo opcional" value={reason} onChange={e => setReason(e.target.value)} />
         <Button onClick={() => void perform(async () => {
-          await agenda.registerParticipation({ assignmentId: a.id, serviceId: a.service_id, teamId: member.team_id,
+          await registerParticipationFromUI(agenda, { assignmentId: a.id, serviceId: a.service_id, teamId: member.team_id,
             membershipId: member.id, respuesta: 'rechazado', comentario: reason });
           setDeclining(null); setReason('');
         })}>Confirmar ausencia</Button>
@@ -174,12 +176,13 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
       c.membership_id === member.id && c.song_id === id && c.practicada));
     return <Surface className="form-stack"><strong>Tu progreso este mes</strong>
     {insight.assigned + insight.attended + insight.practiced === 0 ? <>
-      <p>Tu mes apenas comienza.</p><Button variant="secondary" onClick={() => { window.location.hash = '#/agenda'; }}>Ver agenda del mes</Button>
+      <p>Tu mes apenas comienza.</p><Button variant="secondary" onClick={openAgendaMonth}>Ver agenda del mes</Button>
     </> : <div className="activity-metrics">{[[insight.assigned,'Servicios'],[insight.attended,'Ensayos'],[insight.practiced,'Practicadas']].map(([n,label]) =>
       <div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>}
     {insight.constancia_ensayos && <span>Constancia en ensayos</span>}
     {insight.apoyo_equipo && <span>Apoyo al equipo</span>}
     {insight.respuesta_rapida && <span>Asignaciones confirmadas</span>}
+    <span>{insight.confirmed} asignaciones confirmadas · {insight.attended} ensayos asistidos</span>
     {ready && <span>Repertorio listo</span>}
     {alerts.slice(0, 3).map(a => <p key={a.key}>{a.text}</p>)}
   </Surface>;

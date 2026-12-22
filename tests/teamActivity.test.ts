@@ -31,6 +31,18 @@ describe('Actividad del equipo', () => {
       { membership: member('integrante','other'), perfiles: [] }], services[0], 'Piano', { services, assignments });
     expect(candidates[0].membership.id).toBe('other');
   });
+  it('cuenta confirmaciones de todos los tipos y asistencia desde el pase de lista', () => {
+    const services = (['servicio','evento_especial','ensayo','ensayo'] as const).map((tipo_evento, i) => ({
+      id: String(i), team_id: 't', tipo_evento, fecha: '2026-12-10', hora_inicio: '09:00',
+      estado: i === 1 ? 'cancelado' : 'confirmado',
+    } as Service));
+    const assignments = services.slice(0, 3).map(s => ({
+      id: s.id, service_id: s.id, team_id: 't', membership_id: 'm', estado: 'aceptada',
+    } as Assignment));
+    const attendance = ['2','3'].map(service_id => ({ service_id, membership_id: 'm', estado: 'tardanza' as const }));
+    expect(monthlyInsights('2026-12', 'm', { services, assignments, attendance: attendance as never,
+      checks: [], participations: [] })).toMatchObject({ confirmed: 2, attended: 2, punctual: 0 });
+  });
   it('convierte VAPID y degrada sin configuración', () => {
     expect([...vapidKeyBytes('AQID-_8')]).toEqual([1,2,3,251,255]);
     expect(pushAvailability(null)).toBe('unconfigured');

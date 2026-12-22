@@ -28,6 +28,8 @@ export interface SongSheetProps {
   preference: AccidentalPreference;
   fontSizePx: number;
   variant?: 'default' | 'stage';
+  showChords?: boolean;
+  columns?: 1 | 2;
 }
 
 interface ChordSlice {
@@ -106,6 +108,8 @@ export const SongSheet = ({
   preference,
   fontSizePx,
   variant = 'default',
+  showChords = true,
+  columns = 1,
 }: SongSheetProps) => {
   const semitones = useMemo(
     () => calculateSemitones(baseRoot, targetRoot),
@@ -113,7 +117,7 @@ export const SongSheet = ({
   );
 
   const renderLine = (line: SectionLineWithChords) => {
-    const transposedChords = line.acordes.map((chord) =>
+    const transposedChords = (showChords ? line.acordes : []).map((chord) =>
       transposeChordPlacement(chord, semitones, preference, targetRoot, baseMode),
     );
 
@@ -132,9 +136,9 @@ export const SongSheet = ({
           className="song-line-instrumental"
           aria-label={transposedChords.length > 0 ? 'Acordes' : undefined}
         >
-          <span className="chord-inline-row">
+          {showChords && <span className="chord-inline-row">
             {transposedChords.map((c) => formatChordSymbol(c)).join('   ')}
-          </span>
+          </span>}
           {line.compases_texto && <span className="compases-badge">{line.compases_texto}</span>}
         </div>
       );
@@ -192,7 +196,7 @@ export const SongSheet = ({
 
   return (
     <div
-      className={variant === 'stage' ? 'sections-sheet sections-sheet-stage' : 'sections-sheet'}
+      className={variant === 'stage' ? 'sections-sheet sections-sheet-stage' + (columns === 2 ? ' sections-sheet-two-columns' : '') : 'sections-sheet'}
       style={{ fontSize: `${fontSizePx}px` }}
     >
       {secciones.map((section) => {

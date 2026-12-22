@@ -4,6 +4,7 @@ import { TEAM_ROLE_DESCRIPTIONS, getHumanRoleLabel } from '../../domain/labels';
 import { Invitation, Membership, TEAM_ROLES, TeamRole } from '../../domain/models';
 import { buildInvitationUrl } from '../../domain/syncAndConflict';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import { requireRateLimit } from '../../domain/rateLimit';
 import {
   AppIcon,
   Button,
@@ -56,10 +57,12 @@ export function TeamInviteDialog({
 
   async function handleGenerate(e: FormEvent) {
     e.preventDefault();
+    if (creating) return;
     setError(null);
     setCopied(false);
     setCreating(true);
     try {
+      requireRateLimit('invitation', teamId, 10000);
       const { invitation, rawToken } = await authService.createInvitationWithOneTimeToken(
         gateway,
         isOnline,

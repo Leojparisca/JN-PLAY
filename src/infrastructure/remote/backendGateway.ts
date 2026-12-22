@@ -86,7 +86,7 @@ export interface MyJoinRequestSummary {
 
 export interface SyncPushOutcomeItem {
   operation_id: string;
-  outcome: 'applied' | 'conflict' | 'rejected_auth' | 'rejected_unsupported';
+  outcome: 'applied' | 'conflict' | 'rejected_auth' | 'rejected_unsupported' | 'rate_limited';
   persisted?: boolean;
   resulting_revision?: number;
   revision_remota?: number;
@@ -133,6 +133,7 @@ export interface RemoteBackendGateway {
   downloadProfilePhoto?(path: string): Promise<Blob>;
   listNotificationReads?(membershipId: string): Promise<string[]>;
   markNotificationRead?(membershipId: string, notificationId: string): Promise<void>;
+  markNotificationsRead?(membershipId: string, notificationIds: string[]): Promise<void>;
   readonly providerName: 'supabase' | 'test-protocol';
 
   getSession(): Promise<RemoteSessionInfo | null>;

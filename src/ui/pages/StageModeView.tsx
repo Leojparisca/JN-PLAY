@@ -55,7 +55,8 @@ export const StageModeView = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showSongDrawer, setShowSongDrawer] = useState(false);
-  const [stageTheme, setStageTheme] = useState<'dark' | 'light'>('dark');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stageTheme, setStageTheme] = useState<'dark' | 'light'>(() => loadStagePreferences().theme ?? 'dark');
   const [keyOverrides, setKeyOverrides] = useState<Record<string, NoteRoot>>({});
   const [prefs, setPrefs] = useState<StagePreferences>(() => loadStagePreferences());
   const [scrollState, setScrollState] = useState<AutoscrollState>('stopped');
@@ -184,6 +185,12 @@ export const StageModeView = ({
   // Atajos de teclado cuando el foco no está en un control de formulario
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        setShowSongDrawer(false);
+        return;
+      }
+      if (settingsOpen || showSongDrawer) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
@@ -199,8 +206,6 @@ export const StageModeView = ({
       } else if (e.key === ' ') {
         e.preventDefault();
         togglePlayPauseScroll();
-      } else if (e.key === 'Escape' && !prefs.controlsVisible) {
-        updatePrefs({ controlsVisible: true });
       }
     };
 
@@ -208,7 +213,7 @@ export const StageModeView = ({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [currentIndex, prefs.controlsVisible, selectSongAt, togglePlayPauseScroll, updatePrefs]);
+  }, [currentIndex, settingsOpen, showSongDrawer, selectSongAt, togglePlayPauseScroll]);
 
   if (loading) {
     return (
@@ -269,119 +274,46 @@ export const StageModeView = ({
       ref={stageRootRef}
       aria-label="Modo escenario"
     >
-      <header className="stage-header">
-        <div className="stage-header-meta">
-          <div className="stage-title-line">
-            <span className="stage-setlist-name">
-              {snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version}
-            </span>
-            <span className="stage-origin-badge">
-              {snapshot.version.estado_publicacion === 'instantanea_local'
-                ? 'Instantánea local'
-                : 'Publicada oficialmente'}
-            </span>
-            {!isOnline && <span className="badge-rojo">Sin conexión (local)</span>}
-          </div>
-          <h1 className="stage-song-title">{snap.song_titulo}</h1>
-          <p className="stage-song-specs num">
-            Canción {currentIndex + 1} de {items.length}, Tono:{' '}
-            <strong>
-              {activeKeyRoot} {currentItem.tonalidad_modo}
-            </strong>
-            {semitonesFromSetlist !== 0 && ` (planificado: ${currentItem.tonalidad_raiz})`}
-            {effectiveBpm !== undefined ? `, ${effectiveBpm} BPM` : ''}, {snap.arrangement_nombre}
-          </p>
+      <header className="stage-header stage-compact-header">
+        <button type="button" className="btn-secundario stage-header-button" onClick={() => {
+          setScrollState('stopped'); onExit();
+        }}>← Salir</button>
+        <div className="stage-current-title">
+          <h1 title={snap.song_titulo}>{snap.song_titulo}</h1>
+          <span className="meta-pill">{activeKeyRoot}{currentItem.tonalidad_modo === 'menor' ? 'm' : ''}</span>
         </div>
-
-        <div className="stage-header-actions">
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => setStageTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-          >
-            {stageTheme === 'dark' ? 'Tema claro' : 'Tema escenario'}
-          </button>
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => setShowSongDrawer((v) => !v)}
-          >
-            {showSongDrawer ? 'Cerrar lista' : `Lista (${currentIndex + 1}/${items.length})`}
-          </button>
-          <button
-            type="button"
-            className="btn-secundario btn-compact"
-            onClick={() => updatePrefs({ controlsVisible: !prefs.controlsVisible })}
-          >
-            {prefs.controlsVisible ? 'Ocultar controles' : 'Mostrar controles'}
-          </button>
-          <button
-            type="button"
-            className="btn-peligro btn-compact"
-            onClick={() => {
-              setScrollState('stopped');
-              onExit();
-            }}
-          >
-            Salir
-          </button>
-        </div>
+        <button type="button" className="btn-secundario stage-header-button" aria-expanded={settingsOpen}
+          onClick={() => setSettingsOpen(true)}>⚙ Ajustes</button>
       </header>
-
-      {showSongDrawer && (
-        <nav className="stage-song-drawer" aria-label="Canciones del setlist en Modo escenario">
-          <ol className="stage-drawer-list">
-            {items.map((item, idx) => {
-              const itemSnap = item.snapshot_contenido_musical;
-              const isCurrent = idx === currentIndex;
-              return (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={
-                      isCurrent ? 'stage-drawer-item stage-drawer-item-active' : 'stage-drawer-item'
-                    }
-                    aria-current={isCurrent ? 'step' : undefined}
-                    onClick={() => selectSongAt(idx)}
-                  >
-                    <span>
-                      {idx + 1}. {itemSnap.song_titulo}
-                    </span>
-                    <span className="meta-pill">
-                      {keyOverrides[item.id] ?? item.tonalidad_raiz} {item.tonalidad_modo}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </nav>
-      )}
-
-      {prefs.controlsVisible && (
+      {settingsOpen && <div className="stage-settings-overlay">
+        <button type="button" className="stage-settings-backdrop" aria-label="Cerrar ajustes" onClick={() => setSettingsOpen(false)} />
+        <section className="stage-settings-sheet" role="dialog" aria-modal="true" aria-label="Ajustes de escenario">
+          <div className="stage-settings-heading"><strong>Ajustes</strong>
+            <button type="button" className="btn-secundario" onClick={() => setSettingsOpen(false)}>Listo</button></div>
+          <div className="stage-control-group">
+            <button type="button" className="btn-secundario" onClick={() => {
+              const theme = stageTheme === 'dark' ? 'light' : 'dark';
+              setStageTheme(theme); updatePrefs({ theme });
+            }}>
+              {stageTheme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
+            </button>
+            <span>{snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version}</span>
+            <span>{snapshot.version.estado_publicacion === 'instantanea_local' ? 'Instantánea local' : 'Publicada oficialmente'}</span>
+            {!isOnline && <span>Sin conexión (local)</span>}
+            {effectiveBpm !== undefined && <span>{effectiveBpm} BPM</span>}
+            {semitonesFromSetlist !== 0 && <span>planificado: {currentItem.tonalidad_raiz}</span>}
+            {!isOnline && <span>Sin conexión</span>}
+          </div>
         <section className="stage-controls" aria-label="Controles de escenario">
           <div className="stage-controls-row">
             <div className="stage-control-group">
-              <button
-                type="button"
-                className="btn-secundario stage-touch-btn"
-                aria-label="← Anterior"
-                disabled={currentIndex === 0}
-                onClick={() => selectSongAt(currentIndex - 1)}
-              >
-                Anterior
-              </button>
-              <button
-                type="button"
-                className="btn-primario stage-touch-btn"
-                aria-label="Siguiente →"
-                disabled={currentIndex >= items.length - 1}
-                onClick={() => selectSongAt(currentIndex + 1)}
-              >
-                Siguiente
-              </button>
+              <label><input type="checkbox" checked={prefs.showChords !== false}
+                onChange={e => updatePrefs({ showChords: e.target.checked })} /> Mostrar acordes</label>
+              <label>Columnas <select className="input-control input-compact" value={prefs.columns ?? 1}
+                onChange={e => updatePrefs({ columns: Number(e.target.value) as 1 | 2 })}>
+                <option value={1}>Una</option><option value={2}>Dos</option>
+              </select></label>
             </div>
-
             <div className="stage-control-group">
               <label htmlFor="stage-key-select" className="toolbar-label">
                 Tono:
@@ -514,7 +446,7 @@ export const StageModeView = ({
                   </option>
                 ))}
               </select>
-              <span className="meta-pill" role="status">
+              <span className="meta-pill">
                 Scroll:{' '}
                 {scrollState === 'playing'
                   ? 'Activo'
@@ -562,7 +494,8 @@ export const StageModeView = ({
             </p>
           )}
         </section>
-      )}
+        </section>
+      </div>}
 
       <main
         ref={scrollAreaRef}
@@ -572,6 +505,7 @@ export const StageModeView = ({
         onTouchStart={pauseOnManualInteraction}
         onPointerDown={pauseOnManualInteraction}
       >
+        <span className="sr-only" role="status">Scroll: {scrollState === 'playing' ? 'Activo' : scrollState === 'paused' ? 'Pausado' : 'Detenido'}</span>
         {currentItem.notas_interpretacion && (
           <p className="stage-interpretation-note">
             <strong>Indicaciones:</strong> {currentItem.notas_interpretacion}
@@ -609,9 +543,46 @@ export const StageModeView = ({
           targetRoot={activeKeyRoot}
           preference={prefs.accidentalPreference}
           fontSizePx={prefs.fontSizePx}
+          showChords={prefs.showChords !== false}
+          columns={prefs.columns ?? 1}
           variant="stage"
         />
       </main>
+      {items.length > 1 && <footer className="stage-song-navigation">
+        <button type="button" disabled={currentIndex === 0} onClick={() => selectSongAt(currentIndex - 1)}>‹ Anterior</button>
+        <button type="button" aria-expanded={showSongDrawer} onClick={() => setShowSongDrawer(v => !v)}>{currentIndex + 1} / {items.length}</button>
+        <button type="button" disabled={currentIndex >= items.length - 1} onClick={() => selectSongAt(currentIndex + 1)}>Siguiente ›</button>
+      </footer>}
+      {showSongDrawer && (
+        <nav className="stage-song-drawer" aria-label="Canciones del setlist en Modo escenario">
+          <ol className="stage-drawer-list">
+            {items.map((item, idx) => {
+              const itemSnap = item.snapshot_contenido_musical;
+              const isCurrent = idx === currentIndex;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={
+                      isCurrent ? 'stage-drawer-item stage-drawer-item-active' : 'stage-drawer-item'
+                    }
+                    aria-current={isCurrent ? 'step' : undefined}
+                    onClick={() => { selectSongAt(idx); setShowSongDrawer(false); }}
+                  >
+                    <span>
+                      {idx + 1}. {itemSnap.song_titulo}
+                    </span>
+                    <span className="meta-pill">
+                      {keyOverrides[item.id] ?? item.tonalidad_raiz} {item.tonalidad_modo}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
+
     </div>
   );
 };

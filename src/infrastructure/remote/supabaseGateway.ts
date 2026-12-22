@@ -16,6 +16,7 @@ import {
 } from '../../domain/models';
 import { readRemoteBackendEnv } from '../config/env';
 import { PROFILE_IMAGE_MAX_BYTES } from '../../domain/profileImage';
+import { friendlyRateLimitError } from '../../domain/rateLimit';
 import { PullDeltaPayload } from '../idb/syncAndResourceRepository';
 import {
   InvitationPreviewResult,
@@ -42,7 +43,7 @@ function mapSupabaseSession(
 
 function throwIfSupabaseError(error: { message: string } | null): void {
   if (error) {
-    throw new Error(error.message);
+    throw new Error(friendlyRateLimitError(error.message));
   }
 }
 
@@ -157,6 +158,14 @@ export function createSupabaseBackendGateway(
     async markNotificationRead(membershipId, notificationId) {
       const { error } = await client.from('notification_reads').upsert(
         { membership_id: membershipId, notification_id: notificationId },
+        { onConflict: 'membership_id,notification_id', ignoreDuplicates: true },
+      );
+      throwIfSupabaseError(error);
+    },
+    async markNotificationsRead(membershipId, notificationIds) {
+      if (!notificationIds.length) return;
+      const { error } = await client.from('notification_reads').upsert(
+        notificationIds.map(notification_id => ({ membership_id: membershipId, notification_id })),
         { onConflict: 'membership_id,notification_id', ignoreDuplicates: true },
       );
       throwIfSupabaseError(error);

@@ -283,6 +283,7 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
       />,
     );
     expect(await screen.findByRole('navigation', { name: 'Navegación por secciones' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     expect(screen.getByText('Publicada oficialmente')).toBeDefined();
 
     // Guitarrista responde offline a SU asignación y luego sincroniza

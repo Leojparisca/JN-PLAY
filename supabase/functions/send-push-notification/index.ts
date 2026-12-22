@@ -66,11 +66,22 @@ Deno.serve(async req => {
   else if (notification.alcance !== 'equipo_local') return new Response('Invalid audience', { status: 400 });
   const { data: subscriptions, error: subError } = await query;
   if (subError) return new Response('Query failed', { status: 500 });
+  if (!subscriptions?.length) return Response.json({ failed: 0 });
+  const { data: members, error: memberError } = await db.from('memberships').select('id')
+    .eq('team_id', notification.team_id).eq('estado', 'activa')
+    .in('id', [...new Set(subscriptions.map(s => s.membership_id))]);
+  if (memberError) return new Response('Membership query failed', { status: 500 });
+  const activeIds = new Set((members ?? []).map(m => m.id));
+  const eligible = subscriptions.filter(s => activeIds.has(s.membership_id));
+  if (!eligible.length) return Response.json({ failed: 0 });
+  const { data: slots, error: limitError } = await db.rpc('rpc_reserve_push_slots', {
+    p_team_id: notification.team_id, p_requested: eligible.length,
+  });
+  if (limitError) return new Response('Push rate limit unavailable', { status: 503 });
+  if (!slots) return Response.json({ skipped: 'rate_limited' });
   webpush.setVapidDetails(subject, publicKey, privateKey);
   let failed = 0;
-  for (const sub of subscriptions ?? []) {
-    const { data: membership } = await db.from('memberships').select('estado').eq('id', sub.membership_id).single();
-    if (membership?.estado !== 'activa') continue;
+  for (const sub of eligible.slice(0, slots as number)) {
     // Restrict destinations to browser push providers to prevent server-side requests to arbitrary hosts.
     let host = '';
     try { const url = new URL(sub.endpoint); if (url.protocol === 'https:') host = url.hostname; } catch { /* invalid */ }

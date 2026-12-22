@@ -17,6 +17,9 @@ export interface StagePreferences {
   scrollSpeed: ScrollSpeedLevel;
   accidentalPreference: AccidentalPreference;
   controlsVisible: boolean;
+  showChords?: boolean;
+  columns?: 1 | 2;
+  theme?: 'dark' | 'light';
 }
 
 export const DEFAULT_STAGE_PREFERENCES: StagePreferences = {
@@ -59,7 +62,9 @@ export function loadStagePreferences(): StagePreferences {
         ? parsed.controlsVisible
         : DEFAULT_STAGE_PREFERENCES.controlsVisible;
 
-    return { fontSizePx, scrollSpeed, accidentalPreference, controlsVisible };
+    return { fontSizePx, scrollSpeed, accidentalPreference, controlsVisible,
+      showChords: parsed.showChords !== false, columns: parsed.columns === 2 ? 2 : 1,
+      theme: parsed.theme === 'light' ? 'light' : 'dark' };
   } catch {
     return { ...DEFAULT_STAGE_PREFERENCES };
   }

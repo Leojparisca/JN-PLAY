@@ -9,6 +9,7 @@ import { canPerformPermissionAction } from '../../domain/permissions';
 import { RemoteBackendGateway, RemoteTeamMembershipSummary } from '../../infrastructure/remote/backendGateway';
 import { Button, InlineNotice, Surface, TextField, UserAvatar } from '../design-system';
 import { PushSettings } from '../components/PushSettings';
+import { requireRateLimit } from '../../domain/rateLimit';
 import {
   invalidateProfilePhotoCache,
   seedProfilePhotoCache,
@@ -69,6 +70,7 @@ export function ProfilePage({ dbName = DEFAULT_DB_NAME, services = [], team, mem
     if (!canEditIdentity || !online || preparingPhoto || !gateway?.updateOwnProfile) return;
     setBusy(true); setError('');
     try {
+      if (photo !== undefined) requireRateLimit('profile-photo', user?.id ?? 'own', 15000);
       const prevAvatar = user?.avatar_url;
       const updated = await gateway.updateOwnProfile({ nombre: name, telefono: phone, photo });
       if (prevAvatar && prevAvatar !== updated.avatar_url) {
@@ -132,6 +134,8 @@ export function ProfilePage({ dbName = DEFAULT_DB_NAME, services = [], team, mem
           <input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e => {
             const file = e.target.files?.[0];
             if (!file) return;
+            try { requireRateLimit('profile-photo-select', user?.id ?? 'own', 15000); }
+            catch (err) { setError((err as Error).message); e.target.value = ''; return; }
             const request = ++photoRequest.current;
             setPhoto(undefined); setPreparingPhoto(true); setError('');
             try {

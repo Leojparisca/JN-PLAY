@@ -179,15 +179,17 @@ describe('JN PLAY - Modo Escenario', () => {
 
     // Verifica cabecera, origen local e independencia respecto al título modificado en biblioteca
     expect(await screen.findByRole('heading', { name: 'Alabanza Viva' })).toBeDefined();
+    expect(screen.queryByRole('dialog', { name: 'Ajustes de escenario' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     expect(screen.getByText('Instantánea local')).toBeDefined();
     expect(screen.getByText('Sin conexión (local)')).toBeDefined();
-    expect(screen.getByText(/Canción 1 de 3/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: '1 / 3' })).toBeDefined();
     expect(screen.getByText('Solo teclado suave')).toBeDefined();
     expect(document.querySelectorAll('.song-line-empty').length).toBe(1);
 
     // Estado inicial: Anterior deshabilitado
-    const prevBtn = screen.getByRole('button', { name: /← Anterior/i }) as HTMLButtonElement;
-    const nextBtn = screen.getByRole('button', { name: /Siguiente →/i }) as HTMLButtonElement;
+    const prevBtn = screen.getByRole('button', { name: /Anterior/i }) as HTMLButtonElement;
+    const nextBtn = screen.getByRole('button', { name: /Siguiente/i }) as HTMLButtonElement;
     expect(prevBtn.disabled).toBe(true);
     expect(nextBtn.disabled).toBe(false);
 
@@ -200,30 +202,34 @@ describe('JN PLAY - Modo Escenario', () => {
     // Verifica en IndexedDB que la instantánea original sigue en G
     const snapInDb = await setlistService.getVersionDetails(frozen.version.id, team.id);
     expect(snapInDb?.items[0].tonalidad_raiz).toBe('G');
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
 
     // Navega con teclado (ArrowRight) a la segunda canción (Santo Eres en D)
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(await screen.findByRole('heading', { name: 'Santo Eres' })).toBeDefined();
-    expect(screen.getByText(/Canción 2 de 3/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: '2 / 3' })).toBeDefined();
 
     // No intercepta flechas cuando el foco está en un <select>
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     const keySelect = screen.getByLabelText('Tono:');
     fireEvent.keyDown(keySelect, { key: 'ArrowRight' });
     expect(screen.getByRole('heading', { name: 'Santo Eres' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
 
     // Abre el selector de lista y verifica la tercera aparición (Alabanza Viva repetida en A)
-    fireEvent.click(screen.getByRole('button', { name: /Lista \(2\/3\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: '2 / 3' }));
     const drawerButtons = screen.getAllByRole('button', { name: /Alabanza Viva/i });
     expect(drawerButtons).toHaveLength(2);
     fireEvent.click(drawerButtons[1]);
 
-    expect(await screen.findByText(/Canción 3 de 3/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: '3 / 3' })).toBeDefined();
     expect(screen.getByText(/Reprise final/i)).toBeDefined();
-    expect((screen.getByRole('button', { name: /Siguiente →/i }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: /Siguiente/ }) as HTMLButtonElement).disabled).toBe(
       true,
     );
 
     // Cambia tamaño de letra y verifica persistencia en localStorage (no en snapshot)
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Aumentar tamaño de letra' }));
     expect(screen.getByLabelText('Tamaño de letra actual').textContent).toBe('22px');
     expect(window.localStorage.getItem('jn-play:stage-preferences')).toContain('"fontSizePx":22');
@@ -247,6 +253,8 @@ describe('JN PLAY - Modo Escenario', () => {
     expect(await screen.findByRole('heading', { name: 'Alabanza Viva' })).toBeDefined();
 
     vi.useFakeTimers();
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
     const musicArea = screen.getByLabelText('Contenido musical');
     Object.defineProperty(musicArea, 'scrollTop', { value: 0, writable: true });
 
@@ -264,11 +272,14 @@ describe('JN PLAY - Modo Escenario', () => {
     expect(screen.getByRole('status').textContent).toContain('Pausado');
 
     // Reanuda, cambia velocidad y luego cambia de canción -> detiene scroll y resetea scrollTop
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Reanudar scroll' }));
     expect(screen.getByRole('status').textContent).toContain('Activo');
     fireEvent.change(screen.getByLabelText('Velocidad:'), { target: { value: '4' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /Siguiente →/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
+    fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     expect(screen.getByRole('status').textContent).toContain('Detenido');
     expect(musicArea.scrollTop).toBe(0);
 
@@ -335,6 +346,7 @@ describe('JN PLAY - Modo Escenario', () => {
 
     expect(await screen.findByRole('heading', { name: 'Alabanza Viva' })).toBeDefined();
 
+    fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Mantener pantalla activa' }));
     await waitFor(() => {
       expect(requestWakeLockMock).toHaveBeenCalledWith('screen');
@@ -392,7 +404,7 @@ describe('JN PLAY - Modo Escenario', () => {
     expect(await screen.findByLabelText('Modo escenario')).toBeDefined();
     expect(await screen.findByRole('heading', { name: 'Eres Fiel' })).toBeDefined();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Salir' }));
+    fireEvent.click(screen.getByRole('button', { name: /Salir/ }));
     expect(await screen.findByRole('heading', { name: 'Ensayo Viernes' })).toBeDefined();
   });
 });

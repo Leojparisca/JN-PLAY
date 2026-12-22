@@ -33,16 +33,18 @@ export function useNotificationInbox(service: ReturnType<typeof createCommunicat
     if (online && gateway?.listNotificationReads) {
       try {
         const remote = await gateway.listNotificationReads(membership.id);
-        saved = [...new Set([...saved, ...remote])];
+        let latest: string[] = [];
+        try { latest = JSON.parse(localStorage.getItem(key) ?? '[]') as string[]; } catch { /* cache unavailable */ }
+        saved = [...new Set([...saved, ...latest, ...remote])];
         localStorage.setItem(key, JSON.stringify(saved));
-        if (gateway.markNotificationRead) {
-          for (const id of saved.filter(id => !remote.includes(id) && local.some(n => n.id === id))) {
-            try { await gateway.markNotificationRead(membership.id, id); } catch { /* retry after reconnect */ }
-          }
-        }
+        const pending = saved.filter(id => !remote.includes(id) && local.some(n => n.id === id));
+        if (gateway.markNotificationsRead) await gateway.markNotificationsRead(membership.id, pending);
       } catch { /* Keep the local inbox while offline or before migration. */ }
     }
-    if (currentKey.current === key) { setItems(local); setReads(saved); }
+    if (currentKey.current === key) {
+      try { saved = [...new Set([...saved, ...JSON.parse(localStorage.getItem(key) ?? '[]') as string[]])]; } catch { /* cache unavailable */ }
+      setItems(local); setReads(saved);
+    }
   }, [service, membership, key, gateway, online]);
   useEffect(() => {
     void refresh();
@@ -60,5 +62,16 @@ export function useNotificationInbox(service: ReturnType<typeof createCommunicat
       try { await gateway.markNotificationRead(membership.id, id); } catch { /* retry on refresh */ }
     }
   }, [key, items, online, membership, gateway]);
-  return { items, reads, markRead, refresh, unread: items.filter(n => !reads.includes(n.id)).length };
+  const markAllRead = useCallback(async () => {
+    if (!key) return;
+    let stored: string[] = [];
+    try { stored = JSON.parse(localStorage.getItem(key) ?? '[]') as string[]; } catch { /* empty cache */ }
+    const next = [...new Set([...stored, ...items.flatMap(n => [n.id, ...(n.clave_idempotencia ? ['event:' + n.clave_idempotencia] : [])])])];
+    localStorage.setItem(key, JSON.stringify(next));
+    setReads(next);
+    if (online && membership && gateway?.markNotificationsRead) {
+      try { await gateway.markNotificationsRead(membership.id, items.map(n => n.id)); } catch { /* retry on refresh */ }
+    }
+  }, [key, items, online, membership, gateway]);
+  return { items, reads, markRead, markAllRead, refresh, unread: items.filter(n => !reads.includes(n.id)).length };
 }

@@ -6,6 +6,7 @@ import {
   buildPersonalGreeting,
   buildWeekStrip,
   computeCountdownLabel,
+  isConfirmedAssignment,
 } from '../../domain/homeInsights';
 import { AppSyncStatus, getHumanRoleLabel } from '../../domain/labels';
 import {
@@ -23,6 +24,7 @@ import {
 } from '../../infrastructure/remote/backendGateway';
 import { AppIcon, Button, Chip, InlineNotice, SectionHeader, Surface, UserAvatar } from '../design-system';
 import { TeamActivityPanel } from '../components/TeamActivityPanel';
+import { StageLaunchButton } from '../components/StageLaunchButton';
 import { AnnouncementCard } from '../components/AnnouncementCard';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 
@@ -150,7 +152,7 @@ export const HomePage = ({
     (entry) => entry.assignment.estado !== 'cancelada_admin',
   );
   const confirmedCount = activeAssignments.filter(
-    (entry) => entry.assignment.estado === 'aceptada',
+    (entry) => isConfirmedAssignment(entry.assignment, upcomingService),
   ).length;
   const totalAssigned = activeAssignments.length;
   const linkedSongsCount = practiceSongs.length;
@@ -497,15 +499,8 @@ export const HomePage = ({
                   )}
 
                   <div className="button-row">
-                    {upcomingService.setlist_version_id && onOpenStageMode ? (
-                      <Button
-                        variant="primary"
-                        onClick={() => onOpenStageMode(upcomingService.setlist_version_id!)}
-                      >
-                        <AppIcon name="fullscreen" size={18} />
-                        <span>Abrir Modo Escenario</span>
-                      </Button>
-                    ) : (
+                    <StageLaunchButton versionId={upcomingService.setlist_version_id} onOpen={onOpenStageMode} />
+                    {(!upcomingService.setlist_version_id || !onOpenStageMode) && (
                       <Button
                         variant="primary"
                         onClick={onPrepareSetlist ?? onNavigateToSetlists}

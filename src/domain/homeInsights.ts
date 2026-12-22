@@ -1,5 +1,9 @@
 import { formatLocalIsoDate } from './agendaDates';
-import { Service } from './models';
+import { Assignment, Service } from './models';
+
+export function isConfirmedAssignment(assignment: Pick<Assignment, 'estado'>, service?: Service | null) {
+  return assignment.estado === 'aceptada' && Boolean(service && service.estado !== 'cancelado');
+}
 
 export interface HomeWeekAssignment {
   service: Service;

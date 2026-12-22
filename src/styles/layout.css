@@ -1129,10 +1129,37 @@
 
 .stage-music-area {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
   padding: var(--space-6) var(--page-x) var(--space-16);
   background-color: var(--stage-cur-bg);
+}
+
+.stage-compact-header, .stage-song-navigation, .stage-settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.stage-compact-header { padding: 2px 8px; height: 48px; box-sizing: border-box; }
+.stage-header-button { flex: 0 0 auto; min-height: 44px; padding: 0 10px; }
+.stage-current-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.stage-current-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 1rem; }
+.stage-current-title .meta-pill { flex-shrink: 0; }
+.stage-settings-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+.stage-settings-backdrop { position: absolute; inset: 0; border: 0; background: #0009; }
+.stage-settings-sheet { position: relative; width: min(100%, 640px); max-height: 85dvh; overflow-y: auto; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--stage-cur-surface); color: var(--stage-cur-ink); }
+.stage-settings-heading { margin-bottom: 12px; }
+.stage-settings-sheet .stage-controls { border: 0; padding: 12px 0 0; }
+.stage-song-navigation { flex-shrink: 0; height: 44px; background: var(--stage-cur-surface); }
+.stage-song-navigation button { height: 100%; padding: 0 12px; border: 0; color: inherit; background: transparent; }
+.stage-song-drawer { position: absolute; bottom: 44px; left: 0; right: 0; z-index: 5; }
+.sections-sheet-two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+@media (max-width: 767px) {
+  .stage-music-area { padding: 8px 12px 24px; }
+  .stage-settings-sheet button, .stage-settings-sheet select { min-height: 44px; }
 }
 
 .stage-music-area .song-section-card {

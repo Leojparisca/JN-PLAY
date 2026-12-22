@@ -1,3 +1,4 @@
+import { registerParticipationFromUI } from '../../application/participationActions';
 import { useEffect, useState } from 'react';
 import { Membership, Notification } from '../../domain/models';
 import { createAgendaService } from '../../application/agendaService';
@@ -17,15 +18,17 @@ export function relativeTime(value: string, now = Date.now()) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es', { day: 'numeric', month: 'short' });
 }
 
-export function NotificationPage({ items, reads, onRead, onOpen, onManage, membership = null, gateway = null, online = false,
+export function NotificationPage({ items, reads, onRead, onMarkAllRead, onOpen, onManage, membership = null, gateway = null, online = false,
   dbName = DEFAULT_DB_NAME, agenda, onOpenService }: {
   items: Notification[]; reads: string[]; onRead: (id: string) => Promise<void>; onOpen: (notification: Notification) => void;
+  onMarkAllRead?: () => Promise<void>;
   onManage?: () => void; membership?: Membership | null; gateway?: RemoteBackendGateway | null; online?: boolean;
   dbName?: string; agenda?: ReturnType<typeof createAgendaService>; onOpenService?: (id: string) => void;
 }) {
   const [pending, setPending] = useState<Array<{ id: string; service_id: string; title: string; functionName: string }>>([]);
   const [links, setLinks] = useState<Array<{ serviceId: string; label: string; action: string }>>([]);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -62,7 +65,7 @@ export function NotificationPage({ items, reads, onRead, onOpen, onManage, membe
   async function respond(a: typeof pending[number], respuesta: 'aceptado' | 'rechazado') {
     if (!membership || !agenda) return;
     try {
-      await agenda.registerParticipation({ assignmentId: a.id, serviceId: a.service_id, teamId: membership.team_id,
+      await registerParticipationFromUI(agenda, { assignmentId: a.id, serviceId: a.service_id, teamId: membership.team_id,
         membershipId: membership.id, respuesta });
       setRevision(r => r + 1);
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.'); }
@@ -87,9 +90,10 @@ export function NotificationPage({ items, reads, onRead, onOpen, onManage, membe
     {error && <p role="alert">{error}</p>}
     <section className="form-stack"><div className="panel-header"><h2>Recientes</h2>
       <Button variant="ghost" onClick={() => setUnreadOnly(!unreadOnly)}>{unreadOnly ? 'Todas' : 'Sin leer'}</Button>
-      {items.some(n => !reads.includes(n.id)) && <Button variant="ghost" onClick={async () => {
-        for (const n of items.filter(n => !reads.includes(n.id))) await onRead(n.id);
-      }}>Marcar todo leído</Button>}</div>
+      {items.some(n => !reads.includes(n.id)) && onMarkAllRead && <Button variant="ghost" onClick={() => {
+        void onMarkAllRead(); setNotice('Todas las notificaciones marcadas como leídas');
+      }}>Marcar todas como leídas</Button>}</div>
+      {notice && <p role="status">{notice}</p>}
       {groups.map(g => g.rows.length > 0 && <div key={g.label} className="form-stack"><h3>{g.label}</h3>
         {g.rows.map(n => <div key={n.id}><button type="button" className={'inbox-row ' + (!reads.includes(n.id) ? 'unread' : '')}
           onClick={() => { void onRead(n.id); onOpen(n); }}>

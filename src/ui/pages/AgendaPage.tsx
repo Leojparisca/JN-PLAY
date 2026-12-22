@@ -1,3 +1,4 @@
+import { registerParticipationFromUI } from '../../application/participationActions';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAgendaService } from '../../application/agendaService';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
@@ -79,6 +80,7 @@ type AgendaViewMode =
   | { mode: 'detail'; serviceId: string };
 
 interface AgendaPageProps {
+  monthRequest?: number;
   dbName?: string;
   requestedServiceId?: string | null;
   onServiceOpened?: () => void;
@@ -124,6 +126,7 @@ const RESPONSE_LABELS: Record<ParticipationResponse, string> = {
 };
 
 export const AgendaPage = ({
+  monthRequest = 0,
   dbName = DEFAULT_DB_NAME,
   requestedServiceId,
   onServiceOpened,
@@ -149,6 +152,12 @@ export const AgendaPage = ({
   const [view, setView] = useState<AgendaViewMode>({ mode: 'agenda' });
   const openedRequest = useRef<string | null>(null);
   const [agendaTab, setAgendaTab] = useState<'calendario' | 'cronologica' | 'semana'>('calendario');
+  useEffect(() => {
+    if (!monthRequest) return;
+    setView({ mode: 'agenda' });
+    setAgendaTab('calendario');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [monthRequest]);
   const [weekMondayIso, setWeekMondayIso] = useState<string>(() =>
     getMondayOfWeekIso(formatLocalIsoDate(new Date())),
   );
@@ -469,7 +478,7 @@ export const AgendaPage = ({
     if (!activeService) return;
     setError(null);
     try {
-      await agendaService.registerParticipation({
+      await registerParticipationFromUI(agendaService, {
         assignmentId,
         serviceId: activeService.service.id,
         teamId: activeTeam.id,

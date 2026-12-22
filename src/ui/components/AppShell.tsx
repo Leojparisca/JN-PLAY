@@ -1,3 +1,4 @@
+import { registerParticipationFromUI } from '../../application/participationActions';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAdminAndBackupService } from '../../application/adminAndBackupService';
 import { createAgendaService } from '../../application/agendaService';
@@ -204,6 +205,21 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [requestedSetlistVersionId, setRequestedSetlistVersionId] = useState<string | null>(null);
   const [requestedSongId, setRequestedSongId] = useState<string | null>(null);
   const [requestedServiceId, setRequestedServiceId] = useState<string | null>(null);
+  const [agendaMonthRequest, setAgendaMonthRequest] = useState(0);
+  useEffect(() => {
+    const openMonth = () => {
+      setAgendaMonthRequest(n => n + 1);
+      setAdminTab(null);
+      setShowInbox(false);
+      setShowProfile(false);
+      setShowCommunications(false);
+      setShowAccountAndSync(false);
+      setActiveSection('agenda');
+      writeSectionToHash('agenda');
+    };
+    window.addEventListener('jnplay:open-agenda-month', openMonth);
+    return () => window.removeEventListener('jnplay:open-agenda-month', openMonth);
+  }, []);
   const [stageVersionId, setStageVersionId] = useState<string | null>(null);
   const [initError, setInitError] = useState<string | null>(null);
   const [teamNotice, setTeamNotice] = useState('');
@@ -668,6 +684,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   };
 
   const navigate = (section: NavSection) => {
+    setAgendaMonthRequest(0);
     setAdminTab(null);
     setShowInbox(false);
     setShowProfile(false);
@@ -1202,7 +1219,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 onNavigateToService={() => navigate('agenda')} />
             ) : showInbox ? (
               <NotificationPage dbName={dbName} agenda={agendaService} onOpenService={id => { setRequestedServiceId(id); navigate('agenda'); }}
-                membership={activeRemoteMembership} gateway={configuredRemote.gateway} online={isOnline} items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onOpen={n => {
+                membership={activeRemoteMembership} gateway={configuredRemote.gateway} online={isOnline} items={inbox.items} reads={inbox.reads} onRead={inbox.markRead} onMarkAllRead={inbox.markAllRead} onOpen={n => {
                 if (n.referencia_tipo === 'service' || n.referencia_tipo === 'service_assignment') {
                   if (n.referencia_id && n.referencia_tipo === 'service') setRequestedServiceId(n.referencia_id);
                   navigate('agenda');
@@ -1299,7 +1316,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     onOpenStageMode={openStageMode}
                     onRespondToAssignment={async ({ assignmentId, serviceId, membershipId, respuesta }) => {
                       if (!workspace.activeTeam) return;
-                      await agendaService.registerParticipation({
+                      await registerParticipationFromUI(agendaService, {
                         assignmentId,
                         serviceId,
                         teamId: workspace.activeTeam.id,
@@ -1376,6 +1393,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               {activeSection === 'agenda' && (
                 <AgendaPage
                   dbName={dbName}
+                  monthRequest={agendaMonthRequest}
                   requestedServiceId={requestedServiceId}
                   onServiceOpened={() => setRequestedServiceId(null)}
                   activeTeam={workspace.activeTeam}

@@ -16,6 +16,8 @@ import { PersistenceError, generateId } from '../infrastructure/idb/db';
 import { createSyncAndResourceRepositories } from '../infrastructure/idb/syncAndResourceRepository';
 import { RemoteBackendGateway } from '../infrastructure/remote/backendGateway';
 
+const RATE_LIMIT_RETRY_MESSAGE = 'Demasiadas solicitudes. Tu cambio se conserva y se reintentará más tarde.';
+
 export interface SyncCycleReport {
   pushedApplied: number;
   pushedConflicts: number;
@@ -83,7 +85,9 @@ export function createSyncEngineService(
       }
 
       const allOps = await syncRepo.listPendingOperationsByTeam(teamId);
-      const readyQueue = sortPendingOperationsTopologically(allOps);
+      const readyQueue = sortPendingOperationsTopologically(allOps).filter(op =>
+        op.ultimo_error !== RATE_LIMIT_RETRY_MESSAGE || !op.proximo_reintento_at ||
+        Date.parse(op.proximo_reintento_at) <= Date.now());
 
       const resourceOps: PendingSyncOperation[] = [];
       const sendable: PendingSyncOperation[] = [];
@@ -179,7 +183,14 @@ export function createSyncEngineService(
               continue;
             }
 
-            if (res.outcome === 'applied') {
+            if (res.outcome === 'rate_limited') {
+              await syncRepo.putPendingOperation({
+                ...op, estado: 'error_recuperable',
+                ultimo_error: RATE_LIMIT_RETRY_MESSAGE,
+                proximo_reintento_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+              });
+              recoverableErrors += 1;
+            } else if (res.outcome === 'applied') {
               if (res.persisted !== true) {
                 await syncRepo.putPendingOperation({
                   ...op,

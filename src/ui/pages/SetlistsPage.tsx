@@ -945,7 +945,7 @@ export const SetlistsPage = ({
               <span>Volver a setlists</span>
             </button>
             <Chip tone={archived ? 'danger' : activeDetails.setlist.version_vigente_id ? 'success' : 'warning'}>
-              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Listo para tocar' : 'En borrador'}
+              {archived ? 'Archivado' : activeDetails.setlist.version_vigente_id ? 'Publicado' : 'En borrador'}
             </Chip>
             {currentVersion && hasChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
           </div>
@@ -1651,7 +1651,7 @@ export const SetlistsPage = ({
                     {setlist.estado === 'archivado'
                       ? 'Archivado'
                       : setlist.version_vigente_id
-                        ? 'Listo para tocar'
+                        ? 'Publicado'
                         : 'En borrador'}
                   </Chip>
                   {canEditList(setlist.id) && hasUnpublishedChanges && <Chip tone="warning">Cambios sin publicar</Chip>}

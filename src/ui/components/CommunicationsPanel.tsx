@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { requireRateLimit } from '../../domain/rateLimit';
 import {
   AnnouncementView,
   createCommunicationsService,
@@ -158,6 +159,7 @@ export function CommunicationsPanel({
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
     setFormErrors([]);
     setFeedback(null);
@@ -178,6 +180,7 @@ export function CommunicationsPanel({
         await communicationsService.updateAnnouncement(editing.id, teamId, payload);
         setFeedback('Anuncio actualizado localmente.');
       } else {
+        requireRateLimit('announcement', teamId, 10000);
         await communicationsService.createAnnouncement({ team_id: teamId, ...payload });
         setFeedback('Anuncio guardado localmente.');
       }

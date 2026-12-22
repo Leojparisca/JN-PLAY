@@ -4,6 +4,7 @@ import { readVapidPublicKey } from '../../infrastructure/config/env';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { pushAvailability, subscribeToPush } from '../../infrastructure/pwa/pushNotifications';
 import { Button, Surface } from '../design-system';
+import { requireRateLimit } from '../../domain/rateLimit';
 
 export function PushSettings({ membership, gateway, online, compact = false }: {
   membership: Membership | null; gateway: RemoteBackendGateway | null; online: boolean; compact?: boolean;
@@ -40,9 +41,10 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
   }
   async function test() {
     try {
+      requireRateLimit('push-test', membership?.id ?? 'device', 30000);
       const reg = await navigator.serviceWorker.ready;
       await reg.showNotification('JN PLAY', { body: 'Las notificaciones están activas.', icon: './icons/icon-192x192.png' });
-    } catch { setMessage('No se pudo mostrar la notificación de prueba.'); }
+    } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo mostrar la notificación de prueba.'); }
   }
   if (compact && subscription) return <div className="push-status">
     <span>🟢 Avisos activos en este celular</span>

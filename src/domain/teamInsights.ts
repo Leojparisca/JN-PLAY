@@ -1,4 +1,5 @@
 import { Assignment, Membership, Participation, PerfilMusical, RehearsalAttendance, Service, SongPracticeCheck } from './models';
+import { isConfirmedAssignment } from './homeInsights';
 
 export interface InsightData {
   services: Service[];
@@ -34,7 +35,7 @@ export function monthlyInsights(month: string, membershipId: string, data: Insig
   const assignments = data.assignments.filter(a => a.membership_id === membershipId && byId.has(a.service_id));
   const active = assignments.filter(a => a.estado !== 'rechazada' && a.estado !== 'cancelada_admin');
   const rehearsals = services.filter(s => s.tipo_evento === 'ensayo' && active.some(a => a.service_id === s.id));
-  const attended = data.attendance.filter(a => a.membership_id === membershipId && rehearsals.some(s => s.id === a.service_id) &&
+  const attended = data.attendance.filter(a => a.membership_id === membershipId && byId.get(a.service_id)?.tipo_evento === 'ensayo' &&
     (a.estado === 'presente' || a.estado === 'tardanza'));
   let streak = 0;
   for (const rehearsal of rehearsals) streak = attended.some(a => a.service_id === rehearsal.id) ? streak + 1 : 0;
@@ -50,9 +51,10 @@ export function monthlyInsights(month: string, membershipId: string, data: Insig
     byId.get(p.service_id)?.tipo_evento === 'servicio').map(p => p.service_id)).size;
   return {
     assigned: new Set(active.filter(a => byId.get(a.service_id)?.tipo_evento === 'servicio').map(a => a.service_id)).size,
-    ministered, attended: attended.length, punctual: attended.filter(a => a.estado === 'presente').length,
+    confirmed: assignments.filter(a => isConfirmedAssignment(a, byId.get(a.service_id))).length,
+    ministered, attended: new Set(attended.map(a => a.service_id)).size, punctual: attended.filter(a => a.estado === 'presente').length,
     practiced: practiced.length, replacements, streak, overload,
-    constancia_ensayos: rehearsals.length >= 2 && attended.length === rehearsals.length,
+    constancia_ensayos: rehearsals.length >= 2 && rehearsals.every(s => attended.some(a => a.service_id === s.id)),
     apoyo_equipo: replacements > 0,
     respuesta_rapida: assignments.length > 0 && assignments.every(a => a.estado === 'aceptada'),
   };

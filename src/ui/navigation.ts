@@ -1,5 +1,9 @@
 export type NavSection = 'inicio' | 'canciones' | 'setlists' | 'agenda' | 'equipo';
 
+export function openAgendaMonth() {
+  window.dispatchEvent(new Event('jnplay:open-agenda-month'));
+}
+
 export interface NavItem {
   id: NavSection;
   label: string;
