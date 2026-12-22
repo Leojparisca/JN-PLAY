@@ -98,14 +98,66 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
     const assignedIds = [...new Set(assignedHere.map(a => a.membership_id))];
     const ready = assignedIds.filter(id => data.songs.length && data.songs.every(s => data.checks.some(c =>
       c.service_id === serviceId && c.membership_id === id && c.song_id === s.song_id && c.practicada))).length;
-    return <Surface className="form-stack">
-      {staff && <p>Preparación del equipo · {ready} de {assignedIds.length} integrantes</p>}
-      {assignedHere.some(a => a.membership_id === member.id) && <><strong>Tu repertorio · {data.songs.filter(s => checked(s.song_id)).length} de {data.songs.length} practicadas</strong>
-      <progress value={data.songs.filter(s => checked(s.song_id)).length} max={data.songs.length || 1} />
-      {data.songs.sort((a,b) => a.posicion-b.posicion).map(s => <label key={s.id}>
-        <input type="checkbox" checked={checked(s.song_id)} onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))} />
-        {' '}{s.snapshot_contenido_musical.song_titulo} · Ya la practiqué
-      </label>)}</>}{message && <p role="status">{message}</p>}</Surface>;
+    const totalAssigned = assignedIds.length;
+    const pct = totalAssigned > 0 ? Math.max(0, Math.min(1, ready / totalAssigned)) : 0;
+    const radius = 26;
+    const circumference = 2 * Math.PI * radius;
+    const offset = circumference * (1 - pct);
+    const isAssigned = assignedHere.some(a => a.membership_id === member.id);
+    const practicedCount = data.songs.filter(s => checked(s.song_id)).length;
+    return (
+      <div className="jn-prep-bento">
+        {staff && (
+          <div className="jn-prep-bento-head">
+            <span className="jn-prep-bento-title">Preparación</span>
+            <div className="jn-prep-bento-row">
+              <svg className="jn-prep-ring" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true">
+                <circle className="jn-prep-ring-track" cx="33" cy="33" r={radius} strokeWidth="5.5" fill="none" />
+                <circle
+                  className="jn-prep-ring-fill"
+                  cx="33"
+                  cy="33"
+                  r={radius}
+                  strokeWidth="5.5"
+                  fill="none"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={offset}
+                  strokeLinecap="round"
+                  transform="rotate(-90 33 33)"
+                />
+              </svg>
+              <div className="jn-prep-bento-metrics">
+                <span className="jn-prep-bento-num st-mono">
+                  {ready} / {totalAssigned}
+                </span>
+                <span className="jn-prep-bento-sub">integrantes listos</span>
+              </div>
+            </div>
+          </div>
+        )}
+        {isAssigned && (
+          <div className="jn-prep-bento-list">
+            <div className="jn-prep-bento-list-head">
+              <strong>Tu repertorio</strong>
+              <span className="st-mono">{practicedCount}/{data.songs.length}</span>
+            </div>
+            <div className="jn-prep-bento-checks">
+              {[...data.songs].sort((a, b) => a.posicion - b.posicion).map(s => (
+                <label key={s.id} className="jn-prep-check">
+                  <input
+                    type="checkbox"
+                    checked={checked(s.song_id)}
+                    onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))}
+                  />
+                  <span>{s.snapshot_contenido_musical.song_titulo}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+        {message && <p role="status" className="jn-prep-bento-msg">{message}</p>}
+      </div>
+    );
   }
   if (mode === 'month' || mode === 'responses') {
     const selectedMonth = monthIso ?? month;

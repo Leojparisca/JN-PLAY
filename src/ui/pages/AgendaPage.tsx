@@ -59,7 +59,6 @@ import {
   Chip,
   EmptyState,
   InlineNotice,
-  ListRow,
   OverlayDialog,
   PageHeader,
   SectionHeader,
@@ -729,33 +728,49 @@ export const AgendaPage = ({
           }
         />
 
-        <Surface variant="elevated" className="stack-md">
-          <dl className="meta-strip">
-            <div>
-              <dt>Responsable</dt>
-              <dd>{activeService.responsable?.user.nombre ?? 'Sin asignar'}</dd>
+        <section className="jn-details-card" aria-label="Detalles del servicio">
+          <span className="jn-details-heading">Detalles</span>
+          <div className="jn-details-grid">
+            <div className="jn-details-col">
+              <span className="jn-micro-label">Responsable</span>
+              <div className="jn-details-person">
+                {activeService.responsable && (
+                  <UserAvatar
+                    name={activeService.responsable.user.nombre}
+                    avatarUrl={
+                      activeService.responsable.user.avatar_url ??
+                      activeService.responsable.user.imagen_perfil
+                    }
+                    gateway={gateway}
+                    online={isOnline}
+                    size="sm"
+                  />
+                )}
+                <span className="jn-details-value">
+                  {activeService.responsable?.user.nombre ?? 'Sin asignar'}
+                </span>
+              </div>
             </div>
-            <div>
-              <dt>Setlist asociado</dt>
-              <dd>{linkedSetlistName || 'Ninguno'}</dd>
+            <div className="jn-details-col jn-details-col--divided">
+              <span className="jn-micro-label">Setlist</span>
+              <span className="jn-details-value">{linkedSetlistName || 'Ninguno'}</span>
+              {linkedVersion && (
+                <span className="jn-version-dot">
+                  <span className="jn-version-dot-mark" aria-hidden="true" />
+                  <span>
+                    v{linkedVersion.numero_version}{' '}
+                    {linkedVersion.estado_publicacion === 'instantanea_local' ? 'Local' : 'Oficial'}
+                  </span>
+                </span>
+              )}
             </div>
-            <div>
-              <dt>Versión concreta</dt>
-              <dd className="num">
-                {linkedVersion
-                  ? `v${linkedVersion.numero_version} (${
-                      linkedVersion.estado_publicacion === 'instantanea_local'
-                        ? 'Instantánea local'
-                        : 'Publicada oficialmente'
-                    })`
-                  : 'Sin versión fijada'}
-              </dd>
-            </div>
-          </dl>
-          {svc.descripcion && <p style={{ margin: 0 }}>{svc.descripcion}</p>}
-          {svc.notas && <p className="arrangement-notes" style={{ margin: 0 }}>{svc.notas}</p>}
+          </div>
+
+          {svc.descripcion && <p className="jn-details-copy">{svc.descripcion}</p>}
+          {svc.notas && <p className="jn-details-copy jn-details-copy--muted">{svc.notas}</p>}
+
           <VestimentaBlock vestimenta={svc.vestimenta} />
-        </Surface>
+        </section>
 
         {activeRemoteMembership && (
           <TeamActivityPanel
@@ -778,47 +793,64 @@ export const AgendaPage = ({
           />
         )}
 
-        <section className="field-band">
-          <SectionHeader title="Funciones requeridas y cobertura" />
+        <section className="jn-coverage-section">
+          <div className="jn-coverage-head">
+            <h2>Cobertura</h2>
+            {coverage.length > 0 && (
+              <span className="jn-coverage-count">
+                {coverage.length} {coverage.length === 1 ? 'puesto' : 'puestos'}
+              </span>
+            )}
+          </div>
           {coverage.length === 0 ? (
             <p className="empty-hint">
               No hay funciones requeridas definidas para este servicio. Edita el servicio para
               agregar puestos necesarios.
             </p>
           ) : (
-            <ul className="mmw-list" aria-label="Cobertura de funciones requeridas">
-              {coverage.map((c) => (
-                <ListRow
-                  key={c.slotId}
-                  title={c.funcion}
-                  meta={
-                    <span className="label-muted">
-                      {c.confirmados}/{c.requeridos} confirmados
-                      {c.pendientesOTentativos > 0 ? ` · ${c.pendientesOTentativos} pend.` : ''}
-                      {c.sinAsignar > 0 ? ` · ${c.sinAsignar} sin asignar` : ''}
+            <ul className="jn-coverage-list" aria-label="Cobertura de funciones requeridas">
+              {coverage.map((c) => {
+                const statusTone =
+                  c.sinConfirmar === 0 && !isCanceled
+                    ? 'confirmed'
+                    : c.sinAsignar > 0 || isCanceled
+                      ? 'declined'
+                      : 'pending';
+                const statusText = isCanceled
+                  ? 'Servicio cancelado'
+                  : c.sinConfirmar === 0
+                    ? 'Cubierta'
+                    : c.sinAsignar > 0
+                      ? `Faltan ${c.sinAsignar} por asignar`
+                      : `Faltan ${c.sinConfirmar} por confirmar`;
+                return (
+                  <li key={c.slotId} className="jn-coverage-tile">
+                    <div className="jn-coverage-left">
+                      <span className="jn-coverage-icon" aria-hidden="true">
+                        <AppIcon name={getMusicalFunctionIcon(c.funcion)} size={20} />
+                      </span>
+                      <div className="jn-coverage-info">
+                        <span className="jn-coverage-role">{c.funcion}</span>
+                        <span className="jn-coverage-sub">
+                          {c.confirmados}/{c.requeridos} confirmados
+                          {c.pendientesOTentativos > 0
+                            ? ' · esperando respuesta'
+                            : c.sinAsignar > 0
+                              ? ` · ${c.sinAsignar} sin asignar`
+                              : ''}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="jn-coverage-status">
+                      <span
+                        className={`onstage-status-dot onstage-status-dot--${statusTone}`}
+                        aria-hidden="true"
+                      />
+                      <span>{statusText}</span>
                     </span>
-                  }
-                  trailing={
-                    <Chip
-                      tone={
-                        c.sinConfirmar === 0 && !isCanceled
-                          ? 'success'
-                          : c.sinAsignar > 0 || isCanceled
-                            ? 'danger'
-                            : 'neutral'
-                      }
-                    >
-                      {isCanceled
-                        ? 'Servicio cancelado'
-                        : c.sinConfirmar === 0
-                          ? 'Cubierta'
-                          : c.sinAsignar > 0
-                            ? `Faltan ${c.sinAsignar} por asignar`
-                            : `Faltan ${c.sinConfirmar} por confirmar`}
-                    </Chip>
-                  }
-                />
-              ))}
+                  </li>
+                );
+              })}
             </ul>
           )}
         </section>

@@ -1,6 +1,5 @@
 import { ServiceVestimenta } from '../../domain/models';
 import { detectVestimentaColors } from '../../domain/vestimentaColors';
-import { AppIcon } from '../design-system';
 
 interface VestimentaBlockProps {
   vestimenta?: ServiceVestimenta | null;
@@ -11,11 +10,14 @@ function ColorSwatches({ text }: { text: string }) {
   const swatches = detectVestimentaColors(text);
   if (swatches.length === 0) return null;
   return (
-    <span className="jn-swatch-row" aria-label={`Colores: ${swatches.map((s) => s.label).join(', ')}`}>
+    <span
+      className="jn-swatch-row"
+      aria-label={`Colores: ${swatches.map((s) => s.label).join(', ')}`}
+    >
       {swatches.map((sw) => (
         <span
           key={sw.label}
-          className="jn-swatch"
+          className="jn-swatch jn-swatch--satin"
           style={{ backgroundColor: sw.hex }}
           title={sw.label}
           aria-hidden="true"
@@ -33,28 +35,29 @@ export function VestimentaBlock({ vestimenta, compact = false }: VestimentaBlock
   if (!mujeres && !hombres && !nota) return null;
 
   return (
-    <div className={`jn-vestimenta-block ${compact ? 'jn-vestimenta-block--compact' : ''}`}>
-      <div className="jn-vestimenta-header">
-        <AppIcon name="shirt" size={16} />
-        <span>Uniforme / Vestimenta</span>
-      </div>
-      <div className="jn-vestimenta-grid">
+    <div className={`jn-vest-editorial${compact ? ' jn-vest-editorial--compact' : ''}`}>
+      <span className="jn-micro-label">Vestimenta</span>
+      <div className="jn-vest-editorial-grid">
         {mujeres && (
-          <div className="jn-vestimenta-row">
-            <span className="jn-vestimenta-who">Mujeres</span>
-            <span className="jn-vestimenta-desc">{mujeres}</span>
-            <ColorSwatches text={mujeres} />
+          <div className="jn-vest-editorial-col">
+            <span className="jn-vest-editorial-who">Mujeres</span>
+            <div className="jn-vest-editorial-val">
+              <ColorSwatches text={mujeres} />
+              <span>{mujeres}</span>
+            </div>
           </div>
         )}
         {hombres && (
-          <div className="jn-vestimenta-row">
-            <span className="jn-vestimenta-who">Hombres</span>
-            <span className="jn-vestimenta-desc">{hombres}</span>
-            <ColorSwatches text={hombres} />
+          <div className="jn-vest-editorial-col">
+            <span className="jn-vest-editorial-who">Hombres</span>
+            <div className="jn-vest-editorial-val">
+              <ColorSwatches text={hombres} />
+              <span>{hombres}</span>
+            </div>
           </div>
         )}
       </div>
-      {nota && <p className="mmw-field-hint" style={{ marginTop: 4 }}>{nota}</p>}
+      {nota && <p className="jn-vest-editorial-note">{nota}</p>}
     </div>
   );
 }
