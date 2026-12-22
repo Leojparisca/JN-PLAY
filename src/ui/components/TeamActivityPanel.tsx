@@ -241,15 +241,61 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
   </Surface>;
   }
   if (mode === 'summary' && canPerformPermissionAction('attendance:read', { membership: member }) && isLeadershipRole(member.rol)) {
-    return <Surface className="form-stack"><strong>Resumen del mes</strong>
-      <input type="month" aria-label="Mes del resumen" value={month} onChange={e => setMonth(e.target.value)} />
-      {data.members.filter(m => m.estado === 'activa').map(m => {
-        const stats = monthlyInsights(month, m.id, data);
-        return <div key={m.id} className="activity-summary-row"><span className="initial-avatar">{name(m.id).slice(0,2).toUpperCase()}</span><strong>{name(m.id)}</strong>
-          <div className="activity-pills"><span>{stats.assigned} serv.</span><span>{stats.attended} ens.</span><span>{data.assignments.filter(a => a.membership_id === m.id && a.estado === 'rechazada' && services.some(s => s.id === a.service_id && s.fecha.startsWith(month))).length} canc.</span></div>
-          {stats.overload && <p>Considerar rotación después de tres servicios consecutivos.</p>}</div>;
-      })}
-    </Surface>;
+    const activeMembers = data.members.filter(m => m.estado === 'activa');
+    return (
+      <div className="form-stack">
+        <div className="jn-team-bento">
+          <div className="jn-team-bento-top">
+            <div>
+              <span className="jn-team-bento-kicker">Resumen del mes</span>
+              <h2 className="jn-team-bento-title">Participación del equipo</h2>
+            </div>
+            <div className="jn-team-bento-stat">
+              <span className="jn-team-bento-num">{activeMembers.length}</span>
+              <span className="jn-team-bento-unit">{activeMembers.length === 1 ? 'activo' : 'activos'}</span>
+            </div>
+          </div>
+          <div className="jn-team-bento-foot">
+            <input
+              type="month"
+              className="jn-team-bento-month"
+              aria-label="Mes del resumen"
+              value={month}
+              onChange={e => setMonth(e.target.value)}
+            />
+          </div>
+        </div>
+        <span className="jn-micro-label">Actividad</span>
+        {activeMembers.length === 0 ? (
+          <p className="jn-empty-tile">No hay integrantes activos para este mes.</p>
+        ) : (
+          <ul className="jn-editorial-list" aria-label="Resumen mensual por integrante">
+            {activeMembers.map(m => {
+              const stats = monthlyInsights(month, m.id, data);
+              const canceled = data.assignments.filter(
+                a => a.membership_id === m.id && a.estado === 'rechazada' && services.some(s => s.id === a.service_id && s.fecha.startsWith(month)),
+              ).length;
+              return (
+                <li key={m.id} className="jn-summary-tile">
+                  <div className="jn-summary-tile-top">
+                    <span className="initial-avatar">{name(m.id).slice(0, 2).toUpperCase()}</span>
+                    <strong className="jn-summary-tile-name">{name(m.id)}</strong>
+                  </div>
+                  <div className="jn-summary-pills">
+                    <span className="jn-summary-pill">{stats.assigned} serv.</span>
+                    <span className="jn-summary-pill">{stats.attended} ens.</span>
+                    <span className="jn-summary-pill">{canceled} canc.</span>
+                  </div>
+                  {stats.overload && (
+                    <p className="jn-summary-overload">Considerar rotación después de tres servicios consecutivos.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    );
   }
   return null;
 }

@@ -1,7 +1,19 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
-import { InstrumentCount, createTeamService } from '../../application/teamService';
-import { formatDisplayDate } from '../../domain/agendaDates';
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+import {
+  createAuthAndGovernanceService,
+} from '../../application/authAndGovernanceService';
+import {
+  InstrumentCount,
+  createTeamService,
+} from '../../application/teamService';
+import {
+  formatDisplayDate,
+} from '../../domain/agendaDates';
 import {
   getHumanMembershipStateLabel,
   getHumanRoleLabel,
@@ -19,19 +31,32 @@ import {
   TeamMemberDetails,
   TeamRole,
 } from '../../domain/models';
-import { getMusicalFunctionIcon } from '../../domain/musicalFunctions';
-import { canPerformPermissionAction } from '../../domain/permissions';
-import { validateMemberInput, validatePerfilMusicalInput } from '../../domain/teamAndServiceValidation';
-import { MemberAssignmentSummary } from '../../infrastructure/idb/teamAndServiceRepository';
+
+import {
+  canPerformPermissionAction,
+} from '../../domain/permissions';
+import {
+  validateMemberInput,
+  validatePerfilMusicalInput,
+} from '../../domain/teamAndServiceValidation';
+import {
+  MemberAssignmentSummary,
+} from '../../infrastructure/idb/teamAndServiceRepository';
 import {
   RemoteBackendGateway,
   RemoteSessionInfo,
   RemoteTeamMembershipSummary,
   TeamGovernanceSnapshot,
 } from '../../infrastructure/remote/backendGateway';
-import { TeamInviteDialog } from '../components/TeamInviteDialog';
-import { TeamActivityPanel } from '../components/TeamActivityPanel';
-import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
+import {
+  TeamInviteDialog,
+} from '../components/TeamInviteDialog';
+import {
+  TeamActivityPanel,
+} from '../components/TeamActivityPanel';
+import {
+  DEFAULT_DB_NAME,
+} from '../../infrastructure/idb/db';
 import {
   AppIcon,
   Button,
@@ -42,14 +67,11 @@ import {
   ListRow,
   LoadingState,
   OverlayDialog,
-  PageHeader,
-  SearchField,
   SectionHeader,
   SelectField,
   Surface,
   SwitchControl,
   TextField,
-  UnderlineTabs,
   UserAvatar,
 } from '../design-system';
 
@@ -899,34 +921,30 @@ export const TeamPage = ({
 
   return (
     <div className="page-stack">
-      <PageHeader
-        title="Equipo"
-        subtitle={
-          activeRemoteMembership
-            ? `${activeTeam.nombre} · Tu rol: ${
-                activeRemoteMembership.estado === 'activa'
-                  ? getHumanRoleLabel(activeRemoteMembership.rol)
-                  : getHumanMembershipStateLabel(activeRemoteMembership.estado)
-              }`
-            : 'Gestión de integrantes y perfiles musicales'
-        }
-        action={
-          <div className="detail-actions">
-            {canAdminTeam && (
-              <Button
-                variant="primary"
-                disabled={!isOnline}
-                onClick={() => {
-                  setError(null);
-                  setInviteDialogOpen(true);
-                }}
-              >
-                <AppIcon name="link" size={16} />
-                <span>Invitar integrante</span>
-              </Button>
-            )}
-            {canManageRoster && <Button
-              variant="secondary"
+      <div className="jn-team-header">
+        <h1 className="jn-team-header-title">Equipo</h1>
+        <div className="jn-team-header-actions">
+          {canAdminTeam && (
+            <button
+              type="button"
+              className="jn-team-invite-btn"
+              aria-label="Invitar integrante"
+              disabled={!isOnline}
+              onClick={() => {
+                setError(null);
+                setInviteDialogOpen(true);
+              }}
+            >
+              <AppIcon name="link" size={15} />
+              <span>Invitar</span>
+            </button>
+          )}
+          {canManageRoster && (
+            <button
+              type="button"
+              className="jn-team-icon-btn"
+              aria-label="+ Nuevo integrante"
+              title="Nuevo integrante"
               onClick={() => {
                 resetMemberForm();
                 setError(null);
@@ -934,27 +952,52 @@ export const TeamPage = ({
                 setView({ mode: 'create' });
               }}
             >
-              + Nuevo integrante
-            </Button>}
-          </div>
-        }
-      />
+              <AppIcon name="add" size={18} />
+            </button>
+          )}
+        </div>
+      </div>
 
       {(canAdminTeam || (activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol))) && (
-        <UnderlineTabs
-          label="Secciones de equipo"
-          value={teamTab}
-          onChange={setTeamTab}
-          items={[
-            { id: 'integrantes', label: 'Integrantes', count: members.length },
-            ...(activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) ? [{ id: 'resumen' as const, label: 'Resumen del mes' }] : []),
-            ...(canAdminTeam ? [{ id: 'invitar' as const, label: 'Invitar y solicitudes', count: pendingJoinRequests.length }] : []),
-          ]}
-        />
+        <div className="jn-seg-tabs" role="tablist" aria-label="Secciones de equipo">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={teamTab === 'integrantes'}
+            className={`jn-seg-tab${teamTab === 'integrantes' ? ' jn-seg-tab--active' : ''}`}
+            onClick={() => setTeamTab('integrantes')}
+          >
+            <span>Integrantes</span>
+            <span className="jn-seg-tab-count">{members.length}</span>
+          </button>
+          {activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={teamTab === 'resumen'}
+              className={`jn-seg-tab${teamTab === 'resumen' ? ' jn-seg-tab--active' : ''}`}
+              onClick={() => setTeamTab('resumen')}
+            >
+              <span>Resumen</span>
+            </button>
+          )}
+          {canAdminTeam && (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={teamTab === 'invitar'}
+              aria-label={`Invitar y solicitudes (${pendingJoinRequests.length})`}
+              className={`jn-seg-tab${teamTab === 'invitar' ? ' jn-seg-tab--active' : ''}`}
+              onClick={() => setTeamTab('invitar')}
+            >
+              <span>Solicitudes</span>
+              {pendingJoinRequests.length > 0 && (
+                <span className="jn-seg-tab-count">{pendingJoinRequests.length}</span>
+              )}
+            </button>
+          )}
+        </div>
       )}
-      {teamTab === 'resumen' && activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) &&
-        <TeamActivityPanel dbName={dbName} member={activeRemoteMembership} services={services}
-          mode="summary" onChanged={onPendingChange} />}
 
       {error && (
         <InlineNotice tone="danger" role="alert">
@@ -968,233 +1011,380 @@ export const TeamPage = ({
         </InlineNotice>
       )}
 
+      {teamTab === 'resumen' && activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) && (
+        <TeamActivityPanel
+          dbName={dbName}
+          member={activeRemoteMembership}
+          services={services}
+          mode="summary"
+          onChanged={onPendingChange}
+        />
+      )}
+
       {teamTab === 'integrantes' && (
-        <Surface variant="spotlight" className="form-stack">
-          <SectionHeader
-            title={activeTeam.nombre}
-            subtitle={activeTeam.descripcion || undefined}
-            action={
-              <div className="badge-row">
-                <Chip tone="accent">
-                  <span className="num">
-                    {summary.totalActive}{' '}
-                    {summary.totalActive === 1 ? 'integrante' : 'integrantes'}
-                  </span>
-                </Chip>
-                {canAdminTeam && pendingJoinRequests.length > 0 && (
-                  <Chip tone="warning">
-                    Solicitudes pendientes: {pendingJoinRequests.length}
-                  </Chip>
+        <>
+          <div className="jn-team-bento">
+            <div className="jn-team-bento-top">
+              <div>
+                <span className="jn-team-bento-kicker">Equipo activo</span>
+                <h2 className="jn-team-bento-title">{activeTeam.nombre}</h2>
+                {activeTeam.descripcion && (
+                  <p className="jn-team-bento-sub">{activeTeam.descripcion}</p>
                 )}
               </div>
-            }
-          />
+              <div className="jn-team-bento-stat">
+                <span className="jn-team-bento-num">{summary.totalActive}</span>
+                <span className="jn-team-bento-unit">
+                  {summary.totalActive === 1 ? 'integrante' : 'integrantes'}
+                </span>
+              </div>
+            </div>
 
-          {(remoteTeams.length > 1 || (session && gateway)) && (
-            <div className="form-grid-2">
-              {remoteTeams.length > 1 && onSelectTeam && (
-                <SelectField
-                  id="team-page-switcher"
-                  label="Cambiar de equipo"
-                  value={activeTeam.id}
-                  onChange={(e) => void onSelectTeam(e.target.value)}
+            {remoteTeams.length > 1 && onSelectTeam && (
+              <select
+                id="team-page-switcher"
+                aria-label="Cambiar de equipo"
+                className="jn-team-switcher-on-bento"
+                value={activeTeam.id}
+                onChange={(e) => void onSelectTeam(e.target.value)}
+              >
+                {remoteTeams.map((entry) => (
+                  <option key={entry.team.id} value={entry.team.id}>
+                    {entry.team.nombre} (
+                    {entry.membership.estado === 'activa'
+                      ? getHumanRoleLabel(entry.membership.rol)
+                      : getHumanMembershipStateLabel(entry.membership.estado)}
+                    )
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {summary.instruments.length > 0 && (
+              <div className="jn-team-bento-chips" aria-label="Resumen de instrumentos del equipo">
+                {summary.instruments.map((item) => (
+                  <span key={item.instrumento} className="jn-team-bento-chip">
+                    {item.instrumento} · {item.cantidad}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {session && gateway && (
+              <div className="jn-team-bento-foot">
+                <button
+                  type="button"
+                  className="jn-team-bento-link"
+                  disabled={!isOnline}
+                  onClick={() => setCreateTeamDialogOpen(true)}
                 >
-                  {remoteTeams.map((entry) => (
-                    <option key={entry.team.id} value={entry.team.id}>
-                      {entry.team.nombre} (
-                      {entry.membership.estado === 'activa'
-                        ? getHumanRoleLabel(entry.membership.rol)
-                        : getHumanMembershipStateLabel(entry.membership.estado)}
-                      )
-                    </option>
-                  ))}
-                </SelectField>
-              )}
-              {session && gateway && (
-                <div className="form-actions mmw-field-align-end">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={!isOnline}
-                    onClick={() => setCreateTeamDialogOpen(true)}
+                  + Crear otro equipo
+                </button>
+                {onOpenAccount && (
+                  <button
+                    type="button"
+                    className="jn-team-bento-link"
+                    onClick={onOpenAccount}
                   >
-                    Crear otro equipo
-                  </Button>
-                  {onOpenAccount && (
-                    <Button variant="ghost" size="sm" onClick={onOpenAccount}>
-                      Mi cuenta
-                    </Button>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
+                    Mi cuenta →
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
-          {summary.instruments.length > 0 && (
-            <div className="tag-list" aria-label="Resumen de instrumentos del equipo">
-              {summary.instruments.map((item) => (
-                <Chip key={item.instrumento} className="num">
-                  {item.instrumento}: {item.cantidad}
-                </Chip>
-              ))}
+          <div className="jn-team-toolbar">
+            <div className="jn-team-search-row">
+              <div className="jn-team-search-pill">
+                <AppIcon name="search" size={16} />
+                <input
+                  id="team-search"
+                  type="search"
+                  className="jn-team-search-input"
+                  aria-label="Buscar integrante"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Buscar integrante o instrumento..."
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="jn-team-search-clear"
+                    aria-label="Limpiar búsqueda"
+                    onClick={() => setQuery('')}
+                  >
+                    <AppIcon name="close" size={14} />
+                  </button>
+                )}
+              </div>
+              <button
+                type="button"
+                className={`jn-team-icon-btn${includeArchived ? ' jn-team-icon-btn--active' : ''}`}
+                aria-label="Mostrar archivados"
+                aria-pressed={includeArchived}
+                title={includeArchived ? 'Ocultar archivados' : 'Mostrar archivados'}
+                onClick={() => setIncludeArchived((v) => !v)}
+              >
+                <AppIcon name="archive" size={17} />
+              </button>
             </div>
+
+            {summary.instruments.length > 0 && (
+              <div className="jn-team-filter-chips" role="group" aria-label="Filtrar instrumento / función">
+                <button
+                  type="button"
+                  className={`jn-team-filter-chip${instrumentFilter === '' ? ' jn-team-filter-chip--active' : ''}`}
+                  onClick={() => setInstrumentFilter('')}
+                >
+                  Todos
+                </button>
+                {summary.instruments.map((item) => {
+                  const active = instrumentFilter.toLowerCase() === item.instrumento.toLowerCase();
+                  return (
+                    <button
+                      key={item.instrumento}
+                      type="button"
+                      className={`jn-team-filter-chip${active ? ' jn-team-filter-chip--active' : ''}`}
+                      onClick={() => setInstrumentFilter(active ? '' : item.instrumento)}
+                    >
+                      {item.instrumento}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <span className="jn-micro-label">Integrantes</span>
+
+          {loading ? (
+            <LoadingState label="Cargando integrantes…" />
+          ) : members.length === 0 ? (
+            <EmptyState
+              title="No hay integrantes registrados"
+              description="Registra integrantes localmente y asigna sus instrumentos o funciones musicales."
+            />
+          ) : (
+            <ul className="jn-editorial-list" aria-label="Listado de integrantes">
+              {members.map(({ user, membership, perfiles }) => {
+                const isArchived =
+                  membership.estado === 'retirada' || membership.estado === 'revocada';
+                const roleLabel = isArchived
+                  ? 'Archivado'
+                  : membership.estado === 'pendiente'
+                    ? 'Pendiente'
+                    : membership.rol
+                      ? getHumanRoleLabel(membership.rol)
+                      : 'Sin cuenta';
+                const roleDotClass = isArchived
+                  ? 'jn-role-dot--danger'
+                  : membership.estado === 'pendiente'
+                    ? 'jn-role-dot--warning'
+                    : membership.rol === 'administrador'
+                      ? 'jn-role-dot--admin'
+                      : 'jn-role-dot--success';
+                const instrumentsLine =
+                  perfiles.length > 0
+                    ? perfiles
+                        .map((p) => (p.funcion ? `${p.instrumento} (${p.funcion})` : p.instrumento))
+                        .join(' · ')
+                    : 'Sin perfil musical registrado';
+
+                return (
+                  <li key={membership.id} className="jn-member-tile">
+                    <button
+                      type="button"
+                      className="jn-member-tile-btn"
+                      onClick={() => {
+                        setStatusMessage(null);
+                        setShowProfileForm(false);
+                        void loadMemberDetail(membership.id);
+                        setView({ mode: 'detail', membershipId: membership.id });
+                      }}
+                    >
+                      <UserAvatar
+                        name={user.nombre}
+                        avatarUrl={user.avatar_url ?? user.imagen_perfil}
+                        gateway={gateway}
+                        online={isOnline}
+                        size="md"
+                      />
+                      <div className="jn-member-tile-main">
+                        <div className="jn-member-tile-row">
+                          <span className="jn-member-tile-name">{user.nombre}</span>
+                          <span className={`jn-role-dot ${roleDotClass}`}>{roleLabel}</span>
+                        </div>
+                        <span className="jn-member-tile-meta">{instrumentsLine}</span>
+                      </div>
+                      <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
           )}
-        </Surface>
+        </>
       )}
 
       {canAdminTeam && teamTab === 'invitar' && (
-        <Surface variant="elevated" className="form-stack">
-          <SectionHeader
-            title={`Solicitudes e invitaciones (${pendingJoinRequests.length} pendientes)`}
-            subtitle="Aprueba a las personas que usaron tu enlace y asigna el rol con el que participarán."
-            action={
-              <div className="detail-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  disabled={!isOnline}
-                  onClick={() => {
-                    setError(null);
-                    setInviteDialogOpen(true);
-                  }}
-                >
-                  <AppIcon name="link" size={16} />
-                  <span>Generar enlace</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={!isOnline || governanceLoading}
-                  onClick={() => void loadGovernance()}
-                >
-                  {governanceLoading ? 'Actualizando…' : 'Actualizar'}
-                </Button>
+        <div className="form-stack">
+          <div className="jn-team-bento">
+            <div className="jn-team-bento-top">
+              <div>
+                <span className="jn-team-bento-kicker">Invitaciones</span>
+                <h2 className="jn-team-bento-title">Solicitudes pendientes</h2>
+                <p className="jn-team-bento-sub">
+                  Aprueba a quienes usaron tu enlace y asigna su rol.
+                </p>
               </div>
-            }
-          />
+              <div className="jn-team-bento-stat">
+                <span className="jn-team-bento-num">{pendingJoinRequests.length}</span>
+                <span className="jn-team-bento-unit">
+                  {pendingJoinRequests.length === 1 ? 'pendiente' : 'pendientes'}
+                </span>
+              </div>
+            </div>
+            <div className="jn-team-bento-foot">
+              <button
+                type="button"
+                className="jn-team-bento-link"
+                disabled={!isOnline}
+                onClick={() => {
+                  setError(null);
+                  setInviteDialogOpen(true);
+                }}
+              >
+                + Generar enlace
+              </button>
+              <button
+                type="button"
+                className="jn-team-bento-link"
+                disabled={!isOnline || governanceLoading}
+                onClick={() => void loadGovernance()}
+              >
+                {governanceLoading ? 'Actualizando…' : 'Actualizar →'}
+              </button>
+            </div>
+          </div>
+
+          <span className="jn-micro-label">Solicitudes</span>
 
           {pendingJoinRequests.length === 0 && activeInvitations.length === 0 && !governanceLoading && (
-            <p className="empty-hint">
-              No hay solicitudes pendientes en este momento. Usa el botón{' '}
-              <strong>Invitar integrante</strong> arriba para generar y compartir un enlace con
-              alguien de tu equipo.
+            <p className="jn-empty-tile">
+              No hay solicitudes pendientes. Toca <strong>Invitar</strong> para compartir un enlace con tu equipo.
             </p>
           )}
 
           {pendingJoinRequests.length > 0 && (
-            <ul className="mmw-list" aria-label="Solicitudes pendientes de aprobación">
+            <ul className="jn-editorial-list" aria-label="Solicitudes pendientes de aprobación">
               {pendingJoinRequests.map(({ request, solicitante_nombre, solicitante_email }) => {
-                const linkedInvitation = activeInvitations.find(
-                  (i) => i.id === request.invitation_id,
-                ) ?? governanceData?.invitations.find((i) => i.id === request.invitation_id);
+                const linkedInvitation =
+                  activeInvitations.find((i) => i.id === request.invitation_id) ??
+                  governanceData?.invitations.find((i) => i.id === request.invitation_id);
                 const selectedRol =
-                  reviewRoleByReq[request.id] ?? normalizeTeamRole(linkedInvitation?.rol_sugerido) ?? 'musico';
+                  reviewRoleByReq[request.id] ??
+                  normalizeTeamRole(linkedInvitation?.rol_sugerido) ??
+                  'musico';
                 const requestDate = formatDisplayDate(request.created_at.slice(0, 10));
                 return (
-                  <ListRow
-                    key={request.id}
-                    title={solicitante_nombre}
-                    subtitle={
-                      <span>
-                        {request.invitation_id
-                          ? 'Mediante enlace de invitación'
-                          : 'Solicitud directa'}
-                        {' · '}
-                        {requestDate}
-                        {solicitante_email ? ` · ${solicitante_email}` : ''}
+                  <li key={request.id} className="jn-request-tile">
+                    <div className="jn-summary-tile-top">
+                      <span className="initial-avatar">
+                        {solicitante_nombre.slice(0, 2).toUpperCase()}
                       </span>
-                    }
-                    meta={
-                      <div className="form-grid-2" style={{ marginTop: 'var(--space-2)' }}>
-                        {request.mensaje && (
-                          <p className="arrangement-notes">{request.mensaje}</p>
-                        )}
-                        <SelectField
-                          id={`req-role-${request.id}`}
-                          label="Rol al aprobar"
-                          value={selectedRol}
-                          onChange={(e) =>
-                            setReviewRoleByReq((prev) => ({
-                              ...prev,
-                              [request.id]: e.target.value as TeamRole,
-                            }))
+                      <div className="jn-member-tile-main">
+                        <span className="jn-member-tile-name">{solicitante_nombre}</span>
+                        <span className="jn-member-tile-meta">
+                          {request.invitation_id ? 'Enlace de invitación' : 'Solicitud directa'}
+                          {' · '}
+                          {requestDate}
+                          {solicitante_email ? ` · ${solicitante_email}` : ''}
+                        </span>
+                      </div>
+                    </div>
+                    {request.mensaje && (
+                      <p className="arrangement-notes">{request.mensaje}</p>
+                    )}
+                    <SelectField
+                      id={`req-role-${request.id}`}
+                      label="Rol al aprobar"
+                      value={selectedRol}
+                      onChange={(e) =>
+                        setReviewRoleByReq((prev) => ({
+                          ...prev,
+                          [request.id]: e.target.value as TeamRole,
+                        }))
+                      }
+                    >
+                      {TEAM_ROLES.map((r) => (
+                        <option key={r} value={r}>
+                          {getHumanRoleLabel(r)}
+                        </option>
+                      ))}
+                    </SelectField>
+                    <div className="detail-actions">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={!isOnline}
+                        onClick={async () => {
+                          if (!authService) return;
+                          setError(null);
+                          try {
+                            await authService.reviewJoinRequest(gateway, isOnline, {
+                              request,
+                              approve: true,
+                              rolAsignado: selectedRol,
+                              actorMembership: activeRemoteMembership!,
+                            });
+                            await Promise.all([
+                              loadGovernance(),
+                              loadList(),
+                              onPendingChange(),
+                              onTeamGovernanceUpdated ? onTeamGovernanceUpdated() : Promise.resolve(),
+                            ]);
+                            setStatusMessage(
+                              `${solicitante_nombre} ahora forma parte del equipo como ${getHumanRoleLabel(selectedRol)}.`,
+                            );
+                          } catch (err) {
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : 'No se pudo aprobar la solicitud.',
+                            );
                           }
-                        >
-                          {TEAM_ROLES.map((r) => (
-                            <option key={r} value={r}>
-                              {getHumanRoleLabel(r)}
-                            </option>
-                          ))}
-                        </SelectField>
-                      </div>
-                    }
-                    trailing={
-                      <div className="detail-actions">
-                        <Button
-                          variant="primary"
-                          size="sm"
-                          disabled={!isOnline}
-                          onClick={async () => {
-                            if (!authService) return;
-                            setError(null);
-                            try {
-                              await authService.reviewJoinRequest(gateway, isOnline, {
-                                request,
-                                approve: true,
-                                rolAsignado: selectedRol,
-                                actorMembership: activeRemoteMembership!,
-                              });
-                              await Promise.all([
-                                loadGovernance(),
-                                loadList(),
-                                onPendingChange(),
-                                onTeamGovernanceUpdated ? onTeamGovernanceUpdated() : Promise.resolve(),
-                              ]);
-                              setStatusMessage(
-                                `${solicitante_nombre} ahora forma parte del equipo como ${getHumanRoleLabel(
-                                  selectedRol,
-                                )}.`,
-                              );
-                            } catch (err) {
-                              setError(
-                                err instanceof Error
-                                  ? err.message
-                                  : 'No se pudo aprobar la solicitud.',
-                              );
-                            }
-                          }}
-                        >
-                          Aprobar
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          disabled={!isOnline}
-                          onClick={async () => {
-                            if (!authService) return;
-                            setError(null);
-                            try {
-                              await authService.reviewJoinRequest(gateway, isOnline, {
-                                request,
-                                approve: false,
-                                actorMembership: activeRemoteMembership!,
-                              });
-                              await Promise.all([loadGovernance(), loadList()]);
-                              setStatusMessage(`Solicitud de ${solicitante_nombre} rechazada.`);
-                            } catch (err) {
-                              setError(
-                                err instanceof Error
-                                  ? err.message
-                                  : 'No se pudo rechazar la solicitud.',
-                              );
-                            }
-                          }}
-                        >
-                          Rechazar
-                        </Button>
-                      </div>
-                    }
-                  />
+                        }}
+                      >
+                        Aprobar
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={!isOnline}
+                        onClick={async () => {
+                          if (!authService) return;
+                          setError(null);
+                          try {
+                            await authService.reviewJoinRequest(gateway, isOnline, {
+                              request,
+                              approve: false,
+                              actorMembership: activeRemoteMembership!,
+                            });
+                            await Promise.all([loadGovernance(), loadList()]);
+                            setStatusMessage(`Solicitud de ${solicitante_nombre} rechazada.`);
+                          } catch (err) {
+                            setError(
+                              err instanceof Error
+                                ? err.message
+                                : 'No se pudo rechazar la solicitud.',
+                            );
+                          }
+                        }}
+                      >
+                        Rechazar
+                      </Button>
+                    </div>
+                  </li>
                 );
               })}
             </ul>
@@ -1202,18 +1392,22 @@ export const TeamPage = ({
 
           {activeInvitations.length > 0 && (
             <details>
-              <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
-                Enlaces de invitación activos ({activeInvitations.length})
+              <summary className="jn-micro-label" style={{ cursor: 'pointer' }}>
+                Enlaces activos ({activeInvitations.length})
               </summary>
-              <ul className="mmw-list" aria-label="Invitaciones activas" style={{ marginTop: 'var(--space-2)' }}>
+              <ul className="jn-editorial-list" aria-label="Invitaciones activas" style={{ marginTop: 'var(--space-2)' }}>
                 {activeInvitations.map((inv) => (
-                  <ListRow
-                    key={inv.id}
-                    title={`Rol sugerido: ${getHumanRoleLabel(inv.rol_sugerido)}`}
-                    subtitle={`Válida hasta ${formatDisplayDate(inv.expira_en.slice(0, 10))}${
-                      inv.email_destino ? ` · Para ${inv.email_destino}` : ' · Enlace abierto'
-                    }`}
-                    trailing={
+                  <li key={inv.id} className="jn-request-tile">
+                    <div className="jn-summary-tile-top">
+                      <div className="jn-member-tile-main">
+                        <span className="jn-member-tile-name">
+                          Rol sugerido: {getHumanRoleLabel(inv.rol_sugerido)}
+                        </span>
+                        <span className="jn-member-tile-meta">
+                          Válida hasta {formatDisplayDate(inv.expira_en.slice(0, 10))}
+                          {inv.email_destino ? ` · Para ${inv.email_destino}` : ' · Enlace abierto'}
+                        </span>
+                      </div>
                       <Button
                         variant="ghost"
                         size="sm"
@@ -1241,143 +1435,13 @@ export const TeamPage = ({
                       >
                         Cancelar enlace
                       </Button>
-                    }
-                  />
+                    </div>
+                  </li>
                 ))}
               </ul>
             </details>
           )}
-        </Surface>
-      )}
-
-      {teamTab === 'integrantes' && (
-        <>
-          <Surface variant="subtle" className="search-bar-card">
-        <div className="search-controls">
-          <SearchField
-            id="team-search"
-            label="Buscar integrante"
-            className="search-input-wrap"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onClear={() => setQuery('')}
-            placeholder="Nombre o instrumento"
-          />
-          <TextField
-            id="team-inst-filter"
-            label="Filtrar instrumento / función"
-            type="text"
-            value={instrumentFilter}
-            onChange={(e) => setInstrumentFilter(e.target.value)}
-            placeholder="Ej. Guitarra, Piano"
-          />
-          <SwitchControl
-            id="team-include-archived"
-            label="Mostrar archivados"
-            checked={includeArchived}
-            onChange={setIncludeArchived}
-          />
         </div>
-      </Surface>
-
-      {loading ? (
-        <LoadingState label="Cargando integrantes…" />
-      ) : members.length === 0 ? (
-        <EmptyState
-          title="No hay integrantes registrados"
-          description="Registra integrantes localmente y asigna sus instrumentos o funciones musicales."
-        />
-      ) : (
-        <ul className="mmw-list" aria-label="Listado de integrantes">
-          {members.map(({ user, membership, perfiles }) => {
-            const isArchived =
-              membership.estado === 'retirada' || membership.estado === 'revocada';
-            return (
-              <li key={membership.id} className="mmw-list-row">
-                <button
-                  type="button"
-                  className="mmw-list-row-trigger"
-                  onClick={() => {
-                    setStatusMessage(null);
-                    setShowProfileForm(false);
-                    void loadMemberDetail(membership.id);
-                    setView({ mode: 'detail', membershipId: membership.id });
-                  }}
-                >
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 'var(--space-3)',
-                      minWidth: 0,
-                      flex: '1 1 220px',
-                    }}
-                  >
-                    <UserAvatar
-                      name={user.nombre}
-                      avatarUrl={user.avatar_url ?? user.imagen_perfil}
-                      gateway={gateway}
-                      online={isOnline}
-                      size="md"
-                    />
-                    <div className="mmw-list-row-main">
-                      <span className="mmw-list-row-title">{user.nombre}</span>
-                      <div
-                        className="mmw-list-row-sub"
-                        style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: '2px' }}
-                      >
-                        {perfiles.length > 0 ? (
-                          perfiles.map((p) => (
-                            <span
-                              key={p.id}
-                              className="jn-preset-chip"
-                              style={{ padding: '1px 8px', cursor: 'default' }}
-                            >
-                              <AppIcon
-                                name={getMusicalFunctionIcon(p.funcion || p.instrumento)}
-                                size={13}
-                              />
-                              <span>
-                                {p.instrumento}
-                                {p.funcion ? ` (${p.funcion})` : ''}
-                              </span>
-                            </span>
-                          ))
-                        ) : (
-                          <span>Sin perfil musical registrado</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mmw-list-row-trailing">
-                    <Chip
-                      tone={
-                        isArchived
-                          ? 'danger'
-                          : membership.estado === 'pendiente'
-                            ? 'warning'
-                            : membership.rol
-                              ? 'success'
-                              : 'neutral'
-                      }
-                    >
-                      {isArchived
-                        ? 'Archivado'
-                        : membership.estado === 'pendiente'
-                          ? 'Pendiente'
-                          : membership.rol
-                            ? getHumanRoleLabel(membership.rol)
-                            : 'Sin cuenta vinculada'}
-                    </Chip>
-                    <AppIcon name="chevron_right" size={18} style={{ color: 'var(--text-muted)' }} />
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-        </>
       )}
 
       {authService && activeRemoteMembership && (

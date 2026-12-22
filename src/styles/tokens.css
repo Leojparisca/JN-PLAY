@@ -29,6 +29,18 @@
   --text-on-ink: #FFFFFF;
   --text-on-ink-muted: #C6C6CB;
 
+  /* Paleta unificada de gradientes azules (JN Blue #004DA8) */
+  --jn-grad-blue-deep:
+    radial-gradient(72% 90% at 88% 18%, rgba(96, 165, 250, 0.24), transparent 62%),
+    linear-gradient(125deg, #07162B 0%, #0D2D56 54%, #004DA8 100%);
+  --jn-grad-blue-mid:
+    radial-gradient(65% 90% at 84% 20%, rgba(147, 197, 253, 0.26), transparent 60%),
+    linear-gradient(125deg, #0D2D56 0%, #004DA8 58%, #2563EB 100%);
+  --jn-grad-blue-soft:
+    radial-gradient(65% 90% at 82% 20%, rgba(255, 255, 255, 0.30), transparent 60%),
+    linear-gradient(125deg, #7CB7F9 0%, #3B82F6 56%, #004DA8 100%);
+  --jn-grad-blue-surface: linear-gradient(135deg, #EFF5FF 0%, #E3EEFF 100%);
+
   /* Azul principal (JN Blue #004DA8) */
   --accent-primary: #004DA8;
   --accent-primary-hover: #050505;
@@ -216,6 +228,11 @@
   --text-primary: #F5F7FA;
   --text-secondary: #B4BAC6;
   --text-muted: #828A99;
+
+  --jn-grad-blue-soft:
+    radial-gradient(65% 90% at 82% 20%, rgba(96, 165, 250, 0.24), transparent 60%),
+    linear-gradient(125deg, #0D2D56 0%, #004DA8 58%, #2563EB 100%);
+  --jn-grad-blue-surface: linear-gradient(135deg, rgba(0, 77, 168, 0.22) 0%, rgba(59, 130, 246, 0.12) 100%);
 
   --accent-primary: #3B82F6;
   --accent-primary-hover: #60A5FA;
