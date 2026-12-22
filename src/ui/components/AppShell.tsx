@@ -954,7 +954,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   setShowCommunications(false);
                 }}
               >
-                <AppIcon name="bell" />
+                <AppIcon name="bell" size={19} />
                 {unreadNotificationsCount > 0 && (
                   <span className="notif-badge">{unreadNotificationsCount}</span>
                 )}

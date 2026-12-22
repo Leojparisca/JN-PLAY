@@ -53,9 +53,43 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
     {configuring && <Button variant="secondary" disabled={busy || !online} onClick={() => void toggle()}>Desactivar</Button>}
     {message && <small role="status">{message}</small>}
   </div>;
+  if (compact) {
+    return (
+      <div className="jn-push-bento">
+        <div className="jn-push-bento-main">
+          <strong>Avisos en este celular</strong>
+          {availability === 'unconfigured' ? (
+            <p>Notificaciones push pendientes de configurar en el servidor.</p>
+          ) : availability === 'install' ? (
+            <p>Toca Compartir → Añadir a pantalla de inicio en tu iPhone.</p>
+          ) : availability === 'unsupported' ? (
+            <p>Este navegador no admite notificaciones push.</p>
+          ) : (
+            <p>Recibe alertas al instante de asignaciones y cambios de ensayo.</p>
+          )}
+          {message && <small role="status" className="jn-push-bento-msg">{message}</small>}
+        </div>
+        <div className="jn-push-bento-side">
+          <span className="jn-push-bento-bell" aria-hidden="true">
+            <AppIcon name="bell" size={20} />
+          </span>
+          {availability === 'ready' && (
+            <button
+              type="button"
+              className="jn-push-bento-btn"
+              aria-label="Activar avisos en este celular"
+              disabled={busy || !online || !membership || !gateway?.savePushSubscription}
+              onClick={() => void toggle()}
+            >
+              Activar
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
   return <Surface variant="subtle" className="form-stack">
     <strong>Notificaciones en este celular</strong>
-    {compact && <p>Entérate al instante cuando te asignen o haya cambios de ensayo.</p>}
     {availability === 'unconfigured' ? <p>Notificaciones push pendientes de configurar en el servidor.</p> :
       availability === 'install' ? <p>Toca Compartir → Añadir a pantalla de inicio para activar avisos en la barra de tu iPhone.</p> :
       availability === 'unsupported' ? <p>Este navegador no admite notificaciones push.</p> :
