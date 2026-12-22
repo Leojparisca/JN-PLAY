@@ -3749,11 +3749,21 @@ button[aria-disabled='true'] {
   border-top: 1px solid var(--border-subtle);
 }
 
-.jn-seq-editor-grid {
+.jn-seq-bpm-mode-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  grid-template-columns: minmax(128px, 1fr) minmax(136px, 1fr);
   gap: 10px;
   align-items: end;
+}
+
+.jn-seq-mode-wrap {
+  display: grid;
+  gap: 6px;
+}
+
+.jn-seq-mode-tabs {
+  min-height: 40px;
+  align-items: center;
 }
 
 .jn-seq-key-row {

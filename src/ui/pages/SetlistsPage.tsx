@@ -72,7 +72,6 @@ import {
   OverlayDialog,
   PageHeader,
   SectionHeader,
-  SegmentedControl,
   SelectField,
   StepperNumber,
   Surface,
@@ -1445,20 +1444,20 @@ export const SetlistsPage = ({
                             className="jn-seq-editor"
                             onSubmit={(e) => void handleSaveItem(e, item)}
                           >
-                            <div className="jn-seq-editor-grid">
-                              <SelectField
-                                id={`item-arr-${item.id}`}
-                                label="Arreglo"
-                                value={itemArrId}
-                                onChange={(e) => setItemArrId(e.target.value)}
-                              >
-                                {sDetails.arreglos.map((arr) => (
-                                  <option key={arr.id} value={arr.id}>
-                                    {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
-                                  </option>
-                                ))}
-                              </SelectField>
+                            <SelectField
+                              id={`item-arr-${item.id}`}
+                              label="Arreglo"
+                              value={itemArrId}
+                              onChange={(e) => setItemArrId(e.target.value)}
+                            >
+                              {sDetails.arreglos.map((arr) => (
+                                <option key={arr.id} value={arr.id}>
+                                  {arr.nombre_arreglo} (Base: {arr.tonalidad_base_raiz})
+                                </option>
+                              ))}
+                            </SelectField>
 
+                            <div className="jn-seq-bpm-mode-row">
                               <StepperNumber
                                 id={`item-bpm-${item.id}`}
                                 label="BPM"
@@ -1466,8 +1465,23 @@ export const SetlistsPage = ({
                                 onChangeText={setItemBpmText}
                                 min={20}
                                 max={350}
-                                unit="BPM"
                               />
+                              <div className="jn-seq-mode-wrap">
+                                <span className="jn-micro-label">Modo</span>
+                                <div className="jn-seg-tabs jn-seq-mode-tabs" role="group" aria-label="Modo">
+                                  {KEY_MODES.map((m) => (
+                                    <button
+                                      key={m}
+                                      type="button"
+                                      className={`jn-seg-tab${itemKeyMode === m ? ' jn-seg-tab--active' : ''}`}
+                                      aria-pressed={itemKeyMode === m}
+                                      onClick={() => setItemKeyMode(m)}
+                                    >
+                                      {m === 'mayor' ? 'Mayor' : 'Menor'}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
                             </div>
 
                             <div className="jn-seq-key-row">
@@ -1488,15 +1502,6 @@ export const SetlistsPage = ({
                                   );
                                 })}
                               </div>
-                              <SegmentedControl<KeyMode>
-                                label="Modo"
-                                value={itemKeyMode}
-                                onChange={setItemKeyMode}
-                                options={KEY_MODES.map((m) => ({
-                                  value: m,
-                                  label: m === 'mayor' ? 'Mayor' : 'Menor',
-                                }))}
-                              />
                             </div>
 
                             <TextField
