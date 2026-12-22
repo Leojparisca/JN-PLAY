@@ -132,6 +132,7 @@ export const ArrangementEditor = ({
   const [errors, setErrors] = useState<string[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [editorTab, setEditorTab] = useState<'contenido' | 'detalles' | 'estructura'>('contenido');
 
   const addSection = () => {
     setSections((prev) => [
@@ -268,6 +269,9 @@ export const ArrangementEditor = ({
 
     if (collectedErrors.length > 0) {
       setErrors(collectedErrors);
+      if (validation.errors.length > 0) {
+        setEditorTab('detalles');
+      }
       return;
     }
 
@@ -313,6 +317,43 @@ export const ArrangementEditor = ({
           </InlineNotice>
         )}
 
+        <div className="onstage-editor-summary" aria-label="Resumen del arreglo">
+          <strong>{nombreArreglo.trim() || 'Arreglo sin nombre'}</strong>
+          <span>·</span>
+          <span className="st-mono">
+            {tonalidadBase}
+            {modoBase === 'menor' ? 'm' : ''}
+          </span>
+          {bpmText.trim() && (
+            <>
+              <span>·</span>
+              <span className="st-mono">{bpmText.trim()} BPM</span>
+            </>
+          )}
+          {compas.trim() && (
+            <>
+              <span>·</span>
+              <span className="st-mono">{compas.trim()}</span>
+            </>
+          )}
+          <span>·</span>
+          <span>
+            {sections.length} {sections.length === 1 ? 'sección' : 'secciones'}
+          </span>
+        </div>
+
+        <SegmentedControl<'contenido' | 'detalles' | 'estructura'>
+          label="Secciones del editor de arreglo"
+          value={editorTab}
+          onChange={setEditorTab}
+          options={[
+            { value: 'contenido', label: 'Contenido' },
+            { value: 'detalles', label: 'Detalles' },
+            { value: 'estructura', label: `Estructura (${sections.length})` },
+          ]}
+        />
+
+        {editorTab === 'detalles' && (
         <FormSection title="Identidad del arreglo">
           <div className="form-grid-2">
             <TextField
@@ -400,7 +441,9 @@ export const ArrangementEditor = ({
             onChange={(e) => setNotasMusicales(e.target.value)}
           />
         </FormSection>
+        )}
 
+        {editorTab === 'contenido' && (
         <FormSection
           title="Secciones, letras y acordes"
           description="Escribe acordes entre corchetes junto a la letra, p. ej. [G]Sublime [D/F#]gracia del Se[Em7]ñor."
@@ -566,6 +609,83 @@ export const ArrangementEditor = ({
             ))}
           </div>
         </FormSection>
+        )}
+
+        {editorTab === 'estructura' && (
+          <FormSection
+            title="Estructura de secciones"
+            description="Reordena rápidamente el flujo de la canción o añade nuevas secciones."
+          >
+            <div className="sections-editor">
+              <div className="panel-header">
+                <span className="mmw-section-sub">
+                  {sections.length} {sections.length === 1 ? 'sección' : 'secciones'} en orden
+                </span>
+                <Button type="button" variant="secondary" size="sm" onClick={addSection}>
+                  + Añadir sección
+                </Button>
+              </div>
+              <ol className="onstage-structure-list" aria-label="Orden de secciones">
+                {sections.map((sec, sIdx) => (
+                  <li key={sec.id ?? `struct-${sIdx}`} className="onstage-structure-row">
+                    <div className="onstage-structure-main">
+                      <span className="onstage-structure-index st-mono">{sIdx + 1}</span>
+                      <div>
+                        <div className="onstage-structure-title">
+                          {sec.etiqueta_seccion.trim() || `Sección ${sIdx + 1}`}
+                        </div>
+                        <div className="onstage-structure-meta">
+                          {sec.tipo_seccion} · {sec.lineas.length}{' '}
+                          {sec.lineas.length === 1 ? 'línea' : 'líneas'}
+                          {sec.indicaciones_seccion.trim()
+                            ? ` · ${sec.indicaciones_seccion.trim()}`
+                            : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="section-controls">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => moveSection(sIdx, -1)}
+                        disabled={sIdx === 0}
+                      >
+                        Subir
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => moveSection(sIdx, 1)}
+                        disabled={sIdx === sections.length - 1}
+                      >
+                        Bajar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setEditorTab('contenido')}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="danger"
+                        size="sm"
+                        onClick={() => removeSection(sIdx)}
+                        disabled={sections.length <= 1}
+                      >
+                        Quitar
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </FormSection>
+        )}
 
         <div className="form-actions">
           <Button type="submit" variant="primary" loading={saving}>

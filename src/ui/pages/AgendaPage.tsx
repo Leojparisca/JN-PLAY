@@ -50,6 +50,7 @@ import { ServiceForm } from '../components/ServiceForm';
 import { TeamActivityPanel } from '../components/TeamActivityPanel';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { VestimentaBlock } from '../components/VestimentaBlock';
+import { SkeletonList } from '../components/SkeletonList';
 import { downloadOrShareWeeklyScheduleImage } from '../utils/weeklyScheduleImage';
 import {
   AppIcon,
@@ -58,7 +59,6 @@ import {
   EmptyState,
   InlineNotice,
   ListRow,
-  LoadingState,
   OverlayDialog,
   PageHeader,
   SectionHeader,
@@ -68,6 +68,35 @@ import {
   UnderlineTabs,
   UserAvatar,
 } from '../design-system';
+
+type ParticipantAreaKey = 'voces' | 'banda' | 'equipo';
+
+const PARTICIPANT_AREA_LABELS: Record<ParticipantAreaKey, string> = {
+  voces: 'Voces',
+  banda: 'Banda',
+  equipo: 'Dirección y Equipo',
+};
+
+function classifyParticipantArea(funcionMusical: string, rol?: string | null): ParticipantAreaKey {
+  const fn = funcionMusical.toLowerCase();
+  if (
+    /voz|vocal|coro|cantante|soprano|contralto|alto|tenor|bar[ií]tono|adoraci[oó]n|alabanza/.test(
+      fn,
+    )
+  ) {
+    return 'voces';
+  }
+  if (
+    /piano|teclado|guitarra|bajo|bater[ií]a|percusi[oó]n|viol[ií]n|saxo|trompeta|caj[oó]n|synth|sintetizador|secuencia|track|pad|ac[uú]stic|el[eé]ctric|m[uú]sico/.test(
+      fn,
+    )
+  ) {
+    return 'banda';
+  }
+  if (rol === 'cantante') return 'voces';
+  if (rol === 'musico') return 'banda';
+  return 'equipo';
+}
 
 type AgendaService = ReturnType<typeof createAgendaService>;
 type TeamService = ReturnType<typeof createTeamService>;
@@ -530,9 +559,7 @@ export const AgendaPage = ({
     if (!activeService || activeService.service.id !== view.serviceId) {
       return (
         <div className="page-stack">
-          <div className="panel-card" role="status">
-            Cargando detalle del servicio…
-          </div>
+          <SkeletonList rows={4} label="Cargando detalle del servicio…" />
         </div>
       );
     }
@@ -647,33 +674,57 @@ export const AgendaPage = ({
           </div>
         </OverlayDialog>
 
-        <Surface variant="spotlight">
-          <SectionHeader
-            title={svc.titulo}
-            subtitle={`${EVENT_LABELS[svc.tipo_evento]} · Registro local`}
-            action={
-              <Chip tone={isCanceled ? 'danger' : 'accent'}>
-                {SERVICE_STATUS_LABELS[svc.estado]}
-              </Chip>
-            }
-          />
+        <section className="onstage-event-hero" aria-label="Resumen del servicio">
+          <div className="onstage-event-hero-top">
+            <div>
+              <span className="onstage-event-eyebrow">
+                {EVENT_LABELS[svc.tipo_evento]} · Registro local
+              </span>
+              <h2 className="onstage-event-title">{svc.titulo}</h2>
+            </div>
+            <Chip tone={isCanceled ? 'danger' : 'accent'}>
+              {SERVICE_STATUS_LABELS[svc.estado]}
+            </Chip>
+          </div>
+
+          <div className="onstage-event-date-pill st-mono">
+            <span>{formatDisplayDate(svc.fecha)}</span>
+            <span>·</span>
+            <span>
+              {svc.hora_inicio}
+              {svc.hora_fin ? ` – ${svc.hora_fin}` : ''}
+            </span>
+            {svc.ubicacion && (
+              <>
+                <span>·</span>
+                <span>{svc.ubicacion}</span>
+              </>
+            )}
+          </div>
+
+          {linkedVersion && (
+            <div className="onstage-action-pair">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onOpenStageMode(linkedVersion.id)}
+              >
+                Abrir versión v{linkedVersion.numero_version} en Modo escenario
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const el = document.getElementById('agenda-assignments-section');
+                  el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+              >
+                Ver equipo ({activeService.assignments.length})
+              </Button>
+            </div>
+          )}
 
           <dl className="meta-strip">
-            <div>
-              <dt>Fecha</dt>
-              <dd className="num">{formatDisplayDate(svc.fecha)}</dd>
-            </div>
-            <div>
-              <dt>Horario</dt>
-              <dd className="num">
-                {svc.hora_inicio}
-                {svc.hora_fin ? ` – ${svc.hora_fin}` : ''}
-              </dd>
-            </div>
-            <div>
-              <dt>Ubicación</dt>
-              <dd>{svc.ubicacion || 'Sin especificar'}</dd>
-            </div>
             <div>
               <dt>Responsable</dt>
               <dd>{activeService.responsable?.user.nombre ?? 'Sin asignar'}</dd>
@@ -696,22 +747,10 @@ export const AgendaPage = ({
             </div>
           </dl>
 
-          {linkedVersion && (
-            <div className="form-actions">
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => onOpenStageMode(linkedVersion.id)}
-              >
-                Abrir versión v{linkedVersion.numero_version} en Modo escenario
-              </Button>
-            </div>
-          )}
-
           {svc.descripcion && <p>{svc.descripcion}</p>}
           {svc.notas && <p className="arrangement-notes">{svc.notas}</p>}
           <VestimentaBlock vestimenta={svc.vestimenta} />
-        </Surface>
+        </section>
 
         <section className="field-band">
           <SectionHeader title="Funciones requeridas y cobertura" />
@@ -859,6 +898,122 @@ export const AgendaPage = ({
             <p className="empty-hint">Aún no hay integrantes asignados a este servicio.</p>
           ) : (
             <>
+              {(() => {
+                const activeList = activeService.assignments.filter(
+                  (item) => item.assignment.estado !== 'cancelada_admin',
+                );
+                const confirmedCount = activeList.filter(
+                  (item) => item.assignment.estado === 'aceptada',
+                ).length;
+                const allConfirmed =
+                  !isCanceled && activeList.length > 0 && confirmedCount === activeList.length;
+                const grouped: Record<ParticipantAreaKey, typeof activeService.assignments> = {
+                  voces: [],
+                  banda: [],
+                  equipo: [],
+                };
+                for (const item of activeService.assignments) {
+                  const area = classifyParticipantArea(
+                    item.assignment.funcion_musical,
+                    item.member.membership.rol,
+                  );
+                  grouped[area].push(item);
+                }
+                const visibleAreas = (['voces', 'banda', 'equipo'] as ParticipantAreaKey[]).filter(
+                  (key) => grouped[key].length > 0,
+                );
+                return (
+                  <div
+                    id="agenda-assignments-section"
+                    className="onstage-participants-block"
+                    aria-label="Resumen de participantes por área"
+                  >
+                    <div className="onstage-participants-head">
+                      <h3 className="onstage-participants-title">Participantes por área</h3>
+                      <Chip tone={allConfirmed ? 'success' : 'accent'}>
+                        {isCanceled
+                          ? 'Servicio cancelado'
+                          : allConfirmed
+                            ? 'Todos confirmados'
+                            : `${confirmedCount}/${activeList.length} confirmados`}
+                      </Chip>
+                    </div>
+                    <div className="onstage-participants-carousel" role="list">
+                      {visibleAreas.map((areaKey) => {
+                        const areaItems = grouped[areaKey];
+                        const areaConfirmed = areaItems.filter(
+                          (i) => i.assignment.estado === 'aceptada',
+                        ).length;
+                        return (
+                          <div
+                            key={areaKey}
+                            className="onstage-area-card"
+                            role="listitem"
+                            aria-label={`Área ${PARTICIPANT_AREA_LABELS[areaKey]}`}
+                          >
+                            <div className="onstage-area-card-head">
+                              <span className="onstage-area-name">
+                                {PARTICIPANT_AREA_LABELS[areaKey]}
+                              </span>
+                              <span className="mmw-section-sub st-mono">
+                                {areaConfirmed}/{areaItems.length}
+                              </span>
+                            </div>
+                            <ul className="onstage-area-list">
+                              {areaItems.map(({ assignment, member }) => {
+                                const dotClass =
+                                  isCanceled || assignment.estado === 'cancelada_admin'
+                                    ? 'onstage-status-dot--muted'
+                                    : assignment.estado === 'aceptada'
+                                      ? 'onstage-status-dot--confirmed'
+                                      : assignment.estado === 'rechazada'
+                                        ? 'onstage-status-dot--declined'
+                                        : 'onstage-status-dot--pending';
+                                return (
+                                  <li key={assignment.id} className="onstage-area-member">
+                                    <div className="onstage-area-member-left">
+                                      <UserAvatar
+                                        name={member.user.nombre}
+                                        avatarUrl={
+                                          member.user.avatar_url ?? member.user.imagen_perfil
+                                        }
+                                        gateway={gateway}
+                                        online={isOnline}
+                                        size="sm"
+                                      />
+                                      <div className="onstage-area-member-info">
+                                        <span className="onstage-area-member-name">
+                                          {member.user.nombre}
+                                        </span>
+                                        <span className="onstage-area-member-role">
+                                          {assignment.funcion_musical}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <span
+                                      className={`onstage-status-dot ${dotClass}`}
+                                      title={
+                                        isCanceled
+                                          ? 'No vigente'
+                                          : ASSIGNMENT_STATUS_LABELS[assignment.estado]
+                                      }
+                                      aria-label={
+                                        isCanceled
+                                          ? 'No vigente'
+                                          : ASSIGNMENT_STATUS_LABELS[assignment.estado]
+                                      }
+                                    />
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
               <p className="field-help">
                 Modo local sin cuentas autenticadas: las respuestas se registran localmente a
                 nombre de la membresía asignada conservando el historial completo.
@@ -1029,47 +1184,56 @@ export const AgendaPage = ({
         }
       />
 
-      {featuredUpcoming && (
-        <Surface variant="spotlight">
-          <div className="panel-header">
+      {featuredUpcoming ? (
+        <section className="onstage-event-hero" aria-label="Próximo evento">
+          <div className="onstage-event-hero-top">
             <div>
-              <span
-                style={{
-                  fontSize: 'var(--text-xs)',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                }}
-              >
-                Próxima actividad programada
-              </span>
-              <h2 style={{ marginTop: 2 }}>{featuredUpcoming.titulo}</h2>
-              <p className="mmw-section-sub st-mono">
-                {formatDisplayDate(featuredUpcoming.fecha)} · {featuredUpcoming.hora_inicio}
-                {featuredUpcoming.ubicacion ? ` · ${featuredUpcoming.ubicacion}` : ''}
-              </p>
+              <span className="onstage-event-eyebrow">Próxima actividad programada</span>
+              <h2 className="onstage-event-title">{featuredUpcoming.titulo}</h2>
             </div>
-            <div className="detail-actions">
-              <Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>
-              {featuredUpcoming.setlist_version_id && (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => onOpenStageMode(featuredUpcoming.setlist_version_id!)}
-                >
-                  Modo escenario
-                </Button>
-              )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void openDetail(featuredUpcoming.id)}
-              >
-                Ver servicio
-              </Button>
-            </div>
+            <Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>
           </div>
-        </Surface>
-      )}
+          <div className="onstage-event-date-pill st-mono">
+            <span>{formatDisplayDate(featuredUpcoming.fecha)}</span>
+            <span>·</span>
+            <span>{featuredUpcoming.hora_inicio}</span>
+            {featuredUpcoming.ubicacion && (
+              <>
+                <span>·</span>
+                <span>{featuredUpcoming.ubicacion}</span>
+              </>
+            )}
+          </div>
+          <div className="onstage-action-pair">
+            {featuredUpcoming.setlist_version_id && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => onOpenStageMode(featuredUpcoming.setlist_version_id!)}
+              >
+                Modo escenario
+              </Button>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void openDetail(featuredUpcoming.id)}
+            >
+              Ver servicio
+            </Button>
+          </div>
+        </section>
+      ) : !loading ? (
+        <section
+          className="onstage-event-hero onstage-event-hero--empty"
+          aria-label="Sin próximo evento"
+        >
+          <span className="onstage-event-eyebrow">Próxima actividad</span>
+          <p className="mmw-section-sub" style={{ margin: 0 }}>
+            No hay próximos servicios o ensayos programados desde hoy.
+          </p>
+        </section>
+      ) : null}
 
       <UnderlineTabs<'calendario' | 'cronologica' | 'semana'>
         label="Vistas de agenda"
@@ -1315,7 +1479,7 @@ export const AgendaPage = ({
           </Surface>
 
           {weeklyLoading ? (
-            <LoadingState label="Armando cronograma de la semana…" />
+            <SkeletonList rows={4} label="Armando cronograma de la semana…" />
           ) : weeklyItems.length === 0 ? (
             <EmptyState
               title="Sin servicios en esta semana"
@@ -1430,7 +1594,7 @@ export const AgendaPage = ({
           </Surface>
 
           {loading ? (
-            <LoadingState label="Cargando servicios desde IndexedDB…" />
+            <SkeletonList rows={5} label="Cargando servicios desde IndexedDB…" />
           ) : services.length === 0 ? (
             <EmptyState
               title="No hay servicios ni eventos registrados"
