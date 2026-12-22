@@ -1,9 +1,24 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
-import { createAgendaService } from '../../application/agendaService';
-import { createSetlistService } from '../../application/setlistService';
-import { createSongService } from '../../application/songService';
-import { createTeamService } from '../../application/teamService';
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react';
+import {
+  createAuthAndGovernanceService,
+} from '../../application/authAndGovernanceService';
+import {
+  createAgendaService,
+} from '../../application/agendaService';
+import {
+  createSetlistService,
+} from '../../application/setlistService';
+import {
+  createSongService,
+} from '../../application/songService';
+import {
+  createTeamService,
+} from '../../application/teamService';
 import {
   ArrangementWithStructure,
   KEY_MODES,
@@ -20,14 +35,32 @@ import {
   Team,
   TeamMemberDetails,
 } from '../../domain/models';
-import { canPerformPermissionAction } from '../../domain/permissions';
-import { SetlistDraftItemInput, canEditSetlist, validateSetlistInput } from '../../domain/setlistValidation';
-import { SetlistListSummary } from '../../infrastructure/idb/setlistRepository';
-import { createSyncAndResourceRepositories } from '../../infrastructure/idb/syncAndResourceRepository';
-import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
-import { ChordTextView } from '../components/ChordTextView';
-import { SetlistGovernancePanel } from '../components/SetlistGovernancePanel';
-import { SetlistSongPicker } from '../components/SetlistSongPicker';
+import {
+  canPerformPermissionAction,
+} from '../../domain/permissions';
+import {
+  SetlistDraftItemInput,
+  canEditSetlist,
+  validateSetlistInput,
+} from '../../domain/setlistValidation';
+import {
+  SetlistListSummary,
+} from '../../infrastructure/idb/setlistRepository';
+import {
+  createSyncAndResourceRepositories,
+} from '../../infrastructure/idb/syncAndResourceRepository';
+import {
+  RemoteBackendGateway,
+} from '../../infrastructure/remote/backendGateway';
+import {
+  ChordTextView,
+} from '../components/ChordTextView';
+import {
+  SetlistGovernancePanel,
+} from '../components/SetlistGovernancePanel';
+import {
+  SetlistSongPicker,
+} from '../components/SetlistSongPicker';
 import {
   AppIcon,
   Button,
@@ -40,7 +73,6 @@ import {
   MusicalKeyPicker,
   OverlayDialog,
   PageHeader,
-  SearchField,
   SectionHeader,
   SegmentedControl,
   SelectField,
@@ -48,7 +80,6 @@ import {
   Surface,
   TextAreaField,
   TextField,
-  UnderlineTabs,
 } from '../design-system';
 
 type SetlistService = ReturnType<typeof createSetlistService>;
@@ -1562,51 +1593,127 @@ export const SetlistsPage = ({
     if (libraryTab === 'borradores') return canEditList(setlist.id) && (setlist.estado === 'borrador' || !!hasUnpublishedChanges);
     return true;
   });
+  const featuredSetlist =
+    libraryTab === 'con_version' && !query.trim()
+      ? filteredSummaries.find((s) => Boolean(s.setlist.version_vigente_id && s.publishedVersion))
+      : undefined;
+
   return (
     <div className="page-stack setlist-page">
-      <PageHeader
-        title="Setlists"
-        subtitle={`Las canciones de cada servicio de ${activeTeam.nombre}, en orden de interpretación.`}
-        action={canManage ?
-          <Button
-            variant="primary"
+      <div className="jn-team-header">
+        <h1 className="jn-team-header-title">Setlists</h1>
+        {canManage && (
+          <button
+            type="button"
+            className="jn-team-invite-btn"
+            aria-label="+ Crear setlist"
             onClick={() => {
               setError(null);
               setStatusMessage(null);
               setView({ mode: 'create' });
             }}
           >
-            + Crear setlist
-          </Button>
-        : undefined}
-      />
+            <AppIcon name="add" size={16} />
+            <span>Nuevo</span>
+          </button>
+        )}
+      </div>
 
-      <UnderlineTabs<SetlistLibraryTab>
-        label="Filtrar setlists por estado"
-        value={libraryTab}
-        onChange={setLibraryTab}
-        items={[
-          { id: 'con_version', label: 'Listos para tocar' },
-          ...(canManage || Object.keys(collaborations).length ? [
-            { id: 'borradores' as const, label: 'En borrador' },
-          ] : []),
-          ...(canManage ? [
-            { id: 'archivados' as const, label: 'Archivados' },
-          ] : []),
-        ]}
-      />
+      <div className="jn-seg-tabs" role="tablist" aria-label="Filtrar setlists por estado">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={libraryTab === 'con_version'}
+          className={`jn-seg-tab${libraryTab === 'con_version' ? ' jn-seg-tab--active' : ''}`}
+          onClick={() => setLibraryTab('con_version')}
+        >
+          Publicados
+        </button>
+        {(canManage || Object.keys(collaborations).length > 0) && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={libraryTab === 'borradores'} aria-label="En borrador"
+            className={`jn-seg-tab${libraryTab === 'borradores' ? ' jn-seg-tab--active' : ''}`}
+            onClick={() => setLibraryTab('borradores')}
+          >
+            Borradores
+          </button>
+        )}
+        {canManage && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={libraryTab === 'archivados'}
+            className={`jn-seg-tab${libraryTab === 'archivados' ? ' jn-seg-tab--active' : ''}`}
+            onClick={() => setLibraryTab('archivados')}
+          >
+            Archivados
+          </button>
+        )}
+      </div>
 
-      <div className="search-controls">
-        <SearchField
+      {featuredSetlist && featuredSetlist.publishedVersion && (
+        <div className="jn-team-bento">
+          <div className="jn-team-bento-top">
+            <div>
+              <span className="jn-team-bento-kicker">Listo para tocar</span>
+              <h2 className="jn-team-bento-title">
+                {!canEditList(featuredSetlist.setlist.id)
+                  ? featuredSetlist.publishedVersion.snapshot_completo.nombre
+                  : featuredSetlist.setlist.nombre}
+              </h2>
+              <p className="jn-team-bento-sub">
+                {featuredSetlist.itemsCount}{' '}
+                {featuredSetlist.itemsCount === 1 ? 'canción' : 'canciones'} · v
+                {featuredSetlist.publishedVersion.numero_version} Oficial
+              </p>
+            </div>
+            <span className="jn-team-bento-chip">
+              v{featuredSetlist.publishedVersion.numero_version}
+            </span>
+          </div>
+          <div className="jn-team-bento-foot">
+            <button
+              type="button"
+              className="jn-push-bento-btn jn-setlist-stage-btn"
+              onClick={() => onOpenStageMode(featuredSetlist.setlist.version_vigente_id!)}
+            >
+              <AppIcon name="play_arrow" size={15} />
+              <span>Modo escenario</span>
+            </button>
+            <button
+              type="button"
+              className="jn-team-bento-link"
+              onClick={() => void openPublished(featuredSetlist.setlist.version_vigente_id!)}
+            >
+              Abrir →
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="jn-team-search-pill">
+        <AppIcon name="search" size={16} />
+        <input
           id="setlist-search"
-          label="Buscar setlist por nombre"
-          className="search-input-wrap"
+          type="search"
+          className="jn-team-search-input"
+          aria-label="Buscar setlist por nombre"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onClear={() => setQuery('')}
           placeholder="Buscar setlist..."
         />
-
+        {query && (
+          <button
+            type="button"
+            className="jn-team-search-clear"
+            aria-label="Limpiar búsqueda"
+            onClick={() => setQuery('')}
+          >
+            <AppIcon name="close" size={14} />
+          </button>
+        )}
       </div>
 
       {error && (
@@ -1621,8 +1728,16 @@ export const SetlistsPage = ({
         </InlineNotice>
       )}
 
+      <span className="jn-micro-label">
+        {libraryTab === 'con_version'
+          ? 'Setlists publicados'
+          : libraryTab === 'borradores'
+            ? 'En borrador'
+            : 'Archivados'}
+      </span>
+
       {loading ? (
-              <LoadingState label="Cargando setlists…" />
+        <LoadingState label="Cargando setlists…" />
       ) : filteredSummaries.length === 0 ? (
         <EmptyState
           title="No hay setlists registrados"
@@ -1633,37 +1748,48 @@ export const SetlistsPage = ({
           }
         />
       ) : (
-        <ul className="mmw-list" aria-label="Listado de setlists">
-          {filteredSummaries.map(({ setlist, itemsCount, versionsCount, publishedVersion, hasUnpublishedChanges }) => (
-            <ListRow
-              key={setlist.id}
-              title={!canEditList(setlist.id) && publishedVersion ? publishedVersion.snapshot_completo.nombre : setlist.nombre}
-              subtitle={(!canEditList(setlist.id) && publishedVersion ? publishedVersion.snapshot_completo.descripcion : setlist.descripcion) || undefined}
-              meta={
-                <span className="num">
-                  {itemsCount} {itemsCount === 1 ? 'canción' : 'canciones'} · Actualizado{' '}
-                  {formatDateShort(setlist.updated_at)}
-                </span>
-              }
-              trailing={
-                <div className="detail-actions">
-                  <Chip
-                    tone={
-                      setlist.estado === 'archivado'
-                        ? 'danger'
-                        : setlist.version_vigente_id
-                          ? 'success'
-                          : 'warning'
-                    }
-                  >
-                    {setlist.estado === 'archivado'
-                      ? 'Archivado'
-                      : setlist.version_vigente_id
-                        ? 'Publicado'
-                        : 'En borrador'}
-                  </Chip>
-                  {canEditList(setlist.id) && hasUnpublishedChanges && <Chip tone="warning">Cambios sin publicar</Chip>}
-              {canManage && versionsCount > 0 && (
+        <ul className="jn-editorial-list" aria-label="Listado de setlists">
+          {filteredSummaries.map(({ setlist, itemsCount, versionsCount, publishedVersion, hasUnpublishedChanges }) => {
+            const title = !canEditList(setlist.id) && publishedVersion
+              ? publishedVersion.snapshot_completo.nombre
+              : setlist.nombre;
+            const statusDotClass =
+              setlist.estado === 'archivado'
+                ? 'jn-role-dot--danger'
+                : setlist.version_vigente_id
+                  ? 'jn-role-dot--admin'
+                  : 'jn-role-dot--warning';
+            const statusLabel =
+              setlist.estado === 'archivado'
+                ? 'Archivado'
+                : publishedVersion
+                  ? `v${publishedVersion.numero_version}`
+                  : 'Borrador';
+            return (
+              <li key={setlist.id} className="jn-setlist-tile">
+                <button
+                  type="button"
+                  className="jn-setlist-tile-main"
+                  onClick={() => {
+                    if (canEditList(setlist.id)) openEditor(setlist.id);
+                    else if (setlist.version_vigente_id) void openPublished(setlist.version_vigente_id);
+                  }}
+                >
+                  <span className="jn-notif-icon">
+                    <AppIcon name="queue_music" size={19} />
+                  </span>
+                  <span className="jn-member-tile-main">
+                    <span className="jn-member-tile-name">{title}</span>
+                    <span className="jn-member-tile-meta">
+                      {itemsCount} {itemsCount === 1 ? 'canción' : 'canciones'} ·{' '}
+                      {formatDateShort(setlist.updated_at)}
+                      {canEditList(setlist.id) && hasUnpublishedChanges ? ' · Sin publicar' : ''}
+                    </span>
+                  </span>
+                </button>
+                <div className="jn-setlist-tile-actions">
+                  <span className={`jn-role-dot jn-setlist-pill ${statusDotClass}`}>{statusLabel}</span>
+                  {canManage && versionsCount > 0 && (
                     <button
                       type="button"
                       className="jn-icon-bare"
@@ -1671,8 +1797,7 @@ export const SetlistsPage = ({
                       title={`Historial (${versionsCount})`}
                       onClick={() => void openVersions(setlist.id)}
                     >
-                      <AppIcon name="history" size={19} />
-                      <span className="jn-icon-bare-count">{versionsCount}</span>
+                      <AppIcon name="history" size={17} />
                     </button>
                   )}
                   {canManage && (
@@ -1683,10 +1808,10 @@ export const SetlistsPage = ({
                       title="Duplicar setlist"
                       onClick={() => void handleDuplicate(setlist.id)}
                     >
-                      <AppIcon name="content_copy" size={19} />
+                      <AppIcon name="content_copy" size={17} />
                     </button>
                   )}
-                  {setlist.version_vigente_id && (
+                  {!canEditList(setlist.id) && setlist.version_vigente_id && (
                     <button
                       type="button"
                       className="jn-icon-bare"
@@ -1694,7 +1819,7 @@ export const SetlistsPage = ({
                       title="Consultar setlist publicado"
                       onClick={() => void openPublished(setlist.version_vigente_id!)}
                     >
-                      <AppIcon name="visibility" size={19} />
+                      <AppIcon name="visibility" size={17} />
                     </button>
                   )}
                   {canEditList(setlist.id) && (
@@ -1705,13 +1830,13 @@ export const SetlistsPage = ({
                       title="Editar setlist"
                       onClick={() => openEditor(setlist.id)}
                     >
-                      <AppIcon name="edit" size={19} />
+                      <AppIcon name="edit" size={17} />
                     </button>
                   )}
                 </div>
-              }
-            />
-          ))}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>
