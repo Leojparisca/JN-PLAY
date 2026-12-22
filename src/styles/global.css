@@ -1145,9 +1145,55 @@ button[aria-disabled='true'] {
     position: sticky;
     bottom: calc(3.75rem + env(safe-area-inset-bottom, 0px));
     z-index: var(--z-raised);
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--surface-bar-backdrop);
     backdrop-filter: blur(8px);
     padding: var(--space-3) 0;
     margin-top: var(--space-2);
   }
+}
+
+/* Selector de apariencia (Claro / Oscuro / Auto) en menú de perfil */
+.jn-theme-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: 4px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+}
+
+.jn-theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-default);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out);
+}
+
+.jn-theme-option:hover {
+  color: var(--text-primary);
+}
+
+.jn-theme-option.is-active {
+  background: var(--surface-elevated);
+  color: var(--accent-primary);
+  border-color: var(--accent-border);
+  box-shadow: var(--shadow-xs);
+}
+
+:root[data-theme="dark"] .jn-brand-mark,
+:root[data-theme="dark"] .jn-song-key-cover {
+  border: 1px solid var(--border-subtle);
 }

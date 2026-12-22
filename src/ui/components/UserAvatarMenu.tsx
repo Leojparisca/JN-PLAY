@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Team } from '../../domain/models';
 import { getFirstName } from '../../domain/homeInsights';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
+import type { ThemePreference } from '../../infrastructure/preferences/themePreferences';
 import { AppIcon, Button, Chip, OverlayDialog, UserAvatar } from '../design-system';
+import { useThemePreference } from '../hooks/useThemePreference';
 
 export interface UserAvatarMenuProps {
   userName: string;
@@ -48,6 +50,7 @@ export const UserAvatarMenu = ({
   onSelectTeam,
 }: UserAvatarMenuProps) => {
   const [open, setOpen] = useState(false);
+  const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const shortName = getFirstName(userName) || userName;
   const hasAttentionDot = syncNeedsAttention || unreadNotificationsCount > 0;
 
@@ -183,6 +186,38 @@ export const UserAvatarMenu = ({
                 <AppIcon name="chevron_right" size={16} />
               </button>
             )}
+          </div>
+
+          <div className="stack-xs">
+            <strong style={{ fontSize: 'var(--text-sm)' }}>Apariencia</strong>
+            <div
+              className="jn-theme-switcher"
+              role="radiogroup"
+              aria-label="Tema de la aplicación"
+            >
+              {(
+                [
+                  { id: 'light', label: 'Claro', icon: 'sun' },
+                  { id: 'dark', label: 'Oscuro', icon: 'moon' },
+                  { id: 'system', label: 'Auto', icon: 'monitor' },
+                ] as Array<{ id: ThemePreference; label: string; icon: 'sun' | 'moon' | 'monitor' }>
+              ).map((opt) => {
+                const active = themePreference === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`jn-theme-option ${active ? 'is-active' : ''}`}
+                    onClick={() => setThemePreference(opt.id)}
+                  >
+                    <AppIcon name={opt.icon} size={15} />
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {teams.length > 1 && (

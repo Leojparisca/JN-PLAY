@@ -18,6 +18,7 @@
   --surface-elevated: #FFFFFF;
   --surface-subtle: #F7F8FA;
   --surface-sunken: #F0F0F6;
+  --surface-bar-backdrop: rgba(255, 255, 255, 0.96);
   --surface-ink: #0D0E12;
   --surface-ink-2: #1A1C20;
 
@@ -193,4 +194,55 @@
   --z-modal: 400;
   --z-toast: 500;
   --z-tooltip: 600;
+}
+
+/* ==========================================================================
+   JN PLAY — Modo Oscuro (Stitch Dark Tokens · Contraste WCAG AA >= 4.5:1)
+   ========================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface-canvas: #0B0D11;
+  --surface-elevated: #14171E;
+  --surface-subtle: #1B1F29;
+  --surface-sunken: #0F1218;
+  --surface-bar-backdrop: rgba(11, 13, 17, 0.92);
+
+  --text-primary: #F5F7FA;
+  --text-secondary: #B4BAC6;
+  --text-muted: #828A99;
+
+  --accent-primary: #3B82F6;
+  --accent-primary-hover: #60A5FA;
+  --accent-primary-active: #2563EB;
+  --accent-primary-ink: #FFFFFF;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --accent-on-soft: #93C5FD;
+  --accent-border: rgba(96, 165, 250, 0.34);
+
+  --danger: #F87171;
+  --danger-hover: #EF4444;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --danger-on-soft: #FCA5A5;
+  --danger-border: rgba(248, 113, 113, 0.35);
+  --danger-ink: #1A0507;
+
+  --success: #34D399;
+  --success-soft: rgba(52, 211, 153, 0.15);
+  --success-on-soft: #6EE7B7;
+  --success-border: rgba(52, 211, 153, 0.32);
+
+  --warning: #FBBF24;
+  --warning-bg: rgba(251, 191, 36, 0.15);
+  --warning-on-soft: #FDE68A;
+  --warning-border: rgba(251, 191, 36, 0.32);
+
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --border-focus: #60A5FA;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.36);
+  --shadow-md: 0 14px 32px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -8px 28px rgba(0, 0, 0, 0.52);
 }

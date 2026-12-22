@@ -40,7 +40,10 @@ export type IconName =
   | 'drum'
   | 'shirt'
   | 'download'
-  | 'more_horiz';
+  | 'more_horiz'
+  | 'sun'
+  | 'moon'
+  | 'monitor';
 
 interface IconProps extends SVGProps<SVGSVGElement> {
   name: IconName;
@@ -319,6 +322,24 @@ function renderPaths(name: IconName, filled: boolean) {
           <circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none" />
           <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
           <circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        </>
+      );
+    case 'sun':
+      return (
+        <>
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+        </>
+      );
+    case 'moon':
+      return (
+        <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+      );
+    case 'monitor':
+      return (
+        <>
+          <rect x="3" y="4" width="18" height="12" rx="2" />
+          <path d="M8 20h8M12 16v4" />
         </>
       );
   }
