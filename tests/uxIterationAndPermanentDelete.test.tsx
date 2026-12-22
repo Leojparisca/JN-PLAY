@@ -177,14 +177,14 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
       id: 'm1',
       user_id: 'u1',
       team_id: 't1',
-      rol: 'integrante',
+      rol: 'musico',
       estado: 'activa',
       origen: 'creador',
       revision: 1,
       created_at: '',
       updated_at: '',
     };
-    for (const rol of ['administrador', 'director_musical', 'lider', 'integrante'] as const) {
+    for (const rol of ['administrador', 'director_musical', 'lider', 'cantante', 'musico'] as const) {
       const allowed = rol === 'administrador' || rol === 'director_musical';
       expect(canPerformPermissionAction('song:delete', { membership: { ...baseMembership, rol } })).toBe(
         allowed,
@@ -213,7 +213,7 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
     // Incorporar segundo dispositivo
     const inv = await appAdmin.authService.createInvitationWithOneTimeToken(gwAdmin, true, {
       teamId,
-      rolSugerido: 'integrante',
+      rolSugerido: 'musico',
       expiresInHours: 168,
       actorMembership: created.membership,
     });
@@ -227,7 +227,7 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
     await appAdmin.authService.reviewJoinRequest(gwAdmin, true, {
       request: jr,
       approve: true,
-      rolAsignado: 'integrante',
+      rolAsignado: 'musico',
       actorMembership: created.membership,
     });
     await appMember.repos.teamRepo.saveTeam(created.team);
@@ -503,7 +503,7 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
         invitation: {
           id: 'inv-1',
           team_id: 't1',
-          rol_sugerido: 'integrante',
+          rol_sugerido: 'musico',
           expira_en: '2026-12-31T00:00:00.000Z',
           estado: 'pendiente',
         },

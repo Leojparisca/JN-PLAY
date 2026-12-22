@@ -134,7 +134,7 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
     const { invitation, rawToken } =
       await appAdmin.authService.createInvitationWithOneTimeToken(gwAdmin, true, {
         teamId: created.team.id,
-        rolSugerido: 'integrante',
+        rolSugerido: 'musico',
         expiresInHours: 24,
         emailDestino: 'musico@iglesia.org',
         actorMembership: created.membership,
@@ -162,7 +162,7 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
     const reviewed = await appAdmin.authService.reviewJoinRequest(gwAdmin, true, {
       request: accepted.join_request,
       approve: true,
-      rolAsignado: 'integrante',
+      rolAsignado: 'musico',
       actorMembership: created.membership,
     });
     expect(reviewed.membership?.estado).toBe('activa');
@@ -179,7 +179,7 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
     await expect(
       gwAdmin.updateMembershipAccess({
         membership_id: created.membership.id,
-        new_rol: 'integrante',
+        new_rol: 'musico',
         new_estado: 'activa',
       }),
     ).rejects.toThrow(/último Administrador/i);
@@ -188,7 +188,7 @@ describe('Fase 4 - Seguridad, Invitaciones, Sincronización Multi-Dispositivo, C
       canRemoveOrDemoteAdmin(
         [created.membership, reviewed.membership!],
         created.membership.id,
-        'integrante',
+        'musico',
         'activa',
       ),
     ).toBe(false);

@@ -114,7 +114,7 @@ describe('JN PLAY — Integración Final, Pull Completo, Gobernanza y Modo Escen
     const musApproved = await devAdmin.authService.reviewJoinRequest(gwAdmin, true, {
       request: musReq,
       approve: true,
-      rolAsignado: 'integrante',
+      rolAsignado: 'musico',
       actorMembership: adminMem,
     });
 

@@ -631,7 +631,7 @@ export class InMemoryRemoteProtocolServer {
         req.estado = input.approve ? 'aprobada' : 'rechazada';
         req.revisada_por_membership_id = adminMem.id;
         req.revisada_en = new Date().toISOString();
-        req.rol_asignado = input.approve ? (input.rol_asignado ?? 'integrante') : null;
+        req.rol_asignado = input.approve ? (input.rol_asignado ?? 'musico') : null;
 
         let membership = Array.from(server.memberships.values()).find(
           (m) => m.team_id === req.team_id && m.user_id === req.solicitante_user_id,
@@ -640,7 +640,7 @@ export class InMemoryRemoteProtocolServer {
         if (input.approve) {
           const now = new Date().toISOString();
           if (membership) {
-            membership.rol = req.rol_asignado ?? 'integrante';
+            membership.rol = req.rol_asignado ?? 'musico';
             membership.estado = 'activa';
             membership.revision += 1;
           } else {
@@ -648,7 +648,7 @@ export class InMemoryRemoteProtocolServer {
               id: crypto.randomUUID(),
               user_id: req.solicitante_user_id,
               team_id: req.team_id,
-              rol: req.rol_asignado ?? 'integrante',
+              rol: req.rol_asignado ?? 'musico',
               estado: 'activa',
               origen: req.invitation_id ? 'invitacion' : 'solicitud_directa',
               revision: 1,

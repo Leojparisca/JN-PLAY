@@ -63,7 +63,8 @@ export function loadStagePreferences(): StagePreferences {
         : DEFAULT_STAGE_PREFERENCES.controlsVisible;
 
     return { fontSizePx, scrollSpeed, accidentalPreference, controlsVisible,
-      showChords: parsed.showChords !== false, columns: parsed.columns === 2 ? 2 : 1,
+      showChords: typeof parsed.showChords === 'boolean' ? parsed.showChords : undefined,
+      columns: parsed.columns === 2 ? 2 : 1,
       theme: parsed.theme === 'light' ? 'light' : 'dark' };
   } catch {
     return { ...DEFAULT_STAGE_PREFERENCES };

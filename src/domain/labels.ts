@@ -4,19 +4,51 @@ export const TEAM_ROLE_LABELS: Record<TeamRole, string> = {
   administrador: 'Administrador',
   director_musical: 'Director musical',
   lider: 'Líder',
-  integrante: 'Integrante',
+  cantante: 'Cantante',
+  musico: 'Músico',
 };
 
 export const TEAM_ROLE_DESCRIPTIONS: Record<TeamRole, string> = {
   administrador: 'Gestiona integrantes, invitaciones, roles, respaldos y todo el equipo.',
   director_musical: 'Organiza repertorio, publica setlists oficiales, servicios y asignaciones.',
   lider: 'Apoya la coordinación del equipo, ensayos y preparación de repertorio.',
-  integrante: 'Consulta canciones, setlists publicados, agenda y confirma sus asignaciones.',
+  cantante: 'Consulta canciones (letra por defecto), setlists publicados, agenda y confirma sus asignaciones.',
+  musico: 'Consulta canciones (acordes por defecto), setlists publicados, agenda y confirma sus asignaciones.',
 };
 
-export function getHumanRoleLabel(rol: TeamRole | null | undefined): string {
-  if (!rol) return 'Sin rol asignado';
-  return TEAM_ROLE_LABELS[rol];
+export function normalizeTeamRole(rol: string | null | undefined): TeamRole | null {
+  if (!rol) return null;
+  if (rol === 'integrante') return 'musico';
+  if (
+    rol === 'administrador' ||
+    rol === 'director_musical' ||
+    rol === 'lider' ||
+    rol === 'cantante' ||
+    rol === 'musico'
+  ) {
+    return rol;
+  }
+  return null;
+}
+
+export function isLeadershipRole(rol: TeamRole | string | null | undefined): boolean {
+  const normalized = normalizeTeamRole(rol);
+  return (
+    normalized === 'administrador' ||
+    normalized === 'director_musical' ||
+    normalized === 'lider'
+  );
+}
+
+export function getDefaultShowChordsForRole(rol: TeamRole | string | null | undefined): boolean {
+  const normalized = normalizeTeamRole(rol);
+  return normalized !== 'cantante';
+}
+
+export function getHumanRoleLabel(rol: TeamRole | string | null | undefined): string {
+  const normalized = normalizeTeamRole(rol);
+  if (!normalized) return 'Sin rol asignado';
+  return TEAM_ROLE_LABELS[normalized];
 }
 
 export const MEMBERSHIP_STATE_LABELS: Record<MembershipState, string> = {

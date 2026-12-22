@@ -112,7 +112,8 @@ export const TEAM_ROLES = [
   'administrador',
   'director_musical',
   'lider',
-  'integrante',
+  'cantante',
+  'musico',
 ] as const;
 export type TeamRole = (typeof TEAM_ROLES)[number];
 

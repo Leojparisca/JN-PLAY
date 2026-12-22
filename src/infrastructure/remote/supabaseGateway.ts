@@ -403,7 +403,7 @@ export function createSupabaseBackendGateway(
       const { data, error } = await client.rpc('rpc_review_join_request', {
         p_join_request_id: input.join_request_id,
         p_approve: input.approve,
-        p_rol_asignado: input.rol_asignado ?? 'integrante',
+        p_rol_asignado: input.rol_asignado ?? 'musico',
         p_motivo: input.motivo ?? null,
       });
       throwIfSupabaseError(error);

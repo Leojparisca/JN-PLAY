@@ -746,6 +746,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
         teamId={workspace.activeTeam.id}
         setlistService={setlistService}
         isOnline={isOnline}
+        userRole={activeRemoteMembership?.rol ?? null}
         onExit={() => setStageVersionId(null)}
       />
     );

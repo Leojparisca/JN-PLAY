@@ -38,7 +38,7 @@ export function TeamInviteDialog({
   onCreated,
   onClose,
 }: TeamInviteDialogProps) {
-  const [rolSugerido, setRolSugerido] = useState<TeamRole>('integrante');
+  const [rolSugerido, setRolSugerido] = useState<TeamRole>('musico');
   const [expiresHours, setExpiresHours] = useState<number>(168);
   const [emailDestino, setEmailDestino] = useState('');
   const [generatedUrl, setGeneratedUrl] = useState<string | null>(null);

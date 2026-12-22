@@ -14,12 +14,12 @@ const member = (rol: Membership['rol'], id = 'm'): Membership => ({
 });
 describe('Actividad del equipo', () => {
   it('reserva la asistencia a administradores y líderes', () => {
-    for (const role of ['administrador','lider','director_musical','integrante'] as const) {
+    for (const role of ['administrador','lider','director_musical','cantante','musico'] as const) {
       expect(canPerformPermissionAction('attendance:manage', { membership: member(role) }))
         .toBe(role === 'administrador' || role === 'lider');
     }
-    expect(canPerformPermissionAction('attendance:read', { membership: member('integrante'), targetMembershipId: 'm' })).toBe(true);
-    expect(canPerformPermissionAction('attendance:read', { membership: member('integrante'), targetMembershipId: 'other' })).toBe(false);
+    expect(canPerformPermissionAction('attendance:read', { membership: member('musico'), targetMembershipId: 'm' })).toBe(true);
+    expect(canPerformPermissionAction('attendance:read', { membership: member('musico'), targetMembershipId: 'other' })).toBe(false);
   });
   it('calcula carga consecutiva y ordena reemplazos disponibles', () => {
     const services = [1,2,3].map(n => ({ id: String(n), team_id: 't', tipo_evento: 'servicio',
@@ -27,8 +27,8 @@ describe('Actividad del equipo', () => {
     const assignments = services.map(s => ({ id: s.id, service_id: s.id, team_id: 't',
       membership_id: 'm', estado: 'aceptada' } as Assignment));
     expect(monthlyInsights('2026-12', 'm', { services, assignments, participations: [], attendance: [], checks: [] }).overload).toBe(true);
-    const candidates = replacementCandidates([{ membership: member('integrante'), perfiles: [] },
-      { membership: member('integrante','other'), perfiles: [] }], services[0], 'Piano', { services, assignments });
+    const candidates = replacementCandidates([{ membership: member('musico'), perfiles: [] },
+      { membership: member('musico','other'), perfiles: [] }], services[0], 'Piano', { services, assignments });
     expect(candidates[0].membership.id).toBe('other');
   });
   it('cuenta confirmaciones de todos los tipos y asistencia desde el pase de lista', () => {
@@ -60,7 +60,7 @@ describe('Actividad del equipo', () => {
     const stats = monthlyInsights('2026-12', 'm', data);
     expect(stats).toMatchObject({ attended: 2, punctual: 1, ministered: 1, replacements: 1,
       constancia_ensayos: true, apoyo_equipo: true, respuesta_rapida: true });
-    const alerts = smartAlerts(new Date(2026, 11, 5), member('integrante'), data, [], {});
+    const alerts = smartAlerts(new Date(2026, 11, 5), member('musico'), data, [], {});
     expect(alerts.map(a => a.kind)).toEqual(expect.arrayContaining(['consistency','support','quick_response']));
   });
   it('normaliza respaldos v6 sin almacenes nuevos', async () => {
@@ -90,7 +90,7 @@ describe('Actividad del equipo', () => {
   it('guarda práctica y cambios de práctica en la cola sin conexión', async () => {
     const name = 'practice-offline-' + crypto.randomUUID();
     const db = await getJnPlayDb(name);
-    const m = member('integrante');
+    const m = member('musico');
     await db.put('services', { id: 's', team_id: 't', setlist_version_id: 'v' } as Service);
     await db.put('songs', { id: 'song', team_id: 't' } as never);
     await db.put('assignments', { id: 'a', service_id: 's', team_id: 't', membership_id: 'm', estado: 'aceptada' } as Assignment);

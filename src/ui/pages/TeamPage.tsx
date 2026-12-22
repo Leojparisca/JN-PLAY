@@ -5,6 +5,8 @@ import { formatDisplayDate } from '../../domain/agendaDates';
 import {
   getHumanMembershipStateLabel,
   getHumanRoleLabel,
+  isLeadershipRole,
+  normalizeTeamRole,
 } from '../../domain/labels';
 import {
   Membership,
@@ -114,10 +116,10 @@ export const TeamPage = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [govRole, setGovRole] = useState<TeamRole>('integrante');
+  const [govRole, setGovRole] = useState<TeamRole>('musico');
   const [govState, setGovState] = useState<MembershipState>('activa');
   const [linkEmail, setLinkEmail] = useState('');
-  const [linkRole, setLinkRole] = useState<TeamRole>('integrante');
+  const [linkRole, setLinkRole] = useState<TeamRole>('musico');
   const [governanceData, setGovernanceData] = useState<TeamGovernanceSnapshot | null>(null);
   const [governanceLoading, setGovernanceLoading] = useState(false);
   const [reviewRoleByReq, setReviewRoleByReq] = useState<Record<string, TeamRole>>({});
@@ -189,10 +191,10 @@ export const TeamPage = ({
         setNombre(details.user.nombre);
         setEmail(details.user.email ?? '');
         setTelefono(details.user.telefono ?? '');
-        setGovRole(details.membership.rol ?? 'integrante');
+        setGovRole(normalizeTeamRole(details.membership.rol) ?? 'musico');
         setGovState(details.membership.estado);
         setLinkEmail(details.user.email ?? '');
-        setLinkRole(details.membership.rol ?? 'integrante');
+        setLinkRole(normalizeTeamRole(details.membership.rol) ?? 'musico');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error al cargar el perfil.');
       } finally {
@@ -936,19 +938,19 @@ export const TeamPage = ({
         }
       />
 
-      {(canAdminTeam || (activeRemoteMembership && activeRemoteMembership.rol !== 'integrante')) && (
+      {(canAdminTeam || (activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol))) && (
         <UnderlineTabs
           label="Secciones de equipo"
           value={teamTab}
           onChange={setTeamTab}
           items={[
             { id: 'integrantes', label: 'Integrantes', count: members.length },
-            ...(activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' ? [{ id: 'resumen' as const, label: 'Resumen del mes' }] : []),
+            ...(activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) ? [{ id: 'resumen' as const, label: 'Resumen del mes' }] : []),
             ...(canAdminTeam ? [{ id: 'invitar' as const, label: 'Invitar y solicitudes', count: pendingJoinRequests.length }] : []),
           ]}
         />
       )}
-      {teamTab === 'resumen' && activeRemoteMembership && activeRemoteMembership.rol !== 'integrante' &&
+      {teamTab === 'resumen' && activeRemoteMembership && isLeadershipRole(activeRemoteMembership.rol) &&
         <TeamActivityPanel dbName={dbName} member={activeRemoteMembership} services={services}
           mode="summary" onChanged={onPendingChange} />}
 
@@ -1084,7 +1086,7 @@ export const TeamPage = ({
                   (i) => i.id === request.invitation_id,
                 ) ?? governanceData?.invitations.find((i) => i.id === request.invitation_id);
                 const selectedRol =
-                  reviewRoleByReq[request.id] ?? linkedInvitation?.rol_sugerido ?? 'integrante';
+                  reviewRoleByReq[request.id] ?? normalizeTeamRole(linkedInvitation?.rol_sugerido) ?? 'musico';
                 const requestDate = formatDisplayDate(request.created_at.slice(0, 10));
                 return (
                   <ListRow

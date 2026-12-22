@@ -13,6 +13,7 @@ import {
   TeamMemberDetails,
   User,
 } from '../../domain/models';
+import { normalizeTeamRole } from '../../domain/labels';
 import { DEFAULT_DB_NAME, PersistenceError, getJnPlayDb, mapStorageError } from './db';
 
 export interface MemberAssignmentSummary {
@@ -125,7 +126,11 @@ export function createTeamAndServiceRepositories(dbName = DEFAULT_DB_NAME): {
       try {
         const db = await getJnPlayDb(dbName);
         const includeArchived = options?.includeArchived ?? false;
-        const memberships = await db.getAllFromIndex('memberships', 'by-team', teamId);
+        const rawMemberships = await db.getAllFromIndex('memberships', 'by-team', teamId);
+        const memberships = rawMemberships.map((m) => ({
+          ...m,
+          rol: normalizeTeamRole(m.rol),
+        }));
         const filtered = memberships.filter(
           (m) => includeArchived || (m.estado !== 'retirada' && m.estado !== 'revocada'),
         );
@@ -144,8 +149,12 @@ export function createTeamAndServiceRepositories(dbName = DEFAULT_DB_NAME): {
     async getMemberDetails(membershipId, teamId) {
       try {
         const db = await getJnPlayDb(dbName);
-        const membership = await db.get('memberships', membershipId);
-        if (!membership) return undefined;
+        const rawMembership = await db.get('memberships', membershipId);
+        if (!rawMembership) return undefined;
+        const membership = {
+          ...rawMembership,
+          rol: normalizeTeamRole(rawMembership.rol),
+        };
         if (membership.team_id !== teamId) {
           throw new PersistenceError(
             'INTEGRITY_ERROR',

@@ -200,7 +200,7 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     // Invitación válida usada por Pedro con espacios y mayúsculas dentro de una URL completa
     const validInv = await adminSvc.authService.createInvitationWithOneTimeToken(adminGw, true, {
       teamId: created.team.id,
-      rolSugerido: 'integrante',
+      rolSugerido: 'musico',
       expiresInHours: 48,
       actorMembership: created.membership,
     });
@@ -216,12 +216,12 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     await adminSvc.authService.reviewJoinRequest(adminGw, true, {
       request: pedroJoin.result!.join_request,
       approve: true,
-      rolAsignado: 'integrante',
+      rolAsignado: 'musico',
       actorMembership: created.membership,
     });
     const secondInv = await adminSvc.authService.createInvitationWithOneTimeToken(adminGw, true, {
       teamId: created.team.id,
-      rolSugerido: 'integrante',
+      rolSugerido: 'musico',
       expiresInHours: 48,
       actorMembership: created.membership,
     });
@@ -240,7 +240,7 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     // Escenario 4c: Expirada -> 'expired'
     const expInv = await adminSvc.authService.createInvitationWithOneTimeToken(adminGw, true, {
       teamId: created.team.id,
-      rolSugerido: 'integrante',
+      rolSugerido: 'musico',
       expiresInHours: 1,
       actorMembership: created.membership,
     });
@@ -276,7 +276,7 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
 
     const invA = await svcAdminA.authService.createInvitationWithOneTimeToken(gwAdminA, true, {
       teamId: teamA.team.id,
-      rolSugerido: 'integrante',
+      rolSugerido: 'musico',
       expiresInHours: 48,
       actorMembership: teamA.membership,
     });
@@ -297,7 +297,7 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     const approved = await svcAdminA.authService.reviewJoinRequest(gwAdminA, true, {
       request: intJoin.result!.join_request,
       approve: true,
-      rolAsignado: 'integrante',
+      rolAsignado: 'musico',
       actorMembership: teamA.membership,
     });
 

@@ -51,7 +51,7 @@ function makeAssign(name: string, funcion: string, estado: Assignment['estado'] 
       id: `m-${name}`,
       user_id: `u-${name}`,
       team_id: 'team-1',
-      rol: 'integrante',
+      rol: 'musico',
       estado: 'activa',
       origen: 'creador',
       created_at: '2026-12-21T10:00:00Z',

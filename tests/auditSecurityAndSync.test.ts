@@ -162,27 +162,27 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     const inv1 = await gwAdmin.createInvitation({
       team_id: team.id,
       token_hash: 'hash-m1-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() + 3600_000).toISOString(),
     });
     const acc1 = await gwM1.acceptInvitation(inv1.token_hash);
     const rev1 = await gwAdmin.reviewJoinRequest({
       join_request_id: acc1.join_request.id,
       approve: true,
-      rol_asignado: 'integrante',
+      rol_asignado: 'musico',
     });
 
     const inv2 = await gwAdmin.createInvitation({
       team_id: team.id,
       token_hash: 'hash-m2-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() + 3600_000).toISOString(),
     });
     const acc2 = await gwM2.acceptInvitation(inv2.token_hash);
     const rev2 = await gwAdmin.reviewJoinRequest({
       join_request_id: acc2.join_request.id,
       approve: true,
-      rol_asignado: 'integrante',
+      rol_asignado: 'musico',
     });
 
     // Notificaciones sintéticas: 1 general, 1 personal de M1, 1 personal de M2
@@ -245,11 +245,11 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     await expect(
       gwAdmin.updateMembershipAccess({
         membership_id: adminMem.id,
-        new_rol: 'integrante',
+        new_rol: 'musico',
         new_estado: 'activa',
       }),
     ).rejects.toThrow(/último Administrador/i);
-    expect(canRemoveOrDemoteAdmin([adminMem, rev1.membership!], adminMem.id, 'integrante', 'activa')).toBe(false);
+    expect(canRemoveOrDemoteAdmin([adminMem, rev1.membership!], adminMem.id, 'musico', 'activa')).toBe(false);
   });
 
   it('impide marcar sincronizada una operación sin confirmación de persistencia y aplica fusión en conflictos', async () => {
@@ -356,7 +356,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
       id: generateId(),
       user_id: generateId(),
       team_id: created.team.id,
-      rol: 'integrante',
+      rol: 'musico',
       estado: 'activa',
       origen: 'invitacion',
       revision: 1,
@@ -423,14 +423,14 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     const invColab = await gwDir.createInvitation({
       team_id: team.id,
       token_hash: 'tok-colab-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() + 3600_000).toISOString(),
     });
     const accColab = await gwColab.acceptInvitation(invColab.token_hash);
     const revColab = await gwDir.reviewJoinRequest({
       join_request_id: accColab.join_request.id,
       approve: true,
-      rol_asignado: 'integrante',
+      rol_asignado: 'musico',
     });
     const invDir = await gwDir.createInvitation({
       team_id: team.id,
@@ -681,7 +681,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     const invExpired = await gwAdmin.createInvitation({
       team_id: team.id,
       token_hash: 'inv-exp-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() - 10_000).toISOString(),
     });
     await expect(gwMus.acceptInvitation(invExpired.token_hash)).rejects.toThrow(/expirado/i);
@@ -691,7 +691,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     const invRej = await gwAdmin.createInvitation({
       team_id: team.id,
       token_hash: 'inv-rej-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() + 3600_000).toISOString(),
     });
     const accRej = await gwMus.acceptInvitation(invRej.token_hash);
@@ -707,7 +707,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
     const invOk = await gwAdmin.createInvitation({
       team_id: team.id,
       token_hash: 'inv-ok-' + crypto.randomUUID(),
-      rol_sugerido: 'integrante',
+      rol_sugerido: 'musico',
       expira_en: new Date(Date.now() + 3600_000).toISOString(),
     });
     const accOk = await gwMus.acceptInvitation(invOk.token_hash);
@@ -715,7 +715,7 @@ describe('Auditoría Correctiva Fase 4 — Seguridad SQL, RLS, Sincronización R
       await gwAdmin.reviewJoinRequest({
         join_request_id: accOk.join_request.id,
         approve: true,
-        rol_asignado: 'integrante',
+        rol_asignado: 'musico',
       })
     ).membership!;
 

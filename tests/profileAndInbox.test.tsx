@@ -11,13 +11,13 @@ import { canPerformPermissionAction } from '../src/domain/permissions';
 const user: User = { id: 'u', nombre: 'Ana', email: 'ana@example.test', es_registro_local: false,
   created_at: '', updated_at: '' };
 const team: Team = { id: 't', nombre: 'Coro', created_by: 'u', created_at: '', updated_at: '' };
-const member: Membership = { id: 'm', user_id: 'u', team_id: 't', rol: 'integrante',
+const member: Membership = { id: 'm', user_id: 'u', team_id: 't', rol: 'musico',
   estado: 'activa', origen: 'invitacion', revision: 1, created_at: '', updated_at: '' };
 const notification: Notification = { id: 'n', team_id: 't', membership_id: 'm', alcance: 'membresia',
   tipo: 'asignacion', titulo: 'Nueva asignación', mensaje: 'Piano', leida: false, created_at: '2026-01-01' };
 
 describe('Perfil y bandeja personal', () => {
-  it.each(['administrador', 'director_musical', 'lider', 'integrante'] as const)(
+  it.each(['administrador', 'director_musical', 'lider', 'cantante', 'musico'] as const)(
     'restringe invitaciones y membresías para %s', rol => {
       for (const action of ['team:invite', 'team:manage_members', 'team:review_join_requests'] as const) {
         expect(canPerformPermissionAction(action, { membership: { ...member, rol } })).toBe(rol === 'administrador');

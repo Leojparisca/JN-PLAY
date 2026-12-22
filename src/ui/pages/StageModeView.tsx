@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createSetlistService } from '../../application/setlistService';
 import { calculateSemitones } from '../../domain/chords';
+import { getDefaultShowChordsForRole } from '../../domain/labels';
 import {
   AccidentalPreference,
   NOTE_ROOTS,
   NoteRoot,
   SetlistVersionWithItems,
+  TeamRole,
 } from '../../domain/models';
 import { validateSetlistSnapshotIntegrity } from '../../domain/setlistValidation';
 import {
@@ -27,6 +29,7 @@ interface StageModeViewProps {
   teamId: string;
   setlistService: SetlistService;
   isOnline: boolean;
+  userRole?: TeamRole | null;
   onExit: () => void;
 }
 
@@ -43,6 +46,7 @@ export const StageModeView = ({
   teamId,
   setlistService,
   isOnline,
+  userRole,
   onExit,
 }: StageModeViewProps) => {
   const stageRootRef = useRef<HTMLDivElement | null>(null);
@@ -59,6 +63,8 @@ export const StageModeView = ({
   const [stageTheme, setStageTheme] = useState<'dark' | 'light'>(() => loadStagePreferences().theme ?? 'dark');
   const [keyOverrides, setKeyOverrides] = useState<Record<string, NoteRoot>>({});
   const [prefs, setPrefs] = useState<StagePreferences>(() => loadStagePreferences());
+  const effectiveShowChords =
+    prefs.showChords !== undefined ? prefs.showChords : getDefaultShowChordsForRole(userRole);
   const [scrollState, setScrollState] = useState<AutoscrollState>('stopped');
 
   const prefersReducedMotion = useMemo(() => {
@@ -307,7 +313,7 @@ export const StageModeView = ({
         <section className="stage-controls" aria-label="Controles de escenario">
           <div className="stage-controls-row">
             <div className="stage-control-group">
-              <label><input type="checkbox" checked={prefs.showChords !== false}
+              <label><input type="checkbox" checked={effectiveShowChords}
                 onChange={e => updatePrefs({ showChords: e.target.checked })} /> Mostrar acordes</label>
               <label>Columnas <select className="input-control input-compact" value={prefs.columns ?? 1}
                 onChange={e => updatePrefs({ columns: Number(e.target.value) as 1 | 2 })}>
@@ -543,7 +549,7 @@ export const StageModeView = ({
           targetRoot={activeKeyRoot}
           preference={prefs.accidentalPreference}
           fontSizePx={prefs.fontSizePx}
-          showChords={prefs.showChords !== false}
+          showChords={effectiveShowChords}
           columns={prefs.columns ?? 1}
           variant="stage"
         />

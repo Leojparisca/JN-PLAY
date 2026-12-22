@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isLeadershipRole } from '../../domain/labels';
 import { Announcement, Membership } from '../../domain/models';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
 import { AppIcon, Button } from '../design-system';
@@ -45,7 +46,7 @@ export function AnnouncementCard({ announcement: a, member, gateway, author = 'E
       <span className="category-pill">{category}</span><span>{author} · {new Date(a.created_at).toLocaleDateString('es')}</span></div>
     <h3>{a.titulo}</h3><p>{a.contenido}</p>
     {member && <div className="form-actions"><Button variant="secondary" disabled={seen} onClick={() => void acknowledge()}>{seen ? 'Entendido ✓' : 'Entendido'}</Button>
-      {!compact && member.rol !== 'integrante' && count !== null && <small>Visto por {count} de {total}</small>}</div>}
+      {!compact && isLeadershipRole(member.rol) && count !== null && <small>Visto por {count} de {total}</small>}</div>}
     {error && <small role="status">{error}</small>}
   </article>;
 }

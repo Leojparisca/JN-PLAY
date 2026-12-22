@@ -6,7 +6,7 @@ import { ServiceForm } from '../src/ui/components/ServiceForm';
 import { getMusicalFunctionIcon } from '../src/domain/musicalFunctions';
 import { Membership } from '../src/domain/models';
 
-const member: Membership = { id: 'm', team_id: 't', user_id: 'u', rol: 'integrante', estado: 'activa',
+const member: Membership = { id: 'm', team_id: 't', user_id: 'u', rol: 'musico', estado: 'activa',
   origen: 'invitacion', revision: 1, created_at: '', updated_at: '' };
 
 describe('Experiencia móvil', () => {

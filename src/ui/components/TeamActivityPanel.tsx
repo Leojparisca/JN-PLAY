@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { createTeamActivityService } from '../../application/teamActivityService';
 import { createAgendaService } from '../../application/agendaService';
 import { Membership, RehearsalAttendance, Service } from '../../domain/models';
+import { isLeadershipRole } from '../../domain/labels';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { monthlyInsights, replacementCandidates, smartAlerts } from '../../domain/teamInsights';
 import { getJnPlayDb } from '../../infrastructure/idb/db';
@@ -187,7 +188,7 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
     {alerts.slice(0, 3).map(a => <p key={a.key}>{a.text}</p>)}
   </Surface>;
   }
-  if (mode === 'summary' && canPerformPermissionAction('attendance:read', { membership: member }) && member.rol !== 'integrante') {
+  if (mode === 'summary' && canPerformPermissionAction('attendance:read', { membership: member }) && isLeadershipRole(member.rol)) {
     return <Surface className="form-stack"><strong>Resumen del mes</strong>
       <input type="month" aria-label="Mes del resumen" value={month} onChange={e => setMonth(e.target.value)} />
       {data.members.filter(m => m.estado === 'activa').map(m => {

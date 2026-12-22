@@ -18,6 +18,7 @@ import { Button, MusicalKeyPicker, SegmentedControl } from '../design-system';
 interface ChordTextViewProps {
   arrangement: ArrangementWithStructure;
   initialTargetRoot?: NoteRoot;
+  showChords?: boolean;
 }
 
 export interface SongSheetProps {
@@ -224,7 +225,7 @@ export const SongSheet = ({
   );
 };
 
-export const ChordTextView = ({ arrangement, initialTargetRoot }: ChordTextViewProps) => {
+export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = true }: ChordTextViewProps) => {
   const [targetRoot, setTargetRoot] = useState<NoteRoot>(
     initialTargetRoot ?? arrangement.tonalidad_base_raiz,
   );
@@ -261,66 +262,72 @@ export const ChordTextView = ({ arrangement, initialTargetRoot }: ChordTextViewP
   return (
     <div className="arrangement-viewer">
       <div className="transpose-toolbar" aria-label="Controles de transposición y lectura">
-        <div className="transpose-primary-row">
-          <MusicalKeyPicker
-            selectId="transpose-key-select"
-            label="Tonalidad vista"
-            value={targetRoot}
-            onChange={(next) => setTargetRoot((next || arrangement.tonalidad_base_raiz) as NoteRoot)}
-          />
-        </div>
+        {showChords && (
+          <div className="transpose-primary-row">
+            <MusicalKeyPicker
+              selectId="transpose-key-select"
+              label="Tonalidad vista"
+              value={targetRoot}
+              onChange={(next) => setTargetRoot((next || arrangement.tonalidad_base_raiz) as NoteRoot)}
+            />
+          </div>
+        )}
 
         <div className="transpose-actions-row">
-          <span className="toolbar-label">
-            Base:{' '}
-            <strong>
-              {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
-            </strong>
-          </span>
-
-          <div className="toolbar-group">
-            <div className="st-transpose-pill" role="group" aria-label="Semitonos">
-              <button
-                type="button"
-                className="st-transpose-step"
-                onClick={() => shiftBySemitone(-1)}
-                aria-label="Bajar un semitono"
-              >
-                -
-              </button>
-              <span className="st-transpose-readout">
-                {semitones === 0 ? '0' : semitones > 0 ? `+${semitones}` : `${semitones}`}
+          {showChords && (
+            <>
+              <span className="toolbar-label">
+                Base:{' '}
+                <strong>
+                  {arrangement.tonalidad_base_raiz} {arrangement.tonalidad_base_modo}
+                </strong>
               </span>
-              <button
-                type="button"
-                className="st-transpose-step"
-                onClick={() => shiftBySemitone(1)}
-                aria-label="Subir un semitono"
-              >
-                +
-              </button>
-            </div>
-            {semitones !== 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
-              >
-                Original
-              </Button>
-            )}
-          </div>
 
-          <SegmentedControl<AccidentalPreference>
-            label="Alteraciones"
-            value={preference}
-            onChange={setPreference}
-            options={[
-              { value: 'auto', label: 'Auto' },
-              { value: 'sostenidos', label: '#' },
-              { value: 'bemoles', label: 'b' },
-            ]}
-          />
+              <div className="toolbar-group">
+                <div className="st-transpose-pill" role="group" aria-label="Semitonos">
+                  <button
+                    type="button"
+                    className="st-transpose-step"
+                    onClick={() => shiftBySemitone(-1)}
+                    aria-label="Bajar un semitono"
+                  >
+                    -
+                  </button>
+                  <span className="st-transpose-readout">
+                    {semitones === 0 ? '0' : semitones > 0 ? `+${semitones}` : `${semitones}`}
+                  </span>
+                  <button
+                    type="button"
+                    className="st-transpose-step"
+                    onClick={() => shiftBySemitone(1)}
+                    aria-label="Subir un semitono"
+                  >
+                    +
+                  </button>
+                </div>
+                {semitones !== 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setTargetRoot(arrangement.tonalidad_base_raiz)}
+                  >
+                    Original
+                  </Button>
+                )}
+              </div>
+
+              <SegmentedControl<AccidentalPreference>
+                label="Alteraciones"
+                value={preference}
+                onChange={setPreference}
+                options={[
+                  { value: 'auto', label: 'Auto' },
+                  { value: 'sostenidos', label: '#' },
+                  { value: 'bemoles', label: 'b' },
+                ]}
+              />
+            </>
+          )}
 
           <div className="toolbar-group">
             <Button
@@ -354,6 +361,7 @@ export const ChordTextView = ({ arrangement, initialTargetRoot }: ChordTextViewP
         targetRoot={targetRoot}
         preference={preference}
         fontSizePx={fontSizePx}
+        showChords={showChords}
       />
     </div>
   );

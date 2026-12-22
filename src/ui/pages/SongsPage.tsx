@@ -9,6 +9,7 @@ import {
   Tag,
   Team,
 } from '../../domain/models';
+import { getDefaultShowChordsForRole } from '../../domain/labels';
 import { canPerformPermissionAction } from '../../domain/permissions';
 import { ArrangementInput, SongInput } from '../../domain/songValidation';
 import { RemoteBackendGateway } from '../../infrastructure/remote/backendGateway';
@@ -93,6 +94,16 @@ export const SongsPage = ({
   const [details, setDetails] = useState<SongWithDetails | null>(null);
   const [selectedArrangementId, setSelectedArrangementId] = useState<string>('');
   const [detailTab, setDetailTab] = useState<'cifrado' | 'recursos'>('cifrado');
+  const [sheetViewMode, setSheetViewMode] = useState<'letra' | 'acordes'>(() =>
+    getDefaultShowChordsForRole(activeRemoteMembership?.rol) ? 'acordes' : 'letra',
+  );
+  const currentDetailSongId = view.mode === 'detail' ? view.songId : null;
+
+  useEffect(() => {
+    setSheetViewMode(
+      getDefaultShowChordsForRole(activeRemoteMembership?.rol) ? 'acordes' : 'letra',
+    );
+  }, [activeRemoteMembership?.rol, currentDetailSongId]);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deleteDraftRefs, setDeleteDraftRefs] = useState(0);
   const [deletingSong, setDeletingSong] = useState(false);
@@ -574,8 +585,23 @@ export const SongsPage = ({
                         label: `${arr.nombre_arreglo} (${arr.tonalidad_base_raiz})`,
                       }))}
                     />
+                    <div className="toolbar-group">
+                      <SegmentedControl<'letra' | 'acordes'>
+                        label="Vista de canción"
+                        value={sheetViewMode}
+                        onChange={setSheetViewMode}
+                        options={[
+                          { value: 'letra', label: 'Letra' },
+                          { value: 'acordes', label: 'Acordes' },
+                        ]}
+                      />
+                    </div>
                     {activeArrangement && (
-                      <ChordTextView key={activeArrangement.id} arrangement={activeArrangement} />
+                      <ChordTextView
+                        key={activeArrangement.id}
+                        arrangement={activeArrangement}
+                        showChords={sheetViewMode === 'acordes'}
+                      />
                     )}
                   </div>
                 )}
