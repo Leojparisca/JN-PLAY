@@ -569,85 +569,96 @@ export const SongsPage = ({
 
             {detailTab === 'cifrado' && (
               <section className="field-band">
-                <SectionHeader
-                  title={`Arreglos (${details.arreglos.length})`}
-                  action={
-                    canWriteSongs ? (
-                      <>
-                        {activeArrangement && (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              setView({
-                                mode: 'edit-arrangement',
-                                songId: details.song.id,
-                                arrangement: activeArrangement,
-                              })
-                            }
-                          >
-                            Editar arreglo
-                          </Button>
-                        )}
-                        <Button
-                          variant="primary"
-                          size="sm"
+                {(() => {
+                  const arrActions = canWriteSongs ? (
+                    <div className="detail-actions" style={{ gap: 2 }}>
+                      {activeArrangement && (
+                        <button
+                          type="button"
+                          className="jn-icon-bare"
+                          aria-label="Editar arreglo"
+                          title="Editar arreglo"
                           onClick={() =>
                             setView({
                               mode: 'edit-arrangement',
                               songId: details.song.id,
+                              arrangement: activeArrangement,
                             })
                           }
                         >
-                          + Nuevo arreglo
-                        </Button>
-                      </>
-                    ) : undefined
-                  }
-                />
-
-                {details.arreglos.length === 0 ? (
-                  <EmptyState
-                    title="Sin arreglos registrados"
-                    description="Crea un arreglo para registrar secciones, letras y acordes transponibles."
-                  />
-                ) : (
-                  <div className="form-stack">
-                    <div className="onstage-arrangement-row">
-                      <SegmentedControl<'letra' | 'acordes'>
-                        label="Vista de canción"
-                        value={sheetViewMode}
-                        onChange={setSheetViewMode}
-                        options={[
-                          { value: 'letra', label: 'Letra' },
-                          { value: 'acordes', label: 'Acordes' },
-                        ]}
-                      />
-                      {details.arreglos.length >= 2 && (
-                        <select
-                          aria-label="Arreglos de la canción"
-                          className="onstage-arrangement-select"
-                          value={activeArrangement?.id ?? ''}
-                          onChange={(e) => setSelectedArrangementId(e.target.value)}
-                        >
-                          {details.arreglos.map((arr) => (
-                            <option key={arr.id} value={arr.id}>
-                              {arr.nombre_arreglo} ({arr.tonalidad_base_raiz}
-                              {arr.tonalidad_base_modo === 'menor' ? 'm' : ''})
-                            </option>
-                          ))}
-                        </select>
+                          <AppIcon name="edit" size={19} />
+                        </button>
                       )}
+                      <button
+                        type="button"
+                        className="jn-icon-bare jn-icon-bare--active"
+                        aria-label="+ Nuevo arreglo"
+                        title="Nuevo arreglo"
+                        onClick={() =>
+                          setView({
+                            mode: 'edit-arrangement',
+                            songId: details.song.id,
+                          })
+                        }
+                      >
+                        <AppIcon name="add" size={21} />
+                      </button>
                     </div>
-                    {activeArrangement && (
-                      <ChordTextView
-                        key={activeArrangement.id}
-                        arrangement={activeArrangement}
-                        showChords={sheetViewMode === 'acordes'}
+                  ) : null;
+
+                  return (
+                    <>
+                      <SectionHeader
+                        title={`Arreglos (${details.arreglos.length})`}
+                        action={details.arreglos.length === 0 ? arrActions ?? undefined : undefined}
                       />
-                    )}
-                  </div>
-                )}
+
+                      {details.arreglos.length === 0 ? (
+                        <EmptyState
+                          title="Sin arreglos registrados"
+                          description="Crea un arreglo para registrar secciones, letras y acordes transponibles."
+                        />
+                      ) : (
+                        <div className="form-stack">
+                          <div className="onstage-arrangement-row">
+                            <SegmentedControl<'letra' | 'acordes'>
+                              label="Vista de canción"
+                              value={sheetViewMode}
+                              onChange={setSheetViewMode}
+                              options={[
+                                { value: 'letra', label: 'Letra' },
+                                { value: 'acordes', label: 'Acordes' },
+                              ]}
+                            />
+                            {details.arreglos.length >= 2 && (
+                              <select
+                                aria-label="Arreglos de la canción"
+                                className="onstage-arrangement-select"
+                                value={activeArrangement?.id ?? ''}
+                                onChange={(e) => setSelectedArrangementId(e.target.value)}
+                              >
+                                {details.arreglos.map((arr) => (
+                                  <option key={arr.id} value={arr.id}>
+                                    {arr.nombre_arreglo} ({arr.tonalidad_base_raiz}
+                                    {arr.tonalidad_base_modo === 'menor' ? 'm' : ''})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                            {arrActions}
+                          </div>
+                          {activeArrangement && (
+                            <ChordTextView
+                              key={activeArrangement.id}
+                              arrangement={activeArrangement}
+                              showChords={sheetViewMode === 'acordes'}
+                            />
+                          )}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
               </section>
             )}
 
