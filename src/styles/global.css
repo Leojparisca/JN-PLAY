@@ -2323,3 +2323,68 @@ button[aria-disabled='true'] {
 .jn-weekly-banner .jn-event-showcase-link {
   color: #ffffff;
 }
+/* Tarjeta unificada de Próximo servicio en Inicio */
+.jn-home-upcoming {
+  display: grid;
+  gap: 10px;
+}
+
+.jn-home-upcoming-card {
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-sm);
+}
+
+:root[data-theme="dark"] .jn-home-upcoming-card {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.jn-home-upcoming-card .jn-event-showcase {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.jn-home-upcoming-footer {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px 18px;
+}
+
+.jn-home-upcoming-meta {
+  display: grid;
+  gap: 12px;
+}
+
+.jn-home-upcoming-people {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.jn-home-upcoming-count {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.jn-home-upcoming-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.jn-home-upcoming-cta {
+  display: grid;
+  gap: 8px;
+}
+
+.jn-home-upcoming-cta > * {
+  width: 100%;
+  justify-content: center;
+}

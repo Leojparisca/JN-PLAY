@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AnnouncementView } from '../../application/communicationsService';
 import { WorkspaceSnapshot } from '../../application/workspaceService';
-import { formatLocalIsoDate } from '../../domain/agendaDates';
+import { formatDisplayDate, formatLocalIsoDate } from '../../domain/agendaDates';
 import {
   buildPersonalGreeting,
   buildWeekStrip,
@@ -393,42 +393,40 @@ export const HomePage = ({
 
       <div className="st-desktop-home-grid">
         {/* Hero Próximo Servicio */}
-        <div className="st-desktop-home-main">
-          <Surface variant="spotlight">
-            <div className="stack-md">
-              <div className="panel-header">
-                <h2 style={{ margin: 0 }}>Próximo servicio</h2>
-              </div>
+        <section className="st-desktop-home-main jn-home-upcoming" aria-label="Próximo servicio">
+          <SectionHeader title="Próximo servicio" />
 
-              {upcomingService ? (
-                <div className="stack-md">
-                  <EventShowcaseCard
-                    eventType={upcomingService.tipo_evento}
-                    canceled={upcomingService.estado === 'cancelado'}
-                    size="compact"
-                    eyebrow={computeCountdownLabel(upcomingService.fecha, todayIso)}
-                    title={upcomingService.titulo}
-                    meta={
-                      <span className="st-mono">
-                        {upcomingService.fecha} · {upcomingService.hora_inicio}
-                        {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
-                      </span>
-                    }
-                    ctaLabel="Abrir servicio"
-                    onCtaClick={() =>
-                      onOpenServiceInAgenda
-                        ? onOpenServiceInAgenda(upcomingService.id)
-                        : onNavigateToAgenda?.()
-                    }
-                    onCardClick={() =>
-                      onOpenServiceInAgenda
-                        ? onOpenServiceInAgenda(upcomingService.id)
-                        : onNavigateToAgenda?.()
-                    }
-                  />
+          {upcomingService ? (
+            <div className="jn-home-upcoming-card">
+              <EventShowcaseCard
+                eventType={upcomingService.tipo_evento}
+                canceled={upcomingService.estado === 'cancelado'}
+                size="hero"
+                eyebrow={computeCountdownLabel(upcomingService.fecha, todayIso)}
+                title={upcomingService.titulo}
+                meta={
+                  <span className="st-mono">
+                    {formatDisplayDate(upcomingService.fecha)} · {upcomingService.hora_inicio}
+                    {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
+                  </span>
+                }
+                ctaLabel="Abrir servicio"
+                onCtaClick={() =>
+                  onOpenServiceInAgenda
+                    ? onOpenServiceInAgenda(upcomingService.id)
+                    : onNavigateToAgenda?.()
+                }
+                onCardClick={() =>
+                  onOpenServiceInAgenda
+                    ? onOpenServiceInAgenda(upcomingService.id)
+                    : onNavigateToAgenda?.()
+                }
+              />
 
+              <div className="jn-home-upcoming-footer">
+                <div className="jn-home-upcoming-meta">
                   {facepileMembers.length > 0 && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <div className="jn-home-upcoming-people">
                       <div className="jn-facepile" aria-label="Integrantes convocados">
                         {facepileMembers.map((m) => (
                           <span
@@ -446,18 +444,23 @@ export const HomePage = ({
                           </span>
                         ))}
                       </div>
-                      <span className="empty-hint">
-                        {extraFacepileCount > 0 ? `+${extraFacepileCount} más` : `${activeAssignments.length} asignados`}
+                      <span className="jn-home-upcoming-count">
+                        {extraFacepileCount > 0
+                          ? `+${extraFacepileCount} más`
+                          : activeAssignments.length === 1
+                            ? '1 asignado'
+                            : `${activeAssignments.length} asignados`}
                       </span>
                     </div>
                   )}
 
                   <div className="jn-progress-wrap">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 'var(--text-xs)' }}>
-                      <span className="empty-hint">
+                    <div className="jn-home-upcoming-stats">
+                      <span>
                         {confirmedCount}/{totalAssigned} confirmados · {linkedSongsCount}{' '}
                         {linkedSongsCount === 1 ? 'canción lista' : 'canciones listas'}
                       </span>
+                      <span className="st-mono">{prepPercent}%</span>
                     </div>
                     <div className="jn-progress-track" aria-hidden="true">
                       <div
@@ -466,66 +469,68 @@ export const HomePage = ({
                       />
                     </div>
                   </div>
+                </div>
 
-                  {myPendingUpcomingAssignment && onRespondToAssignment && (
-                    <div className="mmw-notice mmw-notice--info" role="status">
-                      <div className="stack-xs">
-                        <strong>
-                          Te toca: {myPendingUpcomingAssignment.assignment.funcion_musical}
-                        </strong>
-                        {rsvpError && <span className="empty-hint">{rsvpError}</span>}
-                        <div className="button-row">
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={respondingRsvp}
-                            onClick={() => void handleRsvp('aceptado')}
-                          >
-                            Sí, asistiré
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            disabled={respondingRsvp}
-                            onClick={() => void handleRsvp('rechazado')}
-                          >
-                            No puedo
-                          </Button>
-                        </div>
+                {myPendingUpcomingAssignment && onRespondToAssignment && (
+                  <div className="mmw-notice mmw-notice--info" role="status">
+                    <div className="stack-xs">
+                      <strong>
+                        Te toca: {myPendingUpcomingAssignment.assignment.funcion_musical}
+                      </strong>
+                      {rsvpError && <span className="empty-hint">{rsvpError}</span>}
+                      <div className="button-row">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={respondingRsvp}
+                          onClick={() => void handleRsvp('aceptado')}
+                        >
+                          Sí, asistiré
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={respondingRsvp}
+                          onClick={() => void handleRsvp('rechazado')}
+                        >
+                          No puedo
+                        </Button>
                       </div>
                     </div>
-                  )}
-
-                  <div className="button-row">
-                    <StageLaunchButton versionId={upcomingService.setlist_version_id} onOpen={onOpenStageMode} />
-                    {(!upcomingService.setlist_version_id || !onOpenStageMode) && (
-                      <Button
-                        variant="primary"
-                        onClick={onPrepareSetlist ?? onNavigateToSetlists}
-                      >
-                        <AppIcon name="queue_music" size={18} />
-                        <span>Preparar setlist</span>
-                      </Button>
-                    )}
                   </div>
-                </div>
-              ) : (
-                <div className="stack-sm">
-                  <p className="empty-hint">
-                    Todavía no hay un servicio programado para esta semana.
-                  </p>
-                  {onNavigateToAgenda && (
-                    <div className="button-row">
-                      <Button variant="primary" onClick={onNavigateToAgenda}>
-                        Programar servicio
-                      </Button>
-                    </div>
+                )}
+
+                <div className="jn-home-upcoming-cta">
+                  <StageLaunchButton versionId={upcomingService.setlist_version_id} onOpen={onOpenStageMode} />
+                  {(!upcomingService.setlist_version_id || !onOpenStageMode) && (
+                    <Button
+                      variant="primary"
+                      onClick={onPrepareSetlist ?? onNavigateToSetlists}
+                    >
+                      <AppIcon name="queue_music" size={18} />
+                      <span>Preparar setlist</span>
+                    </Button>
                   )}
                 </div>
-              )}
+              </div>
             </div>
-          </Surface>
-        </div>
+          ) : (
+            <Surface variant="elevated">
+              <div className="stack-sm">
+                <p className="empty-hint">
+                  Todavía no hay un servicio programado para esta semana.
+                </p>
+                {onNavigateToAgenda && (
+                  <div className="button-row">
+                    <Button variant="primary" onClick={onNavigateToAgenda}>
+                      Programar servicio
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </Surface>
+          )}
+        </section>
 
         {/* Columna secundaria: Canciones para repasar + Anuncios vigentes (si existen) */}
         <div className="st-desktop-home-side">
