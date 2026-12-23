@@ -6735,3 +6735,245 @@ button[aria-disabled='true'] {
 :root[data-theme="dark"] .jn-auth-offline-pill {
   border-color: rgba(255, 255, 255, 0.14);
 }
+
+/* === REDISEÑO EDITORIAL: MI CUENTA === */
+
+.jn-account-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 24px;
+}
+
+.jn-account-topbar {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.jn-account-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.jn-account-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: var(--tracking-display);
+  color: var(--text-primary);
+}
+
+.jn-account-status-dot-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 40px;
+}
+
+/* Nocturnal navy-blue account hero card */
+.jn-account-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 20px;
+  border-radius: 22px;
+  background: var(--jn-grad-blue-deep);
+  color: #f8fafc;
+  box-shadow: 0 18px 36px -18px rgba(7, 22, 43, 0.58);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-account-hero-body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jn-account-hero-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(226, 232, 240, 0.78);
+}
+
+.jn-account-hero-email {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 4.4vw, 1.45rem);
+  font-weight: 760;
+  line-height: 1.18;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.jn-account-verified-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.jn-account-verified-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #f59e0b;
+}
+
+.jn-account-verified-pill.is-ok .jn-account-verified-dot {
+  background: #22c55e;
+}
+
+.jn-account-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.jn-account-hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.jn-account-hero-btn-secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jn-account-password-details {
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.jn-account-password-summary {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: rgba(226, 232, 240, 0.9);
+  cursor: pointer;
+}
+
+.jn-account-password-details .sub-form {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.jn-account-password-details label {
+  color: rgba(241, 245, 249, 0.92);
+}
+
+/* Seamless editorial styling for Sincronización, Tus equipos & Invitaciones */
+.jn-account-page > .mmw-surface,
+.jn-account-page > .surface,
+.jn-account-page > .panel-card {
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-elevated);
+  padding: 18px 20px;
+  box-shadow: 0 10px 30px -14px rgba(10, 20, 40, 0.08), 0 1px 2px rgba(10, 20, 40, 0.04);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-account-page .mmw-list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.jn-account-page .mmw-list-row {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
+  padding: 12px 0;
+  box-shadow: none;
+}
+
+.jn-account-page .mmw-list-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.jn-account-page .mmw-list-row:last-child {
+  padding-bottom: 2px;
+}
+
+.jn-account-page .status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.jn-account-page .status-metric {
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  padding: 12px 14px;
+}
+
+.jn-account-page .mmw-btn--primary {
+  border-radius: 999px;
+  background: #0d1117;
+  border-color: #0d1117;
+  color: #ffffff;
+}
+
+.jn-account-page .mmw-btn--secondary {
+  border-radius: 999px;
+}
+
+:root[data-theme="dark"] .jn-account-page > .mmw-surface,
+:root[data-theme="dark"] .jn-account-page > .surface,
+:root[data-theme="dark"] .jn-account-page > .panel-card {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-theme="dark"] .jn-account-page .mmw-list-row {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .jn-account-page .mmw-btn--primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #07162b;
+}

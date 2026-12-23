@@ -40,7 +40,6 @@ import {
   InlineNotice,
   ListRow,
   OverlayDialog,
-  PageHeader,
   SectionHeader,
   SegmentedControl,
   SelectField,
@@ -608,23 +607,26 @@ export function AccountAndSyncPanel({
   const activeTeamsCount = remoteTeams.filter((t) => t.membership.estado === 'activa').length;
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        title="Mi cuenta"
-        subtitle="Tu perfil de acceso, invitaciones recibidas y copia al día con tu equipo."
-        action={
-          <div className="detail-actions">
-            <StatusIndicator
-              tone={syncStatus === 'error' ? 'danger' : isOnline ? 'success' : 'neutral'}
-              label={syncStatusLabel ?? (isOnline ? 'En línea' : 'Sin conexión')}
-              pulse={syncStatus === 'sincronizando'}
-            />
-            <Button variant="secondary" size="sm" onClick={onBackHome}>
-              Volver al inicio
-            </Button>
-          </div>
-        }
-      />
+    <div className="jn-account-page">
+      <header className="jn-account-topbar">
+        <button
+          type="button"
+          className="jn-account-back-btn"
+          aria-label="Volver al inicio"
+          title="Volver al inicio"
+          onClick={onBackHome}
+        >
+          <AppIcon name="chevron_left" size={22} />
+        </button>
+        <h1 className="jn-account-title">Mi cuenta</h1>
+        <span className="jn-account-status-dot-wrap" title={syncStatusLabel ?? (isOnline ? 'En línea' : 'Sin conexión')}>
+          <StatusIndicator
+            tone={syncStatus === 'error' ? 'danger' : isOnline ? 'success' : 'neutral'}
+            label={syncStatusLabel ?? (isOnline ? 'En línea' : 'Sin conexión')}
+            pulse={syncStatus === 'sincronizando'}
+          />
+        </span>
+      </header>
 
       {!gateway && (
         <InlineNotice tone="warning" role="status">
@@ -817,29 +819,29 @@ export function AccountAndSyncPanel({
           </div>
         </section>
       ) : (
-      <Surface variant="elevated" className="form-stack">
-        <div className="form-stack">
-            <SectionHeader
-              title={session.email}
-              subtitle={
-                session.emailVerified ? 'Cuenta verificada y conectada' : 'Correo pendiente de confirmar'
-              }
-              action={
-                <div className="detail-actions">
-                  <Chip tone={session.emailVerified ? 'success' : 'warning'}>
-                    {session.emailVerified ? 'Verificada' : 'Por confirmar'}
-                  </Chip>
-                  <Button variant="secondary" size="sm" disabled={busy} onClick={() => void handleSignOut()}>
-                    Cerrar sesión
-                  </Button>
-                </div>
-              }
-            />
+      <section className="jn-account-hero" aria-label="Cuenta conectada">
+        <div className="jn-account-hero-body">
+          <span className="jn-account-hero-eyebrow">Cuenta conectada</span>
+          <h2 className="jn-account-hero-email">{session.email}</h2>
+          <span className={`jn-account-verified-pill ${session.emailVerified ? 'is-ok' : ''}`}>
+            <span className="jn-account-verified-dot" aria-hidden="true" />
+            {session.emailVerified ? 'Verificada' : 'Por confirmar'}
+          </span>
+          <div className="jn-account-hero-actions">
+            <button
+              type="button"
+              className="jn-account-hero-btn-secondary"
+              disabled={busy}
+              onClick={() => void handleSignOut()}
+            >
+              Cerrar sesión
+            </button>
+          </div>
 
-            <details>
-              <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
-                Cambiar mi contraseña
-              </summary>
+          <details className="jn-account-password-details">
+            <summary className="jn-account-password-summary">
+              Cambiar mi contraseña
+            </summary>
               <form
                 className="form-grid-2 sub-form"
                 style={{ marginTop: 'var(--space-3)' }}
@@ -860,9 +862,9 @@ export function AccountAndSyncPanel({
                   </Button>
                 </div>
               </form>
-            </details>
+          </details>
         </div>
-      </Surface>
+      </section>
       )}
 
       {/* 3. Tus equipos, solicitudes enviadas y cómo empezar */}
