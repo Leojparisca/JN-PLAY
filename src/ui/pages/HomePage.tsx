@@ -172,6 +172,14 @@ export const HomePage = ({
       ) ?? null
     : null;
 
+  const myUpcomingAssignment = activeRemoteMembership
+    ? myPendingUpcomingAssignment ??
+      activeAssignments.find(
+        (entry) => entry.assignment.membership_id === activeRemoteMembership.id,
+      ) ??
+      null
+    : null;
+
   const memberById = new Map(teamMembers.map((m) => [m.membership.id, m]));
   const facepileMembers = activeAssignments.slice(0, 5).map((entry) => {
     const member = memberById.get(entry.assignment.membership_id);
@@ -225,23 +233,162 @@ export const HomePage = ({
   };
 
   return (
-    <div className="page-stack">
-      <header className="page-header">
-        <div className="mmw-page-header-copy">
-          <span className="mmw-field-hint">{roleEyebrow}</span>
-          <h1>{personalGreeting.title}</h1>
-          <p className="page-subtitle">{personalGreeting.highlight}</p>
+    <div className="jn-home-page">
+      <header className="jn-home-topbar">
+        <div className="jn-home-heading">
+          <h1 className="jn-home-title">{personalGreeting.title}</h1>
+          <span className="jn-home-subtitle">{roleEyebrow}</span>
         </div>
+        {onOpenAccountAndSync && (
+          <button
+            type="button"
+            className="jn-home-account-btn"
+            aria-label="Cuenta y conexión"
+            title="Cuenta y conexión"
+            onClick={onOpenAccountAndSync}
+          >
+            <AppIcon name="person" size={19} />
+          </button>
+        )}
       </header>
-      {visibleAnnouncements.filter(a => a.lifecycle === 'visible').sort((a,b) =>
-        Number(b.announcement.prioridad === 'urgente') - Number(a.announcement.prioridad === 'urgente') ||
-        b.announcement.created_at.localeCompare(a.announcement.created_at)).slice(0, 1).map(({ announcement: a }) =>
-        <AnnouncementCard key={a.id + ':' + a.revision} announcement={a} member={activeRemoteMembership}
-          gateway={gateway} author={teamMembers.find(m => m.user.id === a.creado_por)?.user.nombre} compact />)}
-      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} mode="responses" agenda={agenda} onChanged={onActivityChanged} />}
-      {activeRemoteMembership && upcomingService && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} serviceId={upcomingService.id} mode="practice" onChanged={onActivityChanged} />}
+
+      {/* Tira visual de la semana (L M X J V S D) */}
+      <section className="jn-home-week-card" aria-label="Tu semana">
+        <div className="jn-home-week-head">
+          <span className="jn-micro-label">Tu semana</span>
+          {onNavigateToAgenda && (
+            <button type="button" className="jn-home-text-link" onClick={onNavigateToAgenda}>
+              Ver agenda
+            </button>
+          )}
+        </div>
+        <div className="jn-week-strip jn-home-week-strip" role="list" aria-label="Resumen de la semana">
+          {weekStrip.map((day) => {
+            const classes = [
+              'jn-week-day',
+              day.firstServiceId ? 'jn-week-day--interactive' : '',
+              day.isToday ? 'jn-week-day--today' : '',
+              day.hasMyAssignment
+                ? 'jn-week-day--assigned'
+                : day.hasService
+                  ? 'jn-week-day--service'
+                  : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return (
+              <button
+                key={day.isoDate}
+                type="button"
+                role="listitem"
+                className={classes}
+                disabled={!day.firstServiceId}
+                aria-label={`${day.letter} ${day.dayNumber}${
+                  day.hasMyAssignment
+                    ? ', tienes asignación'
+                    : day.hasService
+                      ? ', hay servicio'
+                      : ''
+                }`}
+                onClick={() => {
+                  if (day.firstServiceId) {
+                    if (onOpenServiceInAgenda) {
+                      onOpenServiceInAgenda(day.firstServiceId);
+                    } else if (onNavigateToAgenda) {
+                      onNavigateToAgenda();
+                    }
+                  }
+                }}
+              >
+                <span className="jn-week-day-letter">{day.letter}</span>
+                <span className="jn-week-day-num">{day.dayNumber}</span>
+                {(day.hasMyAssignment || day.hasService) && (
+                  <span
+                    className={`jn-week-day-dot ${
+                      day.hasMyAssignment ? '' : 'jn-week-day-dot--muted'
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Aviso destacado de responsabilidad semanal (imposible no verlo) */}
+      {myUpcomingAssignment && upcomingService && (
+        <section className="jn-home-duty-card" aria-label="Tu responsabilidad de la semana">
+          <div className="jn-home-duty-bar" aria-hidden="true" />
+          <div className="jn-home-duty-body">
+            <div className="jn-home-duty-copy">
+              <span className="jn-micro-label">Te toca servir esta semana</span>
+              <strong className="jn-home-duty-title">
+                {myUpcomingAssignment.assignment.funcion_musical} · {upcomingService.titulo}
+              </strong>
+              <span className="jn-home-duty-meta st-mono">
+                {formatDisplayDate(upcomingService.fecha)} · {upcomingService.hora_inicio}
+                {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
+              </span>
+              {rsvpError && <span className="empty-hint">{rsvpError}</span>}
+            </div>
+            <div className="jn-home-duty-actions">
+              {myPendingUpcomingAssignment && onRespondToAssignment ? (
+                <>
+                  <button
+                    type="button"
+                    className="jn-home-duty-btn-primary"
+                    disabled={respondingRsvp}
+                    onClick={() => void handleRsvp('aceptado')}
+                  >
+                    Confirmar
+                  </button>
+                  <button
+                    type="button"
+                    className="jn-home-duty-btn-ghost"
+                    disabled={respondingRsvp}
+                    onClick={() => void handleRsvp('rechazado')}
+                  >
+                    No puedo
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="jn-home-duty-btn-confirmed"
+                  onClick={() =>
+                    onOpenServiceInAgenda
+                      ? onOpenServiceInAgenda(upcomingService.id)
+                      : onNavigateToAgenda?.()
+                  }
+                >
+                  Confirmado
+                </button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {visibleAnnouncements
+        .filter((a) => a.lifecycle === 'visible')
+        .sort(
+          (a, b) =>
+            Number(b.announcement.prioridad === 'urgente') -
+              Number(a.announcement.prioridad === 'urgente') ||
+            b.announcement.created_at.localeCompare(a.announcement.created_at),
+        )
+        .slice(0, 1)
+        .map(({ announcement: a }) => (
+          <AnnouncementCard
+            key={a.id + ':' + a.revision}
+            announcement={a}
+            member={activeRemoteMembership}
+            gateway={gateway}
+            author={teamMembers.find((m) => m.user.id === a.creado_por)?.user.nombre}
+            compact
+          />
+        ))}
 
       {pendingRequestBanner && activeRemoteMembership?.estado !== 'activa' && (
         <InlineNotice tone="info" role="status">
@@ -269,75 +416,40 @@ export const HomePage = ({
         </InlineNotice>
       )}
 
-      {/* Tira visual de la semana (L M X J V S D) */}
-      <Surface variant="subtle">
-        <div className="stack-xs">
-          <div className="panel-header">
-            <span className="mmw-field-hint" style={{ fontWeight: 600 }}>
-              Tu semana
-            </span>
-            {onNavigateToAgenda && (
-              <button type="button" className="st-back-link" onClick={onNavigateToAgenda}>
-                Ver agenda completa
-              </button>
-            )}
-          </div>
-          <div className="jn-week-strip" role="list" aria-label="Resumen de la semana">
-            {weekStrip.map((day) => {
-              const classes = [
-                'jn-week-day',
-                day.firstServiceId ? 'jn-week-day--interactive' : '',
-                day.isToday ? 'jn-week-day--today' : '',
-                day.hasMyAssignment
-                  ? 'jn-week-day--assigned'
-                  : day.hasService
-                    ? 'jn-week-day--service'
-                    : '',
-              ]
-                .filter(Boolean)
-                .join(' ');
-              return (
-                <button
-                  key={day.isoDate}
-                  type="button"
-                  role="listitem"
-                  className={classes}
-                  disabled={!day.firstServiceId}
-                  aria-label={`${day.letter} ${day.dayNumber}${
-                    day.hasMyAssignment
-                      ? ', tienes asignación'
-                      : day.hasService
-                        ? ', hay servicio'
-                        : ''
-                  }`}
-                  onClick={() => {
-                    if (day.firstServiceId) {
-                      if (onOpenServiceInAgenda) {
-                        onOpenServiceInAgenda(day.firstServiceId);
-                      } else if (onNavigateToAgenda) {
-                        onNavigateToAgenda();
-                      }
-                    }
-                  }}
-                >
-                  <span className="jn-week-day-letter">{day.letter}</span>
-                  <span className="jn-week-day-num">{day.dayNumber}</span>
-                  {(day.hasMyAssignment || day.hasService) && (
-                    <span
-                      className={`jn-week-day-dot ${
-                        day.hasMyAssignment ? '' : 'jn-week-day-dot--muted'
-                      }`}
-                      aria-hidden="true"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+      {activeRemoteMembership && (
+        <TeamActivityPanel
+          dbName={dbName}
+          member={activeRemoteMembership}
+          services={teamServices}
+          mode="responses"
+          agenda={agenda}
+          onChanged={onActivityChanged}
+        />
+      )}
+
+      {activeRemoteMembership && upcomingService && (
+        <TeamActivityPanel
+          dbName={dbName}
+          member={activeRemoteMembership}
+          services={teamServices}
+          serviceId={upcomingService.id}
+          mode="practice"
+          onChanged={onActivityChanged}
+        />
+      )}
+
+      {/* Gamificación / Progreso del mes */}
+      {activeRemoteMembership && (
+        <div className="jn-home-progress-card">
+          <TeamActivityPanel
+            dbName={dbName}
+            member={activeRemoteMembership}
+            services={teamServices}
+            mode="progress"
+            onChanged={onActivityChanged}
+          />
         </div>
-      </Surface>
-      {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-        services={teamServices} mode="progress" onChanged={onActivityChanged} />}
+      )}
 
       {/* Guía de primeros pasos (desaparece al completar los 3 pasos) */}
       {showChecklist && (

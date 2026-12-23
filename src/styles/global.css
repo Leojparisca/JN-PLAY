@@ -6307,3 +6307,431 @@ button[aria-disabled='true'] {
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.48);
 }
+
+/* === REDISEÑO EDITORIAL: INICIO === */
+
+.jn-home-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding-bottom: 24px;
+}
+
+.jn-home-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.jn-home-heading {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.jn-home-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 760;
+  letter-spacing: var(--tracking-display);
+  line-height: 1.08;
+  color: var(--text-primary);
+}
+
+.jn-home-subtitle {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.jn-home-account-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Week strip card */
+.jn-home-week-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-radius: 22px;
+  background: var(--surface-elevated);
+  box-shadow: 0 10px 30px -14px rgba(10, 20, 40, 0.08), 0 1px 2px rgba(10, 20, 40, 0.04);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-home-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.jn-home-text-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.jn-home-week-strip {
+  margin: 0;
+}
+
+/* Unmissable weekly duty callout card */
+.jn-home-duty-card {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 15px 16px;
+  border-radius: 20px;
+  background: var(--surface-elevated);
+  box-shadow: 0 12px 30px -14px rgba(0, 77, 168, 0.16), 0 1px 2px rgba(10, 20, 40, 0.04);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-home-duty-bar {
+  width: 4px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  flex-shrink: 0;
+}
+
+.jn-home-duty-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.jn-home-duty-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.jn-home-duty-title {
+  font-size: 1rem;
+  font-weight: 760;
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.jn-home-duty-meta {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.jn-home-duty-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.jn-home-duty-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #0d1117;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.jn-home-duty-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jn-home-duty-btn-confirmed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Gamification / Monthly Progress Card */
+.jn-home-progress-card {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-home-progress-card > .surface,
+.jn-home-progress-card > div {
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-elevated);
+  padding: 18px 20px;
+  box-shadow: 0 10px 30px -14px rgba(10, 20, 40, 0.08), 0 1px 2px rgba(10, 20, 40, 0.04);
+}
+
+.jn-home-progress-card .activity-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  text-align: center;
+  padding: 6px 0;
+}
+
+.jn-home-progress-card .activity-metrics > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+
+.jn-home-progress-card .activity-metrics strong {
+  font-size: 1.25rem;
+  font-weight: 760;
+  color: var(--text-primary);
+}
+
+.jn-home-progress-card .activity-metrics span {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+}
+
+/* === REDISEÑO EDITORIAL: INICIAR SESIÓN / REGISTRARSE === */
+
+.jn-auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--jn-grad-blue-deep);
+  box-shadow: 0 22px 46px -20px rgba(7, 22, 43, 0.52);
+  max-width: 480px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.jn-auth-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 36px 24px 28px;
+  color: #ffffff;
+}
+
+.jn-auth-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+
+.jn-auth-brand {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.jn-auth-tagline {
+  margin: 0;
+  max-width: 280px;
+  font-size: 0.9rem;
+  color: rgba(226, 232, 240, 0.84);
+}
+
+.jn-auth-sheet {
+  display: grid;
+  gap: 16px;
+  padding: 24px 22px 26px;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface-elevated);
+  min-width: 0;
+}
+
+.jn-auth-form {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+
+.jn-auth-password-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.jn-auth-password-wrap input {
+  padding-right: 44px;
+}
+
+.jn-auth-eye-btn {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.jn-auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+}
+
+.jn-auth-link-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-primary);
+  cursor: pointer;
+}
+
+.jn-auth-submit-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #0d1117;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 2px;
+  box-shadow: 0 12px 22px -12px rgba(13, 17, 23, 0.55);
+}
+
+.jn-auth-submit-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.jn-auth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.jn-auth-or::before,
+.jn-auth-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.jn-auth-offline-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:root[data-theme="dark"] .jn-home-week-card,
+:root[data-theme="dark"] .jn-home-duty-card,
+:root[data-theme="dark"] .jn-home-progress-card > .surface,
+:root[data-theme="dark"] .jn-home-progress-card > div {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.48);
+}
+
+:root[data-theme="dark"] .jn-home-duty-btn-primary,
+:root[data-theme="dark"] .jn-auth-submit-pill {
+  background: #ffffff;
+  color: #07162b;
+}
+
+:root[data-theme="dark"] .jn-home-duty-btn-confirmed {
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
+:root[data-theme="dark"] .jn-home-account-btn,
+:root[data-theme="dark"] .jn-auth-offline-pill {
+  border-color: rgba(255, 255, 255, 0.14);
+}

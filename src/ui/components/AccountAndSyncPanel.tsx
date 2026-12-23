@@ -707,30 +707,48 @@ export function AccountAndSyncPanel({
       )}
 
       {/* 2. Tu cuenta (Iniciar sesión / Crear cuenta o Perfil conectado) */}
-      <Surface variant="elevated" className="form-stack">
-        {!session ? (
-          <>
-            <SectionHeader
-              title="Accede a tu cuenta"
-              subtitle={
-                pendingInviteToken
-                  ? 'Inicia sesión o crea una cuenta para aceptar tu invitación.'
-                  : 'Conecta tu cuenta para compartir canciones, setlists y agenda con tu equipo.'
-              }
-            />
-            <SegmentedControl
-              label="Modo de acceso"
-              value={authMode}
-              onChange={(val) => {
-                setAuthError(null);
-                setAuthMode(val);
-              }}
-              options={[
-                { value: 'login', label: 'Iniciar sesión' },
-                { value: 'signup', label: 'Crear cuenta' },
-              ]}
-            />
-            <form className="form-stack" onSubmit={(e) => void handleAuthSubmit(e)} noValidate>
+      {!session ? (
+        <section className="jn-auth-shell" aria-label="Accede a tu cuenta">
+          <div className="jn-auth-hero">
+            <div className="jn-auth-mark" aria-hidden="true">
+              <AppIcon name="play_arrow" size={28} />
+            </div>
+            <h2 className="jn-auth-brand">JN PLAY</h2>
+            <p className="jn-auth-tagline">
+              {pendingInviteToken
+                ? 'Inicia sesión o crea una cuenta para aceptar tu invitación.'
+                : 'Tu equipo de alabanza, sincronizado.'}
+            </p>
+          </div>
+          <div className="jn-auth-sheet">
+            <div className="jn-seg-tabs" role="tablist" aria-label="Modo de acceso">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === 'login'}
+                className={`jn-seg-tab ${authMode === 'login' ? 'jn-seg-tab--active' : ''}`}
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode('login');
+                }}
+              >
+                Iniciar sesión
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authMode === 'signup'}
+                className={`jn-seg-tab ${authMode === 'signup' ? 'jn-seg-tab--active' : ''}`}
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode('signup');
+                }}
+              >
+                Registrarse
+              </button>
+            </div>
+
+            <form className="jn-auth-form" onSubmit={(e) => void handleAuthSubmit(e)} noValidate>
               {authMode === 'signup' && (
                 <TextField
                   id="auth-nombre"
@@ -751,7 +769,7 @@ export function AccountAndSyncPanel({
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nombre@iglesia.org"
               />
-              <div className="form-stack">
+              <div className="jn-auth-password-wrap">
                 <TextField
                   id="auth-password"
                   label="Contraseña"
@@ -761,38 +779,46 @@ export function AccountAndSyncPanel({
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mínimo 8 caracteres"
                 />
-                <div className="form-actions">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                    onClick={() => setShowPassword((v) => !v)}
-                  >
-                    <AppIcon name={showPassword ? 'visibility_off' : 'visibility'} size={16} />
-                    <span>{showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}</span>
-                  </Button>
-                </div>
+                <button
+                  type="button"
+                  className="jn-auth-eye-btn"
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  onClick={() => setShowPassword((v) => !v)}
+                >
+                  <AppIcon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
+                </button>
               </div>
-              <div className="form-actions">
-                <Button type="submit" variant="primary" disabled={busy || !gateway || !isOnline}>
-                  {authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
-                </Button>
-                {authMode === 'login' && (
-                  <Button
+              {authMode === 'login' && (
+                <div className="jn-auth-forgot-row">
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
+                    className="jn-auth-link-btn"
                     onClick={() => setRecoverySheetOpen(true)}
                   >
                     ¿Olvidaste tu contraseña?
-                  </Button>
-                )}
-              </div>
+                  </button>
+                </div>
+              )}
+              <button
+                type="submit"
+                className="jn-auth-submit-pill"
+                disabled={busy || !gateway || !isOnline}
+              >
+                {authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+              </button>
             </form>
-          </>
-        ) : (
-          <div className="form-stack">
+
+            <div className="jn-auth-or" aria-hidden="true">
+              <span>o</span>
+            </div>
+            <button type="button" className="jn-auth-offline-pill" onClick={onBackHome}>
+              Usar sin conexión en este equipo
+            </button>
+          </div>
+        </section>
+      ) : (
+      <Surface variant="elevated" className="form-stack">
+        <div className="form-stack">
             <SectionHeader
               title={session.email}
               subtitle={
@@ -835,9 +861,9 @@ export function AccountAndSyncPanel({
                 </div>
               </form>
             </details>
-          </div>
-        )}
+        </div>
       </Surface>
+      )}
 
       {/* 3. Tus equipos, solicitudes enviadas y cómo empezar */}
       {session && (
