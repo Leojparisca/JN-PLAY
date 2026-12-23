@@ -1,3 +1,5 @@
+import { getLastSwRegisterError } from './registerSw';
+
 export function vapidKeyBytes(key: string): Uint8Array<ArrayBuffer> {
   const normalized = key.trim().replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
@@ -16,13 +18,32 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   ]);
 }
 
+async function ensureRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = (await navigator.serviceWorker.getRegistration('/'))
+    ?? (await navigator.serviceWorker.getRegistration());
+  if (existing) return existing;
+  try {
+    return await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+  } catch (firstErr) {
+    try {
+      return await navigator.serviceWorker.register('/sw.js', { scope: '/', type: 'module' });
+    } catch {
+      const detail = firstErr instanceof Error ? firstErr.message : String(firstErr);
+      throw new Error(`No se pudo registrar el Service Worker (${detail}).`);
+    }
+  }
+}
+
 async function getReadyServiceWorker(): Promise<ServiceWorkerRegistration> {
-  const existing = await navigator.serviceWorker.getRegistration();
-  if (existing?.active) return existing;
+  const reg = await ensureRegistration();
+  if (reg.active) return reg;
+  const state = reg.installing?.state ?? reg.waiting?.state ?? 'sin activar';
+  const bootErr = getLastSwRegisterError();
+  const detail = bootErr ? ` (${bootErr})` : ` (estado: ${state})`;
   return withTimeout(
     navigator.serviceWorker.ready,
     8000,
-    'El Service Worker de la app no respondió. Cierra JN PLAY por completo, ábrela de nuevo e intenta otra vez.',
+    `El Service Worker no se activó a tiempo${detail}. Cierra JN PLAY por completo, ábrela de nuevo e intenta otra vez.`,
   );
 }
 

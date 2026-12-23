@@ -3,6 +3,12 @@ export interface PwaRegistrationCallbacks {
   onNeedRefresh?: (applyUpdate: () => Promise<void>) => void;
 }
 
+let lastRegisterError: string | null = null;
+
+export function getLastSwRegisterError(): string | null {
+  return lastRegisterError;
+}
+
 /**
  * Registra el Service Worker generado por vite-plugin-pwa únicamente en navegador
  * fuera de entornos de prueba. El SW cachea solo activos estáticos del shell PWA.
@@ -22,6 +28,12 @@ export async function registerAppServiceWorker(
     const { registerSW } = await import('virtual:pwa-register');
     const updateSW = registerSW({
       immediate: true,
+      onRegisteredSW() {
+        lastRegisterError = null;
+      },
+      onRegisterError(error) {
+        lastRegisterError = error instanceof Error ? error.message : String(error);
+      },
       onOfflineReady() {
         callbacks?.onOfflineReady?.();
       },
@@ -29,7 +41,7 @@ export async function registerAppServiceWorker(
         callbacks?.onNeedRefresh?.(() => updateSW(true));
       },
     });
-  } catch {
-    // En desarrollo sin SW habilitado o navegadores restringidos, la app sigue operando con IndexedDB
+  } catch (error) {
+    lastRegisterError = error instanceof Error ? error.message : String(error);
   }
 }
