@@ -721,11 +721,11 @@ export function AccountAndSyncPanel({
             </p>
           </div>
           <div className="jn-auth-sheet">
-            <div className="jn-seg-tabs" role="tablist" aria-label="Modo de acceso">
+            <div className="jn-seg-tabs" role="radiogroup" aria-label="Modo de acceso">
               <button
                 type="button"
-                role="tab"
-                aria-selected={authMode === 'login'}
+                role="radio"
+                aria-checked={authMode === 'login'}
                 className={`jn-seg-tab ${authMode === 'login' ? 'jn-seg-tab--active' : ''}`}
                 onClick={() => {
                   setAuthError(null);
@@ -736,15 +736,15 @@ export function AccountAndSyncPanel({
               </button>
               <button
                 type="button"
-                role="tab"
-                aria-selected={authMode === 'signup'}
+                role="radio"
+                aria-checked={authMode === 'signup'}
                 className={`jn-seg-tab ${authMode === 'signup' ? 'jn-seg-tab--active' : ''}`}
                 onClick={() => {
                   setAuthError(null);
                   setAuthMode('signup');
                 }}
               >
-                Registrarse
+                Crear cuenta
               </button>
             </div>
 

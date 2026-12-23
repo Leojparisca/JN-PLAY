@@ -46,7 +46,7 @@ import {
   writeSectionToHash,
 } from '../navigation';
 import { AccountAndSyncPanel } from '../components/AccountAndSyncPanel';
-import { AppIcon, Button, IconName, Surface, TextField } from '../design-system';
+import { AppIcon, IconName, TextField } from '../design-system';
 import { UserAvatarMenu } from './UserAvatarMenu';
 import { formatLocalIsoDate } from '../../domain/agendaDates';
 import { AdminPage, AdminSectionTab } from '../pages/AdminPage';
@@ -1028,18 +1028,18 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               Cargando tu espacio musical…
             </div>
           ) : workspace && !workspace.activeTeam && !showAccountAndSync ? (
-            <div className="jn-onboarding-shell">
-              <div className="jn-onboarding-card">
-                <div className="jn-onboarding-brand">
-                  <span className="jn-onboarding-mark" aria-hidden="true">JN</span>
-                  <div>
-                    <h1 style={{ margin: 0 }}>JN PLAY</h1>
-                    <p className="page-subtitle" style={{ margin: 0 }}>
-                      Organiza tu equipo de alabanza en un solo lugar.
-                    </p>
-                  </div>
+            <section className="jn-auth-shell" aria-label="Bienvenida a JN PLAY">
+              <div className="jn-auth-hero">
+                <div className="jn-auth-mark" aria-hidden="true">
+                  <AppIcon name="play_arrow" size={28} />
                 </div>
+                <h1 className="jn-auth-brand">JN PLAY</h1>
+                <p className="jn-auth-tagline">
+                  Organiza tu equipo de alabanza en un solo lugar.
+                </p>
+              </div>
 
+              <div className="jn-auth-sheet">
                 {myJoinRequests.some((r) => r.request.estado === 'pendiente') && (
                   <div className="mmw-notice mmw-notice--info" role="status">
                     <strong>
@@ -1050,65 +1050,58 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                   </div>
                 )}
 
-                <div className="jn-onboarding-paths">
-                  <Surface variant="elevated">
-                    <form onSubmit={handleOnboardingCreateTeam} className="stack-md">
-                      <div>
-                        <h2 style={{ margin: 0 }}>Crear mi equipo de alabanza</h2>
-                        <p className="empty-hint" style={{ marginTop: '4px' }}>
-                          Empieza hoy con tus canciones, setlists y agenda disponibles sin conexión.
-                        </p>
-                      </div>
-                      {onboardingError && (
-                        <div className="mmw-notice mmw-notice--danger" role="alert">
-                          {onboardingError}
-                        </div>
-                      )}
-                      <TextField
-                        id="onboarding-team-name"
-                        label="Nombre del equipo"
-                        placeholder="Ej. Ministerio de Alabanza"
-                        value={onboardingTeamName}
-                        onChange={(e) => setOnboardingTeamName(e.target.value)}
-                      />
-                      <TextField
-                        id="onboarding-team-desc"
-                        label="Descripción (opcional)"
-                        placeholder="Ej. Cultos dominicales y ensayos"
-                        value={onboardingTeamDesc}
-                        onChange={(e) => setOnboardingTeamDesc(e.target.value)}
-                      />
-                      <Button type="submit" variant="primary" disabled={onboardingSaving}>
-                        {onboardingSaving ? 'Creando equipo…' : 'Crear equipo'}
-                      </Button>
-                    </form>
-                  </Surface>
-
-                  <Surface variant="subtle">
-                    <div className="stack-sm">
-                      <div>
-                        <h2 style={{ margin: 0 }}>Tengo una invitación o cuenta</h2>
-                        <p className="empty-hint" style={{ marginTop: '4px' }}>
-                          Inicia sesión o ingresa con el enlace o código que compartió tu administrador.
-                        </p>
-                      </div>
-                      <div className="button-row">
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setAdminTab(null);
-                            setShowProfile(false);
-                            setShowAccountAndSync(true);
-                          }}
-                        >
-                          Tengo una invitación o cuenta
-                        </Button>
-                      </div>
+                <form onSubmit={handleOnboardingCreateTeam} className="jn-auth-form">
+                  <div className="stack-xs">
+                    <h2 style={{ margin: 0, fontSize: '1.2rem' }}>Crear mi equipo de alabanza</h2>
+                    <p className="empty-hint" style={{ margin: 0 }}>
+                      Empieza hoy con tus canciones, setlists y agenda sin conexión.
+                    </p>
+                  </div>
+                  {onboardingError && (
+                    <div className="mmw-notice mmw-notice--danger" role="alert">
+                      {onboardingError}
                     </div>
-                  </Surface>
+                  )}
+                  <TextField
+                    id="onboarding-team-name"
+                    label="Nombre del equipo"
+                    placeholder="Ej. Ministerio de Alabanza"
+                    value={onboardingTeamName}
+                    onChange={(e) => setOnboardingTeamName(e.target.value)}
+                  />
+                  <TextField
+                    id="onboarding-team-desc"
+                    label="Descripción (opcional)"
+                    placeholder="Ej. Cultos dominicales y ensayos"
+                    value={onboardingTeamDesc}
+                    onChange={(e) => setOnboardingTeamDesc(e.target.value)}
+                  />
+                  <button
+                    type="submit"
+                    className="jn-auth-submit-pill"
+                    disabled={onboardingSaving}
+                  >
+                    {onboardingSaving ? 'Creando equipo…' : 'Crear equipo'}
+                  </button>
+                </form>
+
+                <div className="jn-auth-or" aria-hidden="true">
+                  <span>o</span>
                 </div>
+
+                <button
+                  type="button"
+                  className="jn-auth-offline-pill"
+                  onClick={() => {
+                    setAdminTab(null);
+                    setShowProfile(false);
+                    setShowAccountAndSync(true);
+                  }}
+                >
+                  Tengo una invitación o cuenta
+                </button>
               </div>
-            </div>
+            </section>
           ) : workspace ? (
             <div
               key={

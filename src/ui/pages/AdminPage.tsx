@@ -389,6 +389,10 @@ export function AdminPage({
               </span>
             </div>
 
+            <p className="jn-admin-storage-backup" style={{ margin: 0 }}>
+              Riesgo de pérdida de datos locales: exporta respaldos JSON periódicos desde «Respaldos».
+            </p>
+
             {storageUsagePercent !== undefined && storageUsagePercent >= 80 && (
               <InlineNotice tone="danger" role="alert">
                 El uso estimado supera el 80 % de la cuota reportada. Exporta un respaldo cuanto
