@@ -60,12 +60,10 @@ import {
   EmptyState,
   InlineNotice,
   OverlayDialog,
-  PageHeader,
   SectionHeader,
   SelectField,
   Surface,
   TextField,
-  UnderlineTabs,
   UserAvatar,
 } from '../design-system';
 
@@ -1222,72 +1220,97 @@ export const AgendaPage = ({
       .find((s) => s.fecha >= todayIso) ?? null;
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        title="Agenda"
-        subtitle={`Agenda de ${activeTeam.nombre}`}
-        action={
-          canManageServices ? (
-            <Button
-              variant="primary"
-              onClick={() => {
-                setError(null);
-                setStatusMessage(null);
-                setView({ mode: 'create' });
-              }}
-            >
-              + Nuevo servicio
-            </Button>
-          ) : undefined
-        }
-      />
+    <div className="jn-agenda-page">
+      <header className="jn-agenda-topbar">
+        <div className="jn-agenda-heading">
+          <h1 className="jn-agenda-title">Agenda</h1>
+          <span className="jn-agenda-subtitle">{activeTeam.nombre}</span>
+        </div>
+        {canManageServices && (
+          <button
+            type="button"
+            className="jn-agenda-new-pill"
+            aria-label="+ Nuevo servicio"
+            onClick={() => {
+              setError(null);
+              setStatusMessage(null);
+              setView({ mode: 'create' });
+            }}
+          >
+            <AppIcon name="add" size={16} />
+            <span>Nuevo</span>
+          </button>
+        )}
+      </header>
 
       {featuredUpcoming ? (
-        <EventShowcaseCard
-          eventType={featuredUpcoming.tipo_evento}
-          size="hero"
-          headingLevel="h2"
-          eyebrow={`Próxima actividad · ${EVENT_LABELS[featuredUpcoming.tipo_evento]}`}
-          title={featuredUpcoming.titulo}
-          ariaLabel="Próximo evento"
-          badge={<Chip tone="success">{SERVICE_STATUS_LABELS[featuredUpcoming.estado]}</Chip>}
-          meta={
-            <span className="st-mono">
+        <section className="jn-agenda-hero" aria-label="Próximo evento">
+          <div className="jn-agenda-hero-top">
+            <span className="jn-agenda-hero-eyebrow">
+              Próxima actividad · {EVENT_LABELS[featuredUpcoming.tipo_evento]}
+            </span>
+            <span className="jn-agenda-hero-status">
+              <span className="jn-agenda-hero-status-dot" aria-hidden="true" />
+              {SERVICE_STATUS_LABELS[featuredUpcoming.estado]}
+            </span>
+          </div>
+          <h2 className="jn-agenda-hero-title">{featuredUpcoming.titulo}</h2>
+          <p className="jn-agenda-hero-meta st-mono">
+            <AppIcon name="calendar_month" size={15} />
+            <span>
               {formatDisplayDate(featuredUpcoming.fecha)} · {featuredUpcoming.hora_inicio}
               {featuredUpcoming.ubicacion ? ` · ${featuredUpcoming.ubicacion}` : ''}
             </span>
-          }
-          ctaLabel="Ver servicio"
-          onCtaClick={() => void openDetail(featuredUpcoming.id)}
-          secondaryCtaLabel={featuredUpcoming.setlist_version_id ? 'Modo escenario' : undefined}
-          onSecondaryCtaClick={
-            featuredUpcoming.setlist_version_id
-              ? () => onOpenStageMode(featuredUpcoming.setlist_version_id!)
-              : undefined
-          }
-        />
+          </p>
+          <div className="jn-agenda-hero-actions">
+            <button
+              type="button"
+              className="jn-agenda-hero-btn-primary"
+              onClick={() => void openDetail(featuredUpcoming.id)}
+            >
+              Ver servicio
+            </button>
+            {featuredUpcoming.setlist_version_id && (
+              <button
+                type="button"
+                className="jn-agenda-hero-btn-secondary"
+                onClick={() => onOpenStageMode(featuredUpcoming.setlist_version_id!)}
+              >
+                <AppIcon name="play_arrow" size={15} />
+                <span>Escenario</span>
+              </button>
+            )}
+          </div>
+        </section>
       ) : !loading ? (
-        <section
-          className="onstage-event-hero onstage-event-hero--empty"
-          aria-label="Sin próximo evento"
-        >
-          <span className="onstage-event-eyebrow">Próxima actividad</span>
-          <p className="mmw-section-sub" style={{ margin: 0 }}>
+        <section className="jn-agenda-hero jn-agenda-hero--empty" aria-label="Sin próximo evento">
+          <span className="jn-agenda-hero-eyebrow">Próxima actividad</span>
+          <p className="jn-agenda-hero-meta">
             No hay próximos servicios o ensayos programados desde hoy.
           </p>
         </section>
       ) : null}
 
-      <UnderlineTabs<'calendario' | 'cronologica' | 'semana'>
-        label="Vistas de agenda"
-        value={agendaTab}
-        onChange={setAgendaTab}
-        items={[
-          { id: 'semana', label: 'Semana' },
-          { id: 'calendario', label: 'Mes' },
-          { id: 'cronologica', label: 'Lista' },
-        ]}
-      />
+      <div className="jn-seg-tabs" role="tablist" aria-label="Vistas de agenda">
+        {(
+          [
+            { id: 'semana', label: 'Semana' },
+            { id: 'calendario', label: 'Mes' },
+            { id: 'cronologica', label: 'Lista' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={agendaTab === tab.id}
+            className={`jn-seg-tab ${agendaTab === tab.id ? 'jn-seg-tab--active' : ''}`}
+            onClick={() => setAgendaTab(tab.id)}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
       {error && (
         <InlineNotice tone="danger" role="alert">
@@ -1302,40 +1325,39 @@ export const AgendaPage = ({
       )}
 
       {agendaTab === 'calendario' ? (
-        <div className="page-stack">
-          {activeRemoteMembership && <TeamActivityPanel dbName={dbName} member={activeRemoteMembership}
-            services={services} mode="month" onChanged={onPendingChange} agenda={agendaService}
-            monthIso={`${calYear}-${String(calMonth0 + 1).padStart(2, '0')}`} />}
-          <Surface variant="elevated">
-            <div className="mmw-calendar-nav">
-              <Button
-                variant="secondary"
-                size="sm"
+        <div className="jn-agenda-tab-stack">
+          <section className="jn-agenda-cal-card" aria-label="Calendario y eventos del día">
+            <div className="jn-agenda-cal-nav">
+              <button
+                type="button"
+                className="jn-agenda-circle-btn"
+                aria-label="Mes anterior"
                 onClick={() => {
                   const next = shiftMonth(calYear, calMonth0, -1);
                   setCalYear(next.year);
                   setCalMonth0(next.monthIndex0);
                 }}
               >
-                ← Mes anterior
-              </Button>
-              <h2 className="mmw-capitalize">
+                <AppIcon name="chevron_left" size={18} />
+              </button>
+              <h2 className="jn-agenda-cal-month mmw-capitalize">
                 {getMonthLabel(calYear, calMonth0)}
               </h2>
-              <Button
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
+                className="jn-agenda-circle-btn"
+                aria-label="Mes siguiente"
                 onClick={() => {
                   const next = shiftMonth(calYear, calMonth0, 1);
                   setCalYear(next.year);
                   setCalMonth0(next.monthIndex0);
                 }}
               >
-                Mes siguiente →
-              </Button>
+                <AppIcon name="chevron_right" size={18} />
+              </button>
             </div>
 
-            <div className="calendar-weekdays" aria-hidden="true">
+            <div className="jn-agenda-weekdays" aria-hidden="true">
               <span>Lun</span>
               <span>Mar</span>
               <span>Mié</span>
@@ -1345,7 +1367,7 @@ export const AgendaPage = ({
               <span>Dom</span>
             </div>
 
-            <div className="calendar-grid" role="grid" aria-label="Calendario mensual">
+            <div className="jn-agenda-cal-grid" role="grid" aria-label="Calendario mensual">
               {monthCells.map((cell) => {
                 const count = servicesByDate.get(cell.isoDate)?.length ?? 0;
                 const isSelected = cell.isoDate === selectedDate;
@@ -1356,83 +1378,144 @@ export const AgendaPage = ({
                     aria-label={`${cell.isoDate} (${count} ${count === 1 ? 'evento' : 'eventos'})`}
                     aria-pressed={isSelected}
                     className={[
-                      'calendar-day-btn',
+                      'jn-agenda-day-btn',
                       'num',
-                      cell.inCurrentMonth ? '' : 'calendar-day-muted',
-                      isSelected ? 'calendar-day-selected' : '',
+                      cell.inCurrentMonth ? '' : 'is-muted',
+                      isSelected ? 'is-selected' : '',
                     ]
                       .filter(Boolean)
                       .join(' ')}
                     onClick={() => setSelectedDate(cell.isoDate)}
                   >
-                    <span>{cell.dayNumber}</span>
-                    {count > 0 && <span className="calendar-event-dot">{count}</span>}
+                    <span className="jn-agenda-day-num">{cell.dayNumber}</span>
+                    {count > 0 && (
+                      <span className="jn-agenda-day-dot" aria-hidden="true" />
+                    )}
                   </button>
                 );
               })}
             </div>
-          </Surface>
 
-          <section className="field-band">
-            <SectionHeader title={`Eventos del ${formatDisplayDate(selectedDate)}`} level="h3" />
-            {selectedDayServices.length === 0 ? (
-              <div className="form-stack"><p className="empty-hint">No hay actividades en esta fecha.</p>
-                {canManageServices && <Button onClick={() => setView({ mode: 'create' })}>+ Programar este día</Button>}
-                {services.filter(s => s.fecha > selectedDate && s.fecha.startsWith(selectedDate.slice(0, 7))).sort((a,b) => a.fecha.localeCompare(b.fecha)).slice(0,1).map(s =>
-                  <Button key={s.id} variant="secondary" onClick={() => { setSelectedDate(s.fecha); void openDetail(s.id); }}>Ir al próximo evento ({formatDisplayDate(s.fecha)}) →</Button>)}
-              </div>
-            ) : (
-              <div className="jn-event-bento-grid" aria-label="Servicios de la fecha seleccionada">
-                {selectedDayServices.map((svc) => (
-                  <EventShowcaseCard
-                    key={svc.id}
-                    eventType={svc.tipo_evento}
-                    canceled={svc.estado === 'cancelado'}
-                    size="compact"
-                    eyebrow={EVENT_LABELS[svc.tipo_evento]}
-                    title={svc.titulo}
-                    badge={
-                      <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
-                        {SERVICE_STATUS_LABELS[svc.estado]}
-                      </Chip>
-                    }
-                    meta={
-                      <span className="st-mono">
-                        {svc.hora_inicio}
-                        {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
-                      </span>
-                    }
-                    ctaLabel="Abrir servicio"
-                    onCtaClick={() => void openDetail(svc.id)}
-                    onCardClick={() => void openDetail(svc.id)}
-                  />
-                ))}
-              </div>
-            )}
+            <div className="jn-agenda-cal-divider" aria-hidden="true" />
+
+            <div className="jn-agenda-day-events">
+              <span className="jn-micro-label">
+                Eventos del {formatDisplayDate(selectedDate)}
+              </span>
+              {selectedDayServices.length === 0 ? (
+                <div className="jn-agenda-day-empty">
+                  <p className="empty-hint">No hay actividades en esta fecha.</p>
+                  <div className="jn-agenda-day-empty-actions">
+                    {canManageServices && (
+                      <Button onClick={() => setView({ mode: 'create' })}>
+                        + Programar este día
+                      </Button>
+                    )}
+                    {services
+                      .filter(
+                        (s) =>
+                          s.fecha > selectedDate &&
+                          s.fecha.startsWith(selectedDate.slice(0, 7)),
+                      )
+                      .sort((a, b) => a.fecha.localeCompare(b.fecha))
+                      .slice(0, 1)
+                      .map((s) => (
+                        <Button
+                          key={s.id}
+                          variant="secondary"
+                          onClick={() => {
+                            setSelectedDate(s.fecha);
+                            void openDetail(s.id);
+                          }}
+                        >
+                          Ir al próximo evento ({formatDisplayDate(s.fecha)}) →
+                        </Button>
+                      ))}
+                  </div>
+                </div>
+              ) : (
+                <ul className="jn-agenda-row-list" aria-label="Servicios de la fecha seleccionada">
+                  {selectedDayServices.map((svc) => (
+                    <li key={svc.id} className="jn-agenda-row-item">
+                      <button
+                        type="button"
+                        className="jn-agenda-row-btn"
+                        onClick={() => void openDetail(svc.id)}
+                      >
+                        <div className="jn-agenda-row-info">
+                          <strong className="jn-agenda-row-title">{svc.titulo}</strong>
+                          <div className="jn-agenda-row-meta">
+                            <span className="jn-agenda-day-pill">
+                              {EVENT_LABELS[svc.tipo_evento]}
+                            </span>
+                            <span className="st-mono">
+                              {svc.hora_inicio}
+                              {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
+                            </span>
+                            {svc.setlist_version_id && (
+                              <span
+                                className="jn-agenda-inline-dot"
+                                title="Setlist listo"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </div>
+                        </div>
+                        <span className="jn-agenda-row-chevron" aria-hidden="true">
+                          <AppIcon name="chevron_right" size={18} />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           </section>
+
+          {activeRemoteMembership && (
+            <details className="jn-agenda-proposal-details">
+              <summary className="jn-agenda-proposal-summary">
+                <span className="jn-micro-label">Propuesta mensual</span>
+                <AppIcon name="chevron_right" size={16} />
+              </summary>
+              <div className="jn-agenda-proposal-body">
+                <TeamActivityPanel
+                  dbName={dbName}
+                  member={activeRemoteMembership}
+                  services={services}
+                  mode="month"
+                  onChanged={onPendingChange}
+                  agenda={agendaService}
+                  monthIso={`${calYear}-${String(calMonth0 + 1).padStart(2, '0')}`}
+                />
+              </div>
+            </details>
+          )}
         </div>
       ) : agendaTab === 'semana' ? (
-        <div className="page-stack">
-          <Surface variant="elevated" className="form-stack">
-            <div className="mmw-calendar-nav">
-              <Button
-                variant="secondary"
-                size="sm"
+        <div className="jn-agenda-tab-stack">
+          <section className="jn-agenda-card">
+            <div className="jn-agenda-cal-nav">
+              <button
+                type="button"
+                className="jn-agenda-circle-btn"
+                aria-label="Semana anterior"
                 onClick={() => setWeekMondayIso((w) => shiftWeekIso(w, -1))}
               >
-                ← Semana anterior
-              </Button>
-              <h2>
+                <AppIcon name="chevron_left" size={18} />
+              </button>
+              <h2 className="jn-agenda-cal-month">
                 {formatDisplayDate(weekMondayIso)} –{' '}
                 {formatDisplayDate(getSundayOfWeekIso(weekMondayIso))}
               </h2>
-              <Button
-                variant="secondary"
-                size="sm"
+              <button
+                type="button"
+                className="jn-agenda-circle-btn"
+                aria-label="Semana siguiente"
                 onClick={() => setWeekMondayIso((w) => shiftWeekIso(w, 1))}
               >
-                Semana siguiente →
-              </Button>
+                <AppIcon name="chevron_right" size={18} />
+              </button>
             </div>
 
             <div className="form-grid-2">
@@ -1525,7 +1608,7 @@ export const AgendaPage = ({
                 </pre>
               </details>
             )}
-          </Surface>
+          </section>
 
           {weeklyLoading ? (
             <SkeletonList rows={4} label="Armando cronograma de la semana…" />
@@ -1617,8 +1700,8 @@ export const AgendaPage = ({
           )}
         </div>
       ) : (
-        <div className="page-stack">
-          <Surface variant="subtle" className="search-bar-card">
+        <div className="jn-agenda-tab-stack">
+          <section className="jn-agenda-card jn-agenda-filter-card">
             <div className="form-grid-2">
               <SelectField
                 id="agenda-filter-type"
@@ -1648,7 +1731,7 @@ export const AgendaPage = ({
                 ))}
               </SelectField>
             </div>
-          </Surface>
+          </section>
 
           {loading ? (
             <SkeletonList rows={5} label="Cargando servicios desde IndexedDB…" />
@@ -1658,37 +1741,49 @@ export const AgendaPage = ({
               description="Crea el primer servicio o ensayo para asignar funciones y asociar una versión de setlist."
             />
           ) : (
-            <div className="jn-event-bento-grid" aria-label="Vista cronológica de servicios">
-              {services.map((svc) => (
-                <EventShowcaseCard
-                  key={svc.id}
-                  eventType={svc.tipo_evento}
-                  canceled={svc.estado === 'cancelado'}
-                  size="compact"
-                  eyebrow={EVENT_LABELS[svc.tipo_evento]}
-                  title={svc.titulo}
-                  subtitle={
-                    svc.responsable_membership_id
-                      ? `Responsable: ${memberNameById.get(svc.responsable_membership_id) ?? 'Integrante local'}`
-                      : undefined
-                  }
-                  meta={
-                    <span className="st-mono">
-                      {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
-                      {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
-                    </span>
-                  }
-                  badge={
-                    <Chip tone={svc.estado === 'cancelado' ? 'danger' : 'accent'}>
-                      {SERVICE_STATUS_LABELS[svc.estado]}
-                    </Chip>
-                  }
-                  ctaLabel="Ver servicio"
-                  onCtaClick={() => void openDetail(svc.id)}
-                  onCardClick={() => void openDetail(svc.id)}
-                />
-              ))}
-            </div>
+            <section className="jn-agenda-card jn-agenda-list-card" aria-label="Vista cronológica de servicios">
+              <ul className="jn-agenda-row-list">
+                {services.map((svc) => (
+                  <li key={svc.id} className="jn-agenda-row-item">
+                    <button
+                      type="button"
+                      className="jn-agenda-row-btn"
+                      onClick={() => void openDetail(svc.id)}
+                    >
+                      <div className="jn-agenda-row-info">
+                        <div className="jn-agenda-row-head">
+                          <strong className="jn-agenda-row-title">{svc.titulo}</strong>
+                          <span
+                            className={`jn-agenda-status-tag ${
+                              svc.estado === 'cancelado' ? 'is-canceled' : ''
+                            }`}
+                          >
+                            {SERVICE_STATUS_LABELS[svc.estado]}
+                          </span>
+                        </div>
+                        <div className="jn-agenda-row-meta">
+                          <span className="jn-agenda-day-pill">
+                            {EVENT_LABELS[svc.tipo_evento]}
+                          </span>
+                          <span className="st-mono">
+                            {formatDisplayDate(svc.fecha)} · {svc.hora_inicio}
+                            {svc.ubicacion ? ` · ${svc.ubicacion}` : ''}
+                          </span>
+                          {svc.responsable_membership_id && (
+                            <span>
+                              · Resp.: {memberNameById.get(svc.responsable_membership_id) ?? 'Integrante local'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="jn-agenda-row-chevron" aria-hidden="true">
+                        <AppIcon name="chevron_right" size={18} />
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
       )}
