@@ -18,14 +18,4 @@ if (container) {
   );
 }
 
-const splash = document.getElementById('jn-splash');
-if (splash) {
-  requestAnimationFrame(() => {
-    window.setTimeout(() => {
-      splash.classList.add('is-leaving');
-      window.setTimeout(() => splash.remove(), 340);
-    }, 180);
-  });
-}
-
 void registerAppServiceWorker();
