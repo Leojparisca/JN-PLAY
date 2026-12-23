@@ -13,6 +13,7 @@ import { BackupsPanel } from '../components/BackupsPanel';
 import { CommunicationsPanel } from '../components/CommunicationsPanel';
 import { TeamDeleteSection } from '../components/TeamDeleteSection';
 import {
+  AppIcon,
   Button,
   Chip,
   EmptyState,
@@ -20,14 +21,12 @@ import {
   InlineNotice,
   ListRow,
   LoadingState,
-  PageHeader,
   SearchField,
   SectionHeader,
   SelectField,
   Surface,
   TextAreaField,
   TextField,
-  UnderlineTabs,
 } from '../design-system';
 
 export type AdminSectionTab =
@@ -194,32 +193,52 @@ export function AdminPage({
       : undefined;
 
   return (
-    <div className="page-stack">
-      <PageHeader
-        title="Administración, Comunicaciones y Respaldos"
-        subtitle="Operaciones administrativas y comunicaciones del equipo activo en este dispositivo."
-        action={
-          <Button variant="secondary" size="sm" onClick={onBackHome}>
-            Volver a Inicio
-          </Button>
-        }
-      />
+    <div className="jn-admin-page">
+      <header className="jn-admin-topbar">
+        <button
+          type="button"
+          className="jn-admin-back-btn"
+          aria-label="Volver a Inicio"
+          title="Volver a Inicio"
+          onClick={onBackHome}
+        >
+          <AppIcon name="chevron_left" size={22} />
+        </button>
+        <h1 className="jn-admin-title">Administración</h1>
+        <span className="jn-admin-topbar-spacer" aria-hidden="true" />
+      </header>
 
-      <UnderlineTabs<AdminSectionTab>
-        label="Secciones de administración"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'resumen', label: 'Resumen y almacenamiento' },
-          {
-            id: 'comunicaciones',
-            label: `Comunicaciones (${overview?.counts.notificationsUnread ?? 0} sin leer)`,
-          },
-          { id: 'auditoria', label: `Actividad (${overview?.counts.auditLogs ?? 0})` },
-          { id: 'equipo', label: 'Configuración del equipo' },
-          { id: 'respaldos', label: 'Respaldos y restauración' },
-        ]}
-      />
+      <div className="jn-admin-tabs" role="tablist" aria-label="Secciones de administración">
+        {(
+          [
+            { id: 'resumen', label: 'Resumen', ariaLabel: 'Resumen y almacenamiento' },
+            { id: 'equipo', label: 'Equipo', ariaLabel: 'Configuración del equipo' },
+            {
+              id: 'comunicaciones',
+              label: 'Avisos',
+              ariaLabel: `Comunicaciones (${overview?.counts.notificationsUnread ?? 0} sin leer)`,
+            },
+            {
+              id: 'auditoria',
+              label: 'Actividad',
+              ariaLabel: `Actividad (${overview?.counts.auditLogs ?? 0})`,
+            },
+            { id: 'respaldos', label: 'Respaldos', ariaLabel: 'Respaldos y restauración' },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === item.id}
+            aria-label={item.ariaLabel}
+            className={`jn-admin-tab ${tab === item.id ? 'is-active' : ''}`}
+            onClick={() => setTab(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
       {error && (
         <InlineNotice tone="danger" role="alert">
@@ -237,114 +256,144 @@ export function AdminPage({
       {loading && teamId && <LoadingState label="Cargando información real de IndexedDB…" />}
 
       {tab === 'resumen' && overview && (
-        <div className="page-stack">
-          <Surface variant="elevated">
-            <SectionHeader
-              title={`Contadores reales del equipo: ${overview.team.nombre}`}
-              action={<Chip tone="accent">Modo local sin servidor</Chip>}
-            />
-
-            <dl className="status-grid">
-              <div className="status-metric">
-                <dt>Integrantes activos / total</dt>
-                <dd className="num">
-                  {overview.counts.membersActive} / {overview.counts.membersTotal}
-                </dd>
+        <div className="jn-admin-stack">
+          <section className="jn-admin-hero" aria-label="Resumen del equipo">
+            <span className="jn-admin-hero-eyebrow">Equipo activo</span>
+            <h2
+              className="jn-admin-hero-title"
+              aria-label={`Contadores reales del equipo: ${overview.team.nombre}`}
+            >
+              {overview.team.nombre}
+            </h2>
+            <div className="jn-admin-hero-divider" aria-hidden="true" />
+            <dl className="jn-admin-hero-metrics">
+              <div className="jn-admin-hero-metric">
+                <dd className="num">{overview.counts.membersActive}</dd>
+                <dt>Integrantes</dt>
               </div>
-              <div className="status-metric">
-                <dt>Canciones activas</dt>
+              <div className="jn-admin-hero-metric">
                 <dd className="num">{overview.counts.songsActive}</dd>
+                <dt>Canciones</dt>
               </div>
-              <div className="status-metric">
-                <dt>Setlists activos</dt>
-                <dd className="num">{overview.counts.setlistsActive}</dd>
-              </div>
-              <div className="status-metric">
-                <dt>Servicios y eventos</dt>
+              <div className="jn-admin-hero-metric">
                 <dd className="num">{overview.counts.servicesTotal}</dd>
+                <dt>Servicios</dt>
               </div>
-              <div className="status-metric">
-                <dt>Anuncios visibles / total</dt>
-                <dd className="num">
-                  {overview.counts.announcementsVisible} / {overview.counts.announcementsTotal}
-                </dd>
-              </div>
-              <div className="status-metric">
-                <dt>Notificaciones sin leer</dt>
-                <dd className="num">{overview.counts.notificationsUnread}</dd>
-              </div>
-              <div className="status-metric">
-                <dt>Operaciones pendientes de sync</dt>
-                <dd className="num">{overview.counts.pendingSyncOps}</dd>
-              </div>
-              <div className="status-metric">
-                <dt>Eventos en auditoría</dt>
-                <dd className="num">{overview.counts.auditLogs}</dd>
+              <div className="jn-admin-hero-metric">
+                <dd className="num">{overview.counts.announcementsTotal}</dd>
+                <dt>Avisos</dt>
               </div>
             </dl>
+          </section>
 
-            <div className="form-actions">
-              <Button variant="secondary" size="sm" onClick={() => onNavigateMain('equipo')}>
-                Ir a Equipo e Integrantes
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => onNavigateMain('agenda')}>
-                Ir a Agenda y Servicios
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setTab('comunicaciones')}>
-                Abrir Comunicaciones
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => setTab('auditoria')}>
-                Ver Historial de Actividad
-              </Button>
+          <section className="jn-admin-card" aria-label="Accesos rápidos">
+            <span className="jn-micro-label jn-admin-card-label">Accesos rápidos</span>
+            <ul className="jn-admin-link-list">
+              <li className="jn-admin-link-item">
+                <button
+                  type="button"
+                  className="jn-admin-link-btn"
+                  onClick={() => onNavigateMain('equipo')}
+                >
+                  <span className="jn-admin-link-left">
+                    <AppIcon name="group" size={19} />
+                    <span>Integrantes y roles</span>
+                  </span>
+                  <AppIcon name="chevron_right" size={18} />
+                </button>
+              </li>
+              <li className="jn-admin-link-item">
+                <button
+                  type="button"
+                  className="jn-admin-link-btn"
+                  onClick={() => onNavigateMain('agenda')}
+                >
+                  <span className="jn-admin-link-left">
+                    <AppIcon name="calendar_month" size={19} />
+                    <span>Agenda y servicios</span>
+                  </span>
+                  <AppIcon name="chevron_right" size={18} />
+                </button>
+              </li>
+              <li className="jn-admin-link-item">
+                <button
+                  type="button"
+                  className="jn-admin-link-btn"
+                  onClick={() => setTab('comunicaciones')}
+                >
+                  <span className="jn-admin-link-left">
+                    <AppIcon name="bell" size={19} />
+                    <span>Comunicaciones</span>
+                  </span>
+                  <span className="jn-admin-link-right">
+                    {overview.counts.notificationsUnread > 0 && (
+                      <span className="jn-admin-badge">{overview.counts.notificationsUnread}</span>
+                    )}
+                    <AppIcon name="chevron_right" size={18} />
+                  </span>
+                </button>
+              </li>
+              <li className="jn-admin-link-item">
+                <button
+                  type="button"
+                  className="jn-admin-link-btn"
+                  onClick={() => setTab('auditoria')}
+                >
+                  <span className="jn-admin-link-left">
+                    <AppIcon name="history" size={19} />
+                    <span>Historial de actividad</span>
+                  </span>
+                  <AppIcon name="chevron_right" size={18} />
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <section className="jn-admin-card jn-admin-storage-card" aria-label="Almacenamiento local">
+            <span className="jn-micro-label">Almacenamiento local</span>
+            <div className="jn-admin-storage-row">
+              <strong className="jn-admin-storage-used num">
+                {overview.storageInfo.supported
+                  ? formatBytes(overview.storageInfo.usageBytes)
+                  : 'No disponible'}
+              </strong>
+              {overview.storageInfo.supported && (
+                <span className="jn-admin-storage-quota">
+                  de {formatBytes(overview.storageInfo.quotaBytes)} disponibles
+                </span>
+              )}
             </div>
-          </Surface>
-
-          <Surface variant="elevated">
-            <SectionHeader title="Estado del almacenamiento del navegador" />
-            <dl className="status-grid">
-              <div className="status-metric">
-                <dt>Uso estimado</dt>
-                <dd className="num">
-                  {overview.storageInfo.supported
-                    ? formatBytes(overview.storageInfo.usageBytes)
-                    : 'API no disponible'}
-                </dd>
-              </div>
-              <div className="status-metric">
-                <dt>Cuota estimada</dt>
-                <dd className="num">
-                  {overview.storageInfo.supported
-                    ? formatBytes(overview.storageInfo.quotaBytes)
-                    : 'No informada'}
-                </dd>
-              </div>
-              <div className="status-metric">
-                <dt>Porcentaje aproximado</dt>
-                <dd className="num">
-                  {storageUsagePercent !== undefined
-                    ? `${storageUsagePercent.toFixed(1)} %`
-                    : 'No calculable'}
-                </dd>
-              </div>
-              <div className="status-metric">
-                <dt>Persistencia del navegador</dt>
-                <dd>
-                  {overview.storageInfo.persisted === true
-                    ? 'Concedida por el navegador'
-                    : overview.storageInfo.persisted === false
-                      ? 'Mejor esfuerzo (puede limpiarse bajo presión)'
-                      : 'No consultable'}
-                </dd>
-              </div>
-              <div className="status-metric">
-                <dt>Último respaldo exportado</dt>
-                <dd className="num">
-                  {overview.lastBackup
-                    ? new Date(overview.lastBackup.generated_at).toLocaleString('es')
-                    : 'Sin respaldos exportados'}
-                </dd>
-              </div>
-            </dl>
+            <div className="jn-admin-progress-track" aria-hidden="true">
+              <div
+                className="jn-admin-progress-fill"
+                style={{
+                  width: `${Math.max(
+                    storageUsagePercent && storageUsagePercent > 0 ? 4 : 0,
+                    Math.min(100, storageUsagePercent ?? 0),
+                  )}%`,
+                }}
+              />
+            </div>
+            <div className="jn-admin-storage-foot">
+              <span className="jn-admin-storage-pill">
+                <span
+                  className={`jn-admin-storage-dot ${
+                    overview.storageInfo.persisted === true ? 'is-ok' : ''
+                  }`}
+                  aria-hidden="true"
+                />
+                {overview.storageInfo.persisted === true
+                  ? 'Almacenamiento activo'
+                  : overview.storageInfo.persisted === false
+                    ? 'Mejor esfuerzo'
+                    : 'No consultable'}
+              </span>
+              <span className="jn-admin-storage-backup">
+                {overview.lastBackup
+                  ? `Respaldo: ${new Date(overview.lastBackup.generated_at).toLocaleDateString('es')}`
+                  : 'Sin respaldos aún'}
+              </span>
+            </div>
 
             {storageUsagePercent !== undefined && storageUsagePercent >= 80 && (
               <InlineNotice tone="danger" role="alert">
@@ -352,25 +401,7 @@ export function AdminPage({
                 antes.
               </InlineNotice>
             )}
-
-            <InlineNotice tone="warning" title="Riesgo de pérdida de datos locales:" role="status">
-              Las estimaciones del navegador no son límites garantizados y actualmente no existe
-              respaldo en la nube. Si limpias los datos del sitio o el navegador reclama espacio,
-              puedes perder la información local. Genera respaldos JSON periódicos en «Respaldos y
-              restauración».
-            </InlineNotice>
-          </Surface>
-
-          <Surface variant="subtle">
-            <SectionHeader title="Diseño previsto de roles y permisos (Fase 4)" />
-            <p className="label-muted">
-              Referencia documental v0.2: los roles futuros serán <strong>Administrador</strong>,{' '}
-              <strong>Director musical</strong>, <strong>Líder</strong> e{' '}
-              <strong>Integrante</strong> (más colaboradores por setlist). Actualmente no hay
-              autenticación multiusuario ni cuentas verificadas, por lo que todas las acciones
-              ejecutadas aquí son acciones locales del dispositivo.
-            </p>
-          </Surface>
+          </section>
         </div>
       )}
 
