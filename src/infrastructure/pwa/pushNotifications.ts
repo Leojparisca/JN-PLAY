@@ -4,6 +4,28 @@ export function vapidKeyBytes(key: string): Uint8Array<ArrayBuffer> {
   return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    promise.finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    }),
+    new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]);
+}
+
+async function getReadyServiceWorker(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration();
+  if (existing?.active) return existing;
+  return withTimeout(
+    navigator.serviceWorker.ready,
+    8000,
+    'El Service Worker de la app no respondió. Cierra JN PLAY por completo, ábrela de nuevo e intenta otra vez.',
+  );
+}
+
 export function isIosStandaloneRequired(): boolean {
   if (typeof navigator === 'undefined') return false;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
@@ -20,14 +42,29 @@ export function pushAvailability(key: string | null): 'unconfigured' | 'unsuppor
 }
 
 export async function subscribeToPush(key: string): Promise<PushSubscription> {
-  const permission = await Notification.requestPermission();
+  const keyBytes = vapidKeyBytes(key);
+  if (keyBytes.length !== 65) {
+    throw new Error('La clave pública de notificaciones (VITE_VAPID_PUBLIC_KEY) no es válida.');
+  }
+  const permission = Notification.permission === 'granted'
+    ? 'granted'
+    : await withTimeout(
+        Notification.requestPermission(),
+        15000,
+        'No se recibió respuesta del permiso de notificaciones.',
+      );
   if (permission !== 'granted') throw new Error('No se concedió permiso para notificaciones.');
-  const registration = await navigator.serviceWorker.ready;
-  return await registration.pushManager.getSubscription() ??
-    registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: vapidKeyBytes(key) });
+  const registration = await getReadyServiceWorker();
+  const existing = await registration.pushManager.getSubscription();
+  if (existing) return existing;
+  return withTimeout(
+    registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes }),
+    15000,
+    'El navegador tardó demasiado en activar las notificaciones. Revisa tu conexión e intenta de nuevo.',
+  );
 }
 
 export async function unsubscribeFromPush(): Promise<void> {
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await getReadyServiceWorker();
   await (await registration.pushManager.getSubscription())?.unsubscribe();
 }

@@ -19,7 +19,8 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
     let active = true;
     setSubscription(null);
     if (availability === 'ready' && membership && gateway?.hasPushSubscription) {
-      void navigator.serviceWorker.ready.then(r => r.pushManager.getSubscription()).then(async sub => {
+      void navigator.serviceWorker.getRegistration().then(r => (r?.active ? r : null)).then(async reg => {
+        const sub = await reg?.pushManager.getSubscription();
         if (sub && await gateway.hasPushSubscription!(membership.id, sub.endpoint) && active) setSubscription(sub);
       }).catch(() => {});
     }
@@ -50,7 +51,7 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
     <span>🟢 Avisos activos en este celular</span>
     <Button variant="ghost" onClick={() => void test()}>Probar</Button>
     <button type="button" className="jn-icon-bare" aria-label="Configurar" title="Configurar notificaciones" onClick={() => setConfiguring(!configuring)}><AppIcon name="settings" size={18} /></button>
-    {configuring && <Button variant="secondary" disabled={busy || !online} onClick={() => void toggle()}>Desactivar</Button>}
+    {configuring && <Button variant="secondary" disabled={busy || !online} onClick={() => void toggle()}>{busy ? 'Desactivando...' : 'Desactivar'}</Button>}
     {message && <small role="status">{message}</small>}
   </div>;
   if (compact) {
@@ -81,7 +82,7 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
               disabled={busy || !online || !membership || !gateway?.savePushSubscription}
               onClick={() => void toggle()}
             >
-              Activar
+              {busy ? 'Activando...' : 'Activar'}
             </button>
           )}
         </div>
@@ -95,7 +96,7 @@ export function PushSettings({ membership, gateway, online, compact = false }: {
       availability === 'unsupported' ? <p>Este navegador no admite notificaciones push.</p> :
       <div className="form-actions">
         <Button disabled={busy || !online || !membership || !gateway?.savePushSubscription} onClick={() => void toggle()}>
-          {subscription ? 'Desactivar' : 'Activar avisos en este celular'}
+          {busy ? (subscription ? 'Desactivando...' : 'Activando...') : (subscription ? 'Desactivar' : 'Activar avisos en este celular')}
         </Button>
         {subscription && <Button variant="secondary" onClick={() => void test()}>Probar notificación</Button>}
       </div>}
