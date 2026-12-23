@@ -163,7 +163,10 @@ td.num {
 
 button,
 a,
-[role="button"] {
+[role="button"],
+.mobile-topbar,
+.app-nav-mobile,
+.page-header {
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;

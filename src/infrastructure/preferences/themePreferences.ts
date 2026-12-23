@@ -3,7 +3,7 @@ export type ResolvedTheme = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'jn-play:theme';
 
-const LIGHT_THEME_COLOR = '#004DA8';
+const LIGHT_THEME_COLOR = '#FFFFFF';
 const DARK_THEME_COLOR = '#0B0D11';
 
 export function isThemePreference(value: unknown): value is ThemePreference {

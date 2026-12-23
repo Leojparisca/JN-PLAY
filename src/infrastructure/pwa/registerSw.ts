@@ -3,10 +3,12 @@ export interface PwaRegistrationCallbacks {
   onNeedRefresh?: (applyUpdate: () => Promise<void>) => void;
 }
 
-let lastRegisterError: string | null = null;
+type SwErrorWindow = Window & { __jnSwRegisterError?: string | null };
 
-export function getLastSwRegisterError(): string | null {
-  return lastRegisterError;
+function setSwRegisterError(message: string | null): void {
+  if (typeof window !== 'undefined') {
+    (window as SwErrorWindow).__jnSwRegisterError = message;
+  }
 }
 
 /**
@@ -29,10 +31,10 @@ export async function registerAppServiceWorker(
     const updateSW = registerSW({
       immediate: true,
       onRegisteredSW() {
-        lastRegisterError = null;
+        setSwRegisterError(null);
       },
       onRegisterError(error) {
-        lastRegisterError = error instanceof Error ? error.message : String(error);
+        setSwRegisterError(error instanceof Error ? error.message : String(error));
       },
       onOfflineReady() {
         callbacks?.onOfflineReady?.();
@@ -42,6 +44,6 @@ export async function registerAppServiceWorker(
       },
     });
   } catch (error) {
-    lastRegisterError = error instanceof Error ? error.message : String(error);
+    setSwRegisterError(error instanceof Error ? error.message : String(error));
   }
 }

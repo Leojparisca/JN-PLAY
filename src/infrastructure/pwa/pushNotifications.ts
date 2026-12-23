@@ -1,5 +1,3 @@
-import { getLastSwRegisterError } from './registerSw';
-
 export function vapidKeyBytes(key: string): Uint8Array<ArrayBuffer> {
   const normalized = key.trim().replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='));
@@ -38,7 +36,9 @@ async function getReadyServiceWorker(): Promise<ServiceWorkerRegistration> {
   const reg = await ensureRegistration();
   if (reg.active) return reg;
   const state = reg.installing?.state ?? reg.waiting?.state ?? 'sin activar';
-  const bootErr = getLastSwRegisterError();
+  const bootErr = typeof window !== 'undefined'
+    ? (window as Window & { __jnSwRegisterError?: string | null }).__jnSwRegisterError ?? null
+    : null;
   const detail = bootErr ? ` (${bootErr})` : ` (estado: ${state})`;
   return withTimeout(
     navigator.serviceWorker.ready,

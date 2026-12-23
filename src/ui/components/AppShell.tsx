@@ -230,6 +230,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const syncInFlightRef = useRef(false);
+  const lastSyncAtRef = useRef(0);
+  const overlayHistoryPushedRef = useRef(false);
   const lastInsightCheck = useRef<{ key: string; at: number } | null>(null);
   const lastFailedSyncKeyRef = useRef<string | null>(null);
 
@@ -253,11 +255,24 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     }
   }, [communicationsService, syncAndResourceRepos]);
 
-  const refreshWorkspace = useCallback(async () => {
+  const refreshWorkspace = useCallback(async (forceNewTeamRef = false) => {
     try {
       setInitError(null);
       const snapshot = await workspaceService.getSnapshot();
-      setWorkspace(snapshot);
+      setWorkspace((prev) => {
+        // Conserva la referencia de activeTeam si no cambió para evitar parpadeos de carga en listas
+        if (
+          !forceNewTeamRef &&
+          prev?.activeTeam &&
+          snapshot.activeTeam &&
+          prev.activeTeam.id === snapshot.activeTeam.id &&
+          prev.activeTeam.updated_at === snapshot.activeTeam.updated_at &&
+          prev.activeTeam.nombre === snapshot.activeTeam.nombre
+        ) {
+          return { ...snapshot, activeTeam: prev.activeTeam };
+        }
+        return snapshot;
+      });
       void loadCommunicationsSummary(snapshot.activeTeam?.id ?? null);
     } catch (err) {
       setInitError(
@@ -459,9 +474,17 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           } catch { /* Insight delivery can retry on the next sync without blocking data sync. */ }
         }
         lastFailedSyncKeyRef.current = null;
+        lastSyncAtRef.current = Date.now();
         setLastSyncedAt(new Date().toISOString());
-        await refreshWorkspace();
-        window.dispatchEvent(new Event('jnplay:data-updated'));
+        const hasChanges =
+          report.pulledApplied > 0 ||
+          report.pushedApplied > 0 ||
+          report.pushedConflicts > 0 ||
+          report.pushedRejectedAuth > 0;
+        if (hasChanges) {
+          await refreshWorkspace(true);
+          window.dispatchEvent(new Event('jnplay:data-updated'));
+        }
         await inbox.refresh();
         if (report.recoverableErrors > 0) {
           setLastSyncError(
@@ -531,13 +554,63 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   useEffect(() => {
     if (!isOnline || !remoteSession || !activeRemoteMembership) return;
-    const refreshOnFocus = () => { void runTeamSyncNow(); };
+    const refreshOnFocus = () => {
+      if (document.hidden || Date.now() - lastSyncAtRef.current < 15000) return;
+      void runTeamSyncNow();
+    };
     window.addEventListener('focus', refreshOnFocus);
     const timer = window.setInterval(() => {
-      void runTeamSyncNow().then(() => inbox.refresh());
+      if (document.hidden) return;
+      void runTeamSyncNow();
     }, 60000);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshOnFocus); };
-  }, [isOnline, remoteSession, activeRemoteMembership, runTeamSyncNow, inbox.refresh]);
+  }, [isOnline, remoteSession, activeRemoteMembership, runTeamSyncNow]);
+
+  const hasOverlayView = Boolean(
+    stageVersionId || showAccountAndSync || showProfile || showCommunications || showInbox || adminTab,
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (hasOverlayView && !overlayHistoryPushedRef.current) {
+      try {
+        window.history.pushState({ jnOverlay: true }, '');
+        overlayHistoryPushedRef.current = true;
+      } catch {
+        // Ignorar en entornos restringidos
+      }
+    } else if (!hasOverlayView) {
+      overlayHistoryPushedRef.current = false;
+    }
+  }, [hasOverlayView]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onPopState = () => {
+      if (!overlayHistoryPushedRef.current) return;
+      overlayHistoryPushedRef.current = false;
+      setStageVersionId(null);
+      setShowAccountAndSync(false);
+      setShowProfile(false);
+      setShowCommunications(false);
+      setShowInbox(false);
+      setAdminTab(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (!metaTheme) return;
+    if (stageVersionId) {
+      metaTheme.content = '#06090F';
+      return () => {
+        metaTheme.content = document.documentElement.dataset.theme === 'dark' ? '#0B0D11' : '#FFFFFF';
+      };
+    }
+  }, [stageVersionId]);
 
   const appSyncStatus: AppSyncStatus = useMemo(() => {
     if (!configuredRemote.gateway || !remoteSession) {
@@ -692,6 +765,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     setShowAccountAndSync(false);
     setActiveSection(section);
     writeSectionToHash(section);
+    if (typeof window !== 'undefined') window.scrollTo(0, 0);
   };
 
   const openStageMode = (versionId: string) => {
