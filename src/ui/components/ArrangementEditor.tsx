@@ -1,11 +1,10 @@
-import { FormEvent, useMemo, useRef, useState } from 'react';
+import { FormEvent, Fragment, useMemo, useRef, useState } from 'react';
 import { SectionDraftInput } from '../../application/songService';
 import { formatChordSymbol, transposeNoteRoot } from '../../domain/chords';
 import { formatLineWithBrackets, parseBracketLine } from '../../domain/lineNotation';
 import {
   AccidentalPreference,
   ArrangementWithStructure,
-  KEY_MODES,
   KeyMode,
   LineType,
   NoteRoot,
@@ -20,15 +19,9 @@ import {
 import {
   AppIcon,
   Button,
-  FormField,
   InlineNotice,
-  MusicalKeyPicker,
   OverlayDialog,
-  SegmentedControl,
-  StepperNumber,
   SwitchControl,
-  TextAreaField,
-  TextField,
 } from '../design-system';
 
 type EditorTab = 'detalles' | 'contenido' | 'estructura';
@@ -72,14 +65,14 @@ interface SectionPreset {
 }
 
 const SECTION_PRESETS: SectionPreset[] = [
-  { type: 'introduccion', badge: 'IN', label: 'Intro', color: '#3B82F6' },
-  { type: 'estrofa', badge: 'V', label: 'Estrofa', color: '#10B981' },
-  { type: 'preestribillo', badge: 'PC', label: 'Pre-coro', color: '#8B5CF6' },
+  { type: 'introduccion', badge: 'IN', label: 'Intro', color: '#5B7699' },
+  { type: 'estrofa', badge: 'V', label: 'Estrofa', color: '#2E8B6E' },
+  { type: 'preestribillo', badge: 'PC', label: 'Pre-coro', color: '#7261A3' },
   { type: 'coro', badge: 'C', label: 'Coro', color: '#004DA8' },
-  { type: 'puente', badge: 'P', label: 'Puente', color: '#F59E0B' },
-  { type: 'instrumental', badge: 'I', label: 'Instrumental', color: '#06B6D4' },
-  { type: 'solo', badge: 'S', label: 'Solo', color: '#EC4899' },
-  { type: 'final', badge: 'F', label: 'Final', color: '#64748B' },
+  { type: 'puente', badge: 'P', label: 'Puente', color: '#B8843B' },
+  { type: 'instrumental', badge: 'I', label: 'Instrumental', color: '#2D7D8C' },
+  { type: 'solo', badge: 'S', label: 'Solo', color: '#A85478' },
+  { type: 'final', badge: 'F', label: 'Final', color: '#5A6577' },
   { type: 'otro', badge: 'O', label: 'Otro', color: '#6B7280' },
 ];
 
@@ -90,6 +83,25 @@ const PRESET_BY_TYPE: Record<SectionType, SectionPreset> = SECTION_PRESETS.reduc
   },
   {} as Record<SectionType, SectionPreset>,
 );
+
+const SHARP_NOTES: NoteRoot[] = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const FLAT_NOTES: NoteRoot[] = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const ENHARMONIC_TO_FLAT: Partial<Record<NoteRoot, NoteRoot>> = {
+  'C#': 'Db',
+  'D#': 'Eb',
+  'F#': 'Gb',
+  'G#': 'Ab',
+  'A#': 'Bb',
+};
+const ENHARMONIC_TO_SHARP: Partial<Record<NoteRoot, NoteRoot>> = {
+  Db: 'C#',
+  Eb: 'D#',
+  Gb: 'F#',
+  Ab: 'G#',
+  Bb: 'A#',
+};
+
+const COMPAS_PRESETS = ['4/4', '6/8', '3/4', '2/4'] as const;
 
 const MAJOR_INTERVALS: Array<{ semitones: number; suffix: string }> = [
   { semitones: 0, suffix: '' },
@@ -289,6 +301,29 @@ export const ArrangementEditor = ({
   const [selectedPresets, setSelectedPresets] = useState<SectionType[]>([]);
 
   const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+  const noteButtons = useMemo(() => {
+    const useFlats =
+      preferencia === 'bemoles' ||
+      (preferencia === 'auto' && tonalidadBase.includes('b'));
+    return useFlats ? FLAT_NOTES : SHARP_NOTES;
+  }, [preferencia, tonalidadBase]);
+
+  const handlePreferenciaChange = (nextPref: AccidentalPreference) => {
+    setPreferencia(nextPref);
+    if (nextPref === 'bemoles' && ENHARMONIC_TO_FLAT[tonalidadBase]) {
+      setTonalidadBase(ENHARMONIC_TO_FLAT[tonalidadBase]!);
+    } else if (nextPref === 'sostenidos' && ENHARMONIC_TO_SHARP[tonalidadBase]) {
+      setTonalidadBase(ENHARMONIC_TO_SHARP[tonalidadBase]!);
+    }
+  };
+
+  const adjustBpm = (delta: number) => {
+    const current = Number(bpmText.trim());
+    const base = Number.isFinite(current) && current > 0 ? Math.round(current) : 120;
+    const next = Math.max(20, Math.min(350, base + delta));
+    setBpmText(String(next));
+  };
 
   const diatonicChords = useMemo(() => {
     const intervals = modoBase === 'menor' ? MINOR_INTERVALS : MAJOR_INTERVALS;
@@ -520,10 +555,13 @@ export const ArrangementEditor = ({
   };
 
   const keyLabel = `${tonalidadBase}${modoBase === 'menor' ? 'm' : ''}`;
+  const displayName = nombreArreglo.trim() || 'Arreglo';
+  const primaryChord = diatonicChords[0] ?? keyLabel;
+  const secondaryChord = diatonicChords[3] ?? keyLabel;
 
   return (
     <form className="jn-onstage-editor" onSubmit={handleSubmit} noValidate>
-      {/* Top Bar Sticky estilo OnStage */}
+      {/* Top Bar integrado al lienzo */}
       <header className="jn-onstage-topbar">
         <button
           type="button"
@@ -538,21 +576,35 @@ export const ArrangementEditor = ({
         <div className="jn-onstage-topbar-title">
           <h2>{initialArrangement ? 'Editar arreglo' : 'Nuevo arreglo'}</h2>
           <p>
+            <span className="jn-onstage-status-dot" aria-hidden="true" />
+            <span>{displayName}</span>
+            <span>·</span>
             <span className="st-mono">{keyLabel}</span>
-            {bpmText.trim() ? ` · ${bpmText.trim()} BPM` : ''}
-            {compas.trim() ? ` · ${compas.trim()}` : ''}
-            {` · ${sections.length} ${sections.length === 1 ? 'sección' : 'secciones'}`}
           </p>
         </div>
 
-        <button
-          type="submit"
-          className="jn-onstage-save-pill"
-          aria-label="Guardar arreglo"
-          disabled={saving}
-        >
-          {saving ? 'Guardando...' : 'Guardar'}
-        </button>
+        <div className="jn-onstage-topbar-actions">
+          {editorTab === 'contenido' && (
+            <button
+              type="button"
+              className={`jn-onstage-eye-btn ${previewMode ? 'is-active' : ''}`}
+              aria-label={previewMode ? 'Volver a editar' : 'Vista previa de acordes'}
+              title={previewMode ? 'Volver a editar' : 'Vista previa de acordes'}
+              onClick={() => setPreviewMode((prev) => !prev)}
+            >
+              <AppIcon name={previewMode ? 'visibility_off' : 'visibility'} size={18} />
+            </button>
+          )}
+
+          <button
+            type="submit"
+            className="jn-onstage-save-pill"
+            aria-label="Guardar arreglo"
+            disabled={saving}
+          >
+            {saving ? 'Guardando...' : 'Guardar'}
+          </button>
+        </div>
       </header>
 
       {/* Segmented Control 3 tabs */}
@@ -608,82 +660,210 @@ export const ArrangementEditor = ({
       {/* TAB: DETALLES */}
       {editorTab === 'detalles' && (
         <div className="jn-onstage-panel">
-          <TextField
-            id="arr-name"
-            label="Nombre del arreglo"
-            required
-            type="text"
-            value={nombreArreglo}
-            onChange={(e) => setNombreArreglo(e.target.value)}
-            placeholder="Ej. Banda completa / Acústico"
-          />
-
-          <div className="jn-onstage-card-group">
-            <MusicalKeyPicker
-              selectId="arr-key-root"
-              label="Tonalidad base"
-              required
-              value={tonalidadBase}
-              onChange={(next) => setTonalidadBase((next || 'C') as NoteRoot)}
-            />
-
-            <div className="jn-onstage-details-pair">
-              <FormField label="Modo">
-                <SegmentedControl
-                  label="Modo base"
-                  value={modoBase}
-                  onChange={setModoBase}
-                  options={KEY_MODES.map((m) => ({
-                    value: m,
-                    label: m === 'mayor' ? 'Mayor' : 'Menor',
-                  }))}
-                />
-              </FormField>
-
-              <FormField label="Alteraciones">
-                <SegmentedControl<AccidentalPreference>
-                  label="Alteraciones"
-                  value={preferencia}
-                  onChange={setPreferencia}
-                  options={[
-                    { value: 'auto', label: 'Auto' },
-                    { value: 'sostenidos', label: '#' },
-                    { value: 'bemoles', label: 'b' },
-                  ]}
-                />
-              </FormField>
+          {/* Consola Hero Nocturna JN PLAY */}
+          <section className="jn-onstage-hero" aria-label="Resumen del arreglo">
+            <div className="jn-onstage-hero-top">
+              <span className="jn-onstage-hero-kicker">JN PLAY · ARREGLO</span>
+              {esPredeterminado && (
+                <span className="jn-onstage-hero-tag">Predeterminado</span>
+              )}
             </div>
-          </div>
+            <div className="jn-onstage-hero-name">{displayName}</div>
+            <div className="jn-onstage-hero-metrics">
+              <div className="jn-onstage-hero-metric">
+                <strong className="st-mono">{keyLabel}</strong>
+                <span>TONALIDAD</span>
+              </div>
+              <div className="jn-onstage-hero-metric">
+                <strong className="st-mono">{bpmText.trim() || '—'}</strong>
+                <span>BPM</span>
+              </div>
+              <div className="jn-onstage-hero-metric">
+                <strong className="st-mono">{compas.trim() || '4/4'}</strong>
+                <span>COMPÁS</span>
+              </div>
+            </div>
+          </section>
 
-          <div className="jn-onstage-details-pair">
-            <StepperNumber
-              id="arr-bpm"
-              label="BPM"
-              valueText={bpmText}
-              onChangeText={setBpmText}
-              min={20}
-              max={350}
-            />
-            <TextField
-              id="arr-compas"
-              label="Compás"
-              type="text"
-              value={compas}
-              onChange={(e) => setCompas(e.target.value)}
-              placeholder="Ej. 4/4"
-            />
-          </div>
+          {/* Tarjeta 1: Tonalidad (12 notas limpias sin dropdown redundante) */}
+          <section className="jn-onstage-group-card">
+            <div className="jn-onstage-group-kicker">TONALIDAD</div>
+            <div className="jn-onstage-key-grid" role="group" aria-label="Tonalidad base">
+              {noteButtons.map((note) => {
+                const isSelected = tonalidadBase === note;
+                return (
+                  <button
+                    key={note}
+                    type="button"
+                    className={`jn-onstage-key-pill st-mono ${isSelected ? 'is-active' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setTonalidadBase(note)}
+                  >
+                    {note}
+                  </button>
+                );
+              })}
+            </div>
 
-          <TextAreaField
-            id="arr-notes"
-            label="Notas musicales"
-            rows={3}
-            value={notasMusicales}
-            onChange={(e) => setNotasMusicales(e.target.value)}
-            placeholder="Ej. Inicio suave con piano y pad..."
-          />
+            <div className="jn-onstage-divider" />
 
-          <div className="jn-onstage-card-group">
+            <div className="jn-onstage-pills-row">
+              <div className="jn-onstage-mini-seg" role="group" aria-label="Modo base">
+                <button
+                  type="button"
+                  className={modoBase === 'mayor' ? 'is-active' : ''}
+                  aria-pressed={modoBase === 'mayor'}
+                  onClick={() => setModoBase('mayor')}
+                >
+                  Mayor
+                </button>
+                <button
+                  type="button"
+                  className={modoBase === 'menor' ? 'is-active' : ''}
+                  aria-pressed={modoBase === 'menor'}
+                  onClick={() => setModoBase('menor')}
+                >
+                  Menor
+                </button>
+              </div>
+
+              <div className="jn-onstage-mini-seg" role="group" aria-label="Alteraciones">
+                <button
+                  type="button"
+                  className={preferencia === 'auto' ? 'is-active' : ''}
+                  aria-pressed={preferencia === 'auto'}
+                  onClick={() => handlePreferenciaChange('auto')}
+                >
+                  Auto
+                </button>
+                <button
+                  type="button"
+                  className={preferencia === 'sostenidos' ? 'is-active' : ''}
+                  aria-pressed={preferencia === 'sostenidos'}
+                  onClick={() => handlePreferenciaChange('sostenidos')}
+                >
+                  #
+                </button>
+                <button
+                  type="button"
+                  className={preferencia === 'bemoles' ? 'is-active' : ''}
+                  aria-pressed={preferencia === 'bemoles'}
+                  onClick={() => handlePreferenciaChange('bemoles')}
+                >
+                  ♭
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Tarjeta 2: Tempo y Métrica */}
+          <section className="jn-onstage-group-card">
+            <div className="jn-onstage-group-kicker">TEMPO Y MÉTRICA</div>
+
+            <div className="jn-onstage-setting-row">
+              <label htmlFor="arr-bpm" className="jn-onstage-setting-label">
+                Tempo
+              </label>
+              <div className="jn-onstage-bpm-stepper">
+                <button
+                  type="button"
+                  aria-label="Reducir BPM"
+                  onClick={() => adjustBpm(-1)}
+                >
+                  −
+                </button>
+                <input
+                  id="arr-bpm"
+                  type="number"
+                  inputMode="numeric"
+                  min={20}
+                  max={350}
+                  className="st-mono"
+                  value={bpmText}
+                  onChange={(e) => setBpmText(e.target.value)}
+                  placeholder="120"
+                  aria-label="BPM de referencia"
+                />
+                <button
+                  type="button"
+                  aria-label="Aumentar BPM"
+                  onClick={() => adjustBpm(1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="jn-onstage-divider" />
+
+            <div className="jn-onstage-setting-row jn-onstage-setting-row--wrap">
+              <label htmlFor="arr-compas" className="jn-onstage-setting-label">
+                Compás
+              </label>
+              <div className="jn-onstage-compas-pills">
+                {COMPAS_PRESETS.map((preset) => {
+                  const active = compas.trim() === preset;
+                  return (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={`jn-onstage-compas-pill st-mono ${active ? 'is-active' : ''}`}
+                      onClick={() => setCompas(active ? '' : preset)}
+                    >
+                      {preset}
+                    </button>
+                  );
+                })}
+                <input
+                  id="arr-compas"
+                  type="text"
+                  className="jn-onstage-compas-input st-mono"
+                  value={compas}
+                  onChange={(e) => setCompas(e.target.value)}
+                  placeholder="Otro"
+                  aria-label="Compás"
+                />
+              </div>
+            </div>
+          </section>
+
+          {/* Tarjeta 3: Configuración */}
+          <section className="jn-onstage-group-card">
+            <div className="jn-onstage-group-kicker">CONFIGURACIÓN</div>
+
+            <div className="jn-onstage-field-row">
+              <label htmlFor="arr-name" className="jn-onstage-setting-label">
+                Nombre del arreglo
+              </label>
+              <input
+                id="arr-name"
+                type="text"
+                required
+                className="jn-onstage-inline-input"
+                value={nombreArreglo}
+                onChange={(e) => setNombreArreglo(e.target.value)}
+                placeholder="Ej. Live / Acústico"
+              />
+            </div>
+
+            <div className="jn-onstage-divider" />
+
+            <div className="jn-onstage-field-row">
+              <label htmlFor="arr-notes" className="jn-onstage-setting-label">
+                Notas musicales
+              </label>
+              <textarea
+                id="arr-notes"
+                rows={2}
+                className="jn-onstage-inline-textarea"
+                value={notasMusicales}
+                onChange={(e) => setNotasMusicales(e.target.value)}
+                placeholder="Ej. Inicio suave con piano y pad..."
+              />
+            </div>
+
+            <div className="jn-onstage-divider" />
+
             <SwitchControl
               id="arr-default-switch"
               label="Arreglo predeterminado"
@@ -691,26 +871,14 @@ export const ArrangementEditor = ({
               checked={esPredeterminado}
               onChange={setEsPredeterminado}
             />
-          </div>
+          </section>
         </div>
       )}
 
       {/* TAB: CONTENIDO */}
       {editorTab === 'contenido' && (
         <div className="jn-onstage-content-wrap">
-          <div className="jn-onstage-content-hint">
-            <span>Toca un acorde abajo para insertarlo donde está el cursor.</span>
-            <button
-              type="button"
-              className="jn-onstage-add-pill"
-              onClick={openSectionSheet}
-            >
-              <AppIcon name="add" size={16} />
-              Añadir sección
-            </button>
-          </div>
-
-          <div className="jn-onstage-sections">
+          <div className="jn-onstage-sheet-paper">
             {sections.map((sec, sIdx) => {
               const preset = PRESET_BY_TYPE[sec.tipo_seccion] ?? PRESET_BY_TYPE.otro;
               const isFocused = activeSectionIdx === sIdx;
@@ -723,7 +891,7 @@ export const ArrangementEditor = ({
               return (
                 <article
                   key={sec.uid}
-                  className={`jn-onstage-section-card ${isFocused && !previewMode ? 'is-focused' : ''}`}
+                  className={`jn-onstage-sheet-section ${isFocused && !previewMode ? 'is-focused' : ''}`}
                   onClick={() => setActiveSectionIdx(sIdx)}
                 >
                   <div className="jn-onstage-section-head">
@@ -778,7 +946,14 @@ export const ArrangementEditor = ({
                   </div>
 
                   {previewMode ? (
-                    renderChordProPreview(sec.texto)
+                    <>
+                      {renderChordProPreview(sec.texto)}
+                      {sec.indicaciones_seccion.trim() && (
+                        <p className="jn-onstage-ind-preview">
+                          ♪ {sec.indicaciones_seccion.trim()}
+                        </p>
+                      )}
+                    </>
                   ) : (
                     <>
                       <textarea
@@ -797,20 +972,23 @@ export const ArrangementEditor = ({
                         onChange={(e) => updateSection(sIdx, { texto: e.target.value })}
                         placeholder={
                           sec.tipo_seccion === 'instrumental' || sec.tipo_seccion === 'introduccion'
-                            ? '[C]  [G]  [Am]  [F]'
-                            : '[C]Escribe la letra y toca un acorde...'
+                            ? `[${primaryChord}]  [${secondaryChord}]  [${diatonicChords[4] ?? primaryChord}]`
+                            : `[${primaryChord}]Escribe la letra y toca un acorde abajo...`
                         }
                       />
-                      <input
-                        type="text"
-                        className="jn-onstage-ind-input"
-                        aria-label={`Indicaciones ${sec.etiqueta_seccion.trim() || `sección ${sIdx + 1}`}`}
-                        value={sec.indicaciones_seccion}
-                        onChange={(e) =>
-                          updateSection(sIdx, { indicaciones_seccion: e.target.value })
-                        }
-                        placeholder="Indicación opcional (ej. Solo piano y voz)"
-                      />
+                      <div className="jn-onstage-ind-wrap">
+                        <span className="jn-onstage-ind-icon" aria-hidden="true">♪</span>
+                        <input
+                          type="text"
+                          className="jn-onstage-ind-input"
+                          aria-label={`Indicaciones ${sec.etiqueta_seccion.trim() || `sección ${sIdx + 1}`}`}
+                          value={sec.indicaciones_seccion}
+                          onChange={(e) =>
+                            updateSection(sIdx, { indicaciones_seccion: e.target.value })
+                          }
+                          placeholder="Indicación opcional (ej. Solo piano y pad)"
+                        />
+                      </div>
                     </>
                   )}
 
@@ -822,20 +1000,18 @@ export const ArrangementEditor = ({
                 </article>
               );
             })}
+
+            <button
+              type="button"
+              className="jn-onstage-add-inline"
+              onClick={openSectionSheet}
+            >
+              <AppIcon name="add" size={18} />
+              Añadir sección
+            </button>
           </div>
 
-          {/* Botón flotante vista previa */}
-          <button
-            type="button"
-            className={`jn-onstage-eye-fab ${previewMode ? 'is-active' : ''}`}
-            aria-label={previewMode ? 'Volver a editar' : 'Vista previa de acordes'}
-            title={previewMode ? 'Volver a editar' : 'Vista previa de acordes'}
-            onClick={() => setPreviewMode((prev) => !prev)}
-          >
-            <AppIcon name={previewMode ? 'visibility_off' : 'visibility'} size={20} />
-          </button>
-
-          {/* Barra fija de acordes diatónicos */}
+          {/* Dock flotante oscuro de acordes diatónicos (sticky seguro sin bug de transform) */}
           {!previewMode && (
             <div className="jn-onstage-chordbar" role="toolbar" aria-label={`Acordes de ${keyLabel}`}>
               <span className="jn-onstage-chordbar-key st-mono">{keyLabel}</span>
@@ -860,23 +1036,43 @@ export const ArrangementEditor = ({
       {/* TAB: ESTRUCTURA */}
       {editorTab === 'estructura' && (
         <div className="jn-onstage-panel">
-          <div className="jn-onstage-content-hint">
-            <span>Reordena secciones y ajusta repeticiones.</span>
-            <button
-              type="button"
-              className="jn-onstage-add-pill"
-              onClick={openSectionSheet}
-            >
-              <AppIcon name="add" size={16} />
-              Añadir sección
-            </button>
-          </div>
+          {/* Roadmap visual nocturno */}
+          <section className="jn-onstage-roadmap" aria-label="Mapa de estructura">
+            <div className="jn-onstage-roadmap-kicker">ROADMAP · FLUJO</div>
+            <div className="jn-onstage-roadmap-track">
+              {sections.map((sec, sIdx) => {
+                const preset = PRESET_BY_TYPE[sec.tipo_seccion] ?? PRESET_BY_TYPE.otro;
+                const rep = getRepeatCount(sec.indicaciones_seccion);
+                return (
+                  <Fragment key={sec.uid}>
+                    {sIdx > 0 && (
+                      <span className="jn-onstage-roadmap-arrow" aria-hidden="true">→</span>
+                    )}
+                    <button
+                      type="button"
+                      className="jn-onstage-roadmap-pill st-mono"
+                      style={{ backgroundColor: preset.color }}
+                      onClick={() => jumpToEditSection(sIdx)}
+                      title={`Ir a ${sec.etiqueta_seccion || preset.label}`}
+                    >
+                      {preset.badge}
+                      {rep > 1 ? ` x${rep}` : ''}
+                    </button>
+                  </Fragment>
+                );
+              })}
+            </div>
+          </section>
 
-          <ol className="jn-onstage-struct-list" aria-label="Orden de secciones">
+          {/* Lista unificada con divisores hairline */}
+          <ol className="jn-onstage-struct-card" aria-label="Orden de secciones">
             {sections.map((sec, sIdx) => {
               const preset = PRESET_BY_TYPE[sec.tipo_seccion] ?? PRESET_BY_TYPE.otro;
               const repeatCount = getRepeatCount(sec.indicaciones_seccion);
               const linesCount = countLines(sec.texto);
+              const cleanNote = sec.indicaciones_seccion
+                .replace(/(?:^|\s)[x×]\d+(?=\s|$)/gi, ' ')
+                .trim();
 
               return (
                 <li key={sec.uid} className="jn-onstage-struct-row">
@@ -894,15 +1090,16 @@ export const ArrangementEditor = ({
                       </div>
                       <div className="jn-onstage-struct-meta">
                         {linesCount} {linesCount === 1 ? 'línea' : 'líneas'}
-                        {sec.indicaciones_seccion.trim()
-                          ? ` · ${sec.indicaciones_seccion.trim()}`
-                          : ''}
+                        {cleanNote ? ` · ${cleanNote}` : ''}
                       </div>
                     </div>
                   </div>
 
                   <div className="jn-onstage-struct-actions">
-                    <div className="jn-onstage-repeat-stepper" aria-label="Repeticiones">
+                    <div
+                      className={`jn-onstage-repeat-stepper ${repeatCount > 1 ? 'is-repeated' : ''}`}
+                      aria-label="Repeticiones"
+                    >
                       <button
                         type="button"
                         aria-label="Reducir repeticiones"
@@ -935,53 +1132,69 @@ export const ArrangementEditor = ({
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      className="jn-icon-bare"
-                      aria-label="Subir"
-                      onClick={() => moveSection(sIdx, -1)}
-                      disabled={sIdx === 0}
-                    >
-                      <AppIcon name="arrow_upward" size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="jn-icon-bare"
-                      aria-label="Bajar"
-                      onClick={() => moveSection(sIdx, 1)}
-                      disabled={sIdx === sections.length - 1}
-                    >
-                      <AppIcon name="arrow_downward" size={18} />
-                    </button>
+                    {sections.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="jn-icon-bare"
+                          aria-label="Subir"
+                          onClick={() => moveSection(sIdx, -1)}
+                          disabled={sIdx === 0}
+                        >
+                          <AppIcon name="arrow_upward" size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="jn-icon-bare"
+                          aria-label="Bajar"
+                          onClick={() => moveSection(sIdx, 1)}
+                          disabled={sIdx === sections.length - 1}
+                        >
+                          <AppIcon name="arrow_downward" size={16} />
+                        </button>
+                      </>
+                    )}
+
                     <button
                       type="button"
                       className="jn-icon-bare"
                       aria-label="Editar"
                       onClick={() => jumpToEditSection(sIdx)}
                     >
-                      <AppIcon name="edit" size={18} />
+                      <AppIcon name="edit" size={16} />
                     </button>
-                    <button
-                      type="button"
-                      className="jn-icon-bare jn-icon-bare--danger"
-                      aria-label="Quitar"
-                      onClick={() => removeSection(sIdx)}
-                      disabled={sections.length <= 1}
-                    >
-                      <AppIcon name="trash" size={18} />
-                    </button>
+
+                    {sections.length > 1 && (
+                      <button
+                        type="button"
+                        className="jn-icon-bare jn-icon-bare--danger"
+                        aria-label="Quitar"
+                        onClick={() => removeSection(sIdx)}
+                      >
+                        <AppIcon name="trash" size={16} />
+                      </button>
+                    )}
                   </div>
                 </li>
               );
             })}
           </ol>
+
+          <button
+            type="button"
+            className="jn-onstage-add-full"
+            onClick={openSectionSheet}
+          >
+            <AppIcon name="add" size={18} />
+            Añadir secciones
+          </button>
         </div>
       )}
 
       {/* Bottom Sheet: Añadir nuevas secciones */}
       <OverlayDialog
         open={sheetOpen}
-        title="Añadir nuevas secciones"
+        title="Añadir secciones"
         variant="sheet"
         onClose={() => setSheetOpen(false)}
       >
@@ -1017,7 +1230,7 @@ export const ArrangementEditor = ({
                     </span>
                     <span className="jn-onstage-sheet-item-label">{preset.label}</span>
                     <span className="jn-onstage-sheet-check" aria-hidden="true">
-                      {checked && <AppIcon name="check" size={16} />}
+                      {checked && <AppIcon name="check" size={15} />}
                     </span>
                   </button>
                 </li>
