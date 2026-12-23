@@ -6049,3 +6049,261 @@ button[aria-disabled='true'] {
 :root[data-theme="dark"] .jn-admin-link-item {
   border-color: rgba(255, 255, 255, 0.08);
 }
+
+/* === ADMINISTRACIÓN: TABS EQUIPO, AVISOS, ACTIVIDAD Y RESPALDOS === */
+
+.jn-admin-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jn-admin-count-pill,
+.jn-admin-id-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* Actividad */
+.jn-admin-audit-filter {
+  gap: 12px;
+  padding: 18px 20px;
+}
+
+.jn-admin-filter-grid {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jn-admin-audit-card {
+  padding: 8px 20px;
+}
+
+.jn-admin-audit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  min-width: 0;
+}
+
+.jn-admin-audit-row {
+  display: grid;
+  gap: 4px;
+  padding: 13px 0;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+.jn-admin-audit-row:first-child {
+  border-top: 0;
+}
+
+.jn-admin-audit-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.jn-admin-audit-action {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.jn-admin-entity-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 0.72rem;
+  font-weight: 650;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.jn-admin-audit-detail {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.jn-admin-audit-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* Equipo config */
+.jn-admin-team-card {
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.jn-admin-team-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.jn-admin-form-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.jn-admin-section-divider {
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.jn-admin-form-actions {
+  display: flex;
+  justify-content: stretch;
+  padding-top: 4px;
+}
+
+.jn-admin-save-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #0d1117;
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -12px rgba(13, 17, 23, 0.5);
+  transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-micro) var(--ease-out);
+}
+
+.jn-admin-save-pill:active {
+  transform: scale(0.98);
+}
+
+.jn-admin-save-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Scoped editorial polish for Avisos (CommunicationsPanel), Respaldos (BackupsPanel) & TeamDeleteSection */
+.jn-admin-subpanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-admin-subpanel .mmw-surface,
+.jn-admin-subpanel .surface,
+.jn-admin-subpanel .panel-card {
+  border: 0;
+  border-radius: 22px;
+  background: var(--surface-elevated);
+  padding: 18px 20px;
+  box-shadow: 0 10px 30px -14px rgba(10, 20, 40, 0.08), 0 1px 2px rgba(10, 20, 40, 0.04);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.jn-admin-subpanel .mmw-list {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.jn-admin-subpanel .mmw-list-row {
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--border-subtle);
+  background: transparent;
+  padding: 13px 0;
+  box-shadow: none;
+}
+
+.jn-admin-subpanel .mmw-list-row:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+
+.jn-admin-subpanel .mmw-list-row:last-child {
+  padding-bottom: 2px;
+}
+
+.jn-admin-subpanel .sub-form {
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+  background: var(--surface-subtle);
+  padding: 14px 16px;
+}
+
+.jn-admin-subpanel .status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.jn-admin-subpanel .status-metric {
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-subtle);
+}
+
+.jn-admin-subpanel .btn-primario,
+.jn-admin-subpanel .mmw-btn--primary {
+  border-radius: 999px;
+  background: #0d1117;
+  border-color: #0d1117;
+  color: #ffffff;
+}
+
+.jn-admin-subpanel .mmw-btn--secondary {
+  border-radius: 999px;
+}
+
+:root[data-theme="dark"] .jn-admin-save-pill,
+:root[data-theme="dark"] .jn-admin-subpanel .btn-primario,
+:root[data-theme="dark"] .jn-admin-subpanel .mmw-btn--primary {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #07162b;
+}
+
+:root[data-theme="dark"] .jn-admin-audit-row,
+:root[data-theme="dark"] .jn-admin-section-divider,
+:root[data-theme="dark"] .jn-admin-subpanel .mmw-list-row {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme="dark"] .jn-admin-subpanel .mmw-surface,
+:root[data-theme="dark"] .jn-admin-subpanel .surface,
+:root[data-theme="dark"] .jn-admin-subpanel .panel-card {
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.48);
+}

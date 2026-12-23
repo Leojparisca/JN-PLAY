@@ -14,17 +14,11 @@ import { CommunicationsPanel } from '../components/CommunicationsPanel';
 import { TeamDeleteSection } from '../components/TeamDeleteSection';
 import {
   AppIcon,
-  Button,
-  Chip,
   EmptyState,
-  FormSection,
   InlineNotice,
-  ListRow,
   LoadingState,
   SearchField,
-  SectionHeader,
   SelectField,
-  Surface,
   TextAreaField,
   TextField,
 } from '../design-system';
@@ -406,195 +400,209 @@ export function AdminPage({
       )}
 
       {tab === 'comunicaciones' && teamId && (
-        <CommunicationsPanel
-          teamId={teamId}
-          services={services}
-          communicationsService={communicationsService}
-          onNavigateToService={() => onNavigateMain('agenda')}
-          onDataChanged={async () => {
-            await loadOverviewAndLogs();
-            await onWorkspaceChanged(teamId);
-          }}
-        />
+        <div className="jn-admin-subpanel">
+          <CommunicationsPanel
+            teamId={teamId}
+            services={services}
+            communicationsService={communicationsService}
+            onNavigateToService={() => onNavigateMain('agenda')}
+            onDataChanged={async () => {
+              await loadOverviewAndLogs();
+              await onWorkspaceChanged(teamId);
+            }}
+          />
+        </div>
       )}
 
       {tab === 'auditoria' && teamId && (
-        <Surface variant="elevated" className="form-stack">
-          <SectionHeader
-            title="Historial de actividad local (append-only)"
-            subtitle="Registro acumulativo de eventos de negocio locales. Los registros históricos no se pueden editar ni eliminar."
-            action={<Chip className="num">{auditLogs.length} evento(s)</Chip>}
-          />
+        <div className="jn-admin-stack">
+          <section className="jn-admin-card jn-admin-audit-filter" aria-label="Filtros de actividad">
+            <div className="jn-admin-section-head">
+              <span className="jn-micro-label">Historial de actividad</span>
+              <span className="jn-admin-count-pill num">{auditLogs.length}</span>
+            </div>
+            <div className="jn-admin-filter-grid">
+              <SearchField
+                id="audit-search"
+                label="Buscar"
+                placeholder="Acción, tipo, ID o detalle…"
+                value={auditQuery}
+                onChange={(e) => setAuditQuery(e.target.value)}
+                onClear={() => setAuditQuery('')}
+              />
+              <div className="form-grid-2">
+                <SelectField
+                  id="audit-entity"
+                  label="Tipo de entidad"
+                  value={auditEntityFilter}
+                  onChange={(e) => setAuditEntityFilter(e.target.value)}
+                >
+                  <option value="">Todos</option>
+                  <option value="announcement">Anuncios</option>
+                  <option value="service">Servicios</option>
+                  <option value="assignment">Asignaciones</option>
+                  <option value="participation">Participaciones</option>
+                  <option value="membership">Integrantes</option>
+                  <option value="perfil_musical">Perfiles musicales</option>
+                  <option value="team">Configuración de equipo</option>
+                  <option value="backup">Respaldos</option>
+                </SelectField>
 
-          <div className="form-grid-3">
-            <SearchField
-              id="audit-search"
-              label="Buscar"
-              placeholder="Acción, tipo, ID o detalle…"
-              value={auditQuery}
-              onChange={(e) => setAuditQuery(e.target.value)}
-              onClear={() => setAuditQuery('')}
-            />
+                <SelectField
+                  id="audit-period"
+                  label="Periodo"
+                  value={String(auditDaysFilter)}
+                  onChange={(e) => setAuditDaysFilter(Number(e.target.value))}
+                >
+                  <option value="0">Todo el historial</option>
+                  <option value="7">Últimos 7 días</option>
+                  <option value="30">Últimos 30 días</option>
+                </SelectField>
+              </div>
+            </div>
+          </section>
 
-            <SelectField
-              id="audit-entity"
-              label="Tipo de entidad"
-              value={auditEntityFilter}
-              onChange={(e) => setAuditEntityFilter(e.target.value)}
-            >
-              <option value="">Todos</option>
-              <option value="announcement">Anuncios</option>
-              <option value="service">Servicios</option>
-              <option value="assignment">Asignaciones</option>
-              <option value="participation">Participaciones</option>
-              <option value="membership">Integrantes</option>
-              <option value="perfil_musical">Perfiles musicales</option>
-              <option value="team">Configuración de equipo</option>
-              <option value="backup">Respaldos</option>
-            </SelectField>
-
-            <SelectField
-              id="audit-period"
-              label="Periodo"
-              value={String(auditDaysFilter)}
-              onChange={(e) => setAuditDaysFilter(Number(e.target.value))}
-            >
-              <option value="0">Todo el historial</option>
-              <option value="7">Últimos 7 días</option>
-              <option value="30">Últimos 30 días</option>
-            </SelectField>
-          </div>
-
-          {auditLogs.length === 0 ? (
-            <EmptyState
-              title="Sin eventos coincidentes"
-              description="No hay eventos registrados que coincidan con los filtros seleccionados."
-            />
-          ) : (
-            <ul className="mmw-list">
-              {auditLogs.map((entry) => (
-                <ListRow
-                  key={entry.id}
-                  title={entry.accion}
-                  subtitle={
-                    Object.keys(entry.contexto).length > 0
-                      ? `Detalle: ${JSON.stringify(entry.contexto)}`
-                      : undefined
-                  }
-                  meta={
-                    <span className="num">
-                      {new Date(entry.created_at).toLocaleString('es')} · Origen:{' '}
-                      {entry.origen_evento} · Autor:{' '}
-                      {entry.actor_membership_id ?? 'Sin sesión autenticada (dispositivo local)'}
+          <section className="jn-admin-card jn-admin-audit-card" aria-label="Eventos registrados">
+            {auditLogs.length === 0 ? (
+              <EmptyState
+                title="Sin eventos coincidentes"
+                description="No hay eventos registrados que coincidan con los filtros seleccionados."
+              />
+            ) : (
+              <ul className="jn-admin-audit-list">
+                {auditLogs.map((entry) => (
+                  <li key={entry.id} className="jn-admin-audit-row">
+                    <div className="jn-admin-audit-top">
+                      <strong className="jn-admin-audit-action">{entry.accion}</strong>
+                      <span className="jn-admin-entity-pill">{entry.entidad_tipo}</span>
+                    </div>
+                    {Object.keys(entry.contexto).length > 0 && (
+                      <p className="jn-admin-audit-detail">
+                        {JSON.stringify(entry.contexto)}
+                      </p>
+                    )}
+                    <span className="jn-admin-audit-meta num">
+                      {new Date(entry.created_at).toLocaleString('es')} · {entry.origen_evento}
+                      {entry.actor_membership_id ? ` · ${entry.actor_membership_id}` : ''}
                     </span>
-                  }
-                  trailing={<Chip>{entry.entidad_tipo}</Chip>}
-                />
-              ))}
-            </ul>
-          )}
-        </Surface>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
 
       {tab === 'equipo' && overview && (
-        <Surface variant="elevated" className="mmw-form-surface">
-          <SectionHeader
-            title="Configuración local del equipo"
-            subtitle="Edita la ficha general del equipo activo. Su identificador permanece inmutable para preservar relaciones locales."
-          />
+        <div className="jn-admin-stack">
+          <section className="jn-admin-card jn-admin-team-card" aria-label="Configuración del equipo">
+            <div className="jn-admin-section-head">
+              <span className="jn-micro-label">Configuración del equipo</span>
+              <span className="jn-admin-id-pill st-mono" title="Identificador local (solo lectura)">
+                {overview.team.id.slice(0, 8)}
+              </span>
+            </div>
 
-          {teamSaveErrors.length > 0 && (
-            <InlineNotice tone="danger" role="alert">
-              <ul className="mmw-error-list">
-                {teamSaveErrors.map((msg) => (
-                  <li key={msg}>{msg}</li>
-                ))}
-              </ul>
-            </InlineNotice>
-          )}
-          {teamSaveFeedback && (
-            <InlineNotice tone="info" role="status">
-              {teamSaveFeedback}
-            </InlineNotice>
-          )}
+            {teamSaveErrors.length > 0 && (
+              <InlineNotice tone="danger" role="alert">
+                <ul className="mmw-error-list">
+                  {teamSaveErrors.map((msg) => (
+                    <li key={msg}>{msg}</li>
+                  ))}
+                </ul>
+              </InlineNotice>
+            )}
+            {teamSaveFeedback && (
+              <InlineNotice tone="info" role="status">
+                {teamSaveFeedback}
+              </InlineNotice>
+            )}
 
-          <form className="form-stack" onSubmit={handleSaveTeamConfig} noValidate>
-            <FormSection title="Identidad del equipo">
-              <TextField
-                id="cfg-team-id"
-                label="Identificador local (solo lectura)"
-                value={overview.team.id}
-                readOnly
-                disabled
-              />
-
-              <TextField
-                id="cfg-team-name"
-                label="Nombre del equipo"
-                required
-                value={teamNombre}
-                onChange={(e) => setTeamNombre(e.target.value)}
-                maxLength={100}
-              />
-
-              <TextAreaField
-                id="cfg-team-desc"
-                label="Descripción"
-                rows={3}
-                value={teamDescripcion}
-                onChange={(e) => setTeamDescripcion(e.target.value)}
-              />
-            </FormSection>
-
-            <FormSection title="Contacto y sede">
-              <div className="form-grid-2">
+            <form className="jn-admin-team-form" onSubmit={handleSaveTeamConfig} noValidate>
+              <div className="jn-admin-form-group">
+                <span className="jn-micro-label">Identidad</span>
                 <TextField
-                  id="cfg-team-dir"
-                  label="Dirección / sede"
-                  value={teamDireccion}
-                  onChange={(e) => setTeamDireccion(e.target.value)}
-                  maxLength={180}
+                  id="cfg-team-id"
+                  label="Identificador local (solo lectura)"
+                  value={overview.team.id}
+                  readOnly
+                  disabled
                 />
                 <TextField
-                  id="cfg-team-tel"
-                  label="Teléfono de contacto"
-                  value={teamTelefono}
-                  onChange={(e) => setTeamTelefono(e.target.value)}
-                  maxLength={40}
+                  id="cfg-team-name"
+                  label="Nombre del equipo"
+                  required
+                  value={teamNombre}
+                  onChange={(e) => setTeamNombre(e.target.value)}
+                  maxLength={100}
+                />
+                <TextAreaField
+                  id="cfg-team-desc"
+                  label="Descripción"
+                  rows={3}
+                  value={teamDescripcion}
+                  onChange={(e) => setTeamDescripcion(e.target.value)}
                 />
               </div>
-            </FormSection>
 
-            <div className="form-actions">
-              <Button type="submit" variant="primary" loading={savingTeam}>
-                {savingTeam ? 'Guardando…' : 'Guardar configuración'}
-              </Button>
-            </div>
-          </form>
-        </Surface>
+              <div className="jn-admin-section-divider" aria-hidden="true" />
+
+              <div className="jn-admin-form-group">
+                <span className="jn-micro-label">Contacto y sede</span>
+                <div className="form-grid-2">
+                  <TextField
+                    id="cfg-team-dir"
+                    label="Dirección / sede"
+                    value={teamDireccion}
+                    onChange={(e) => setTeamDireccion(e.target.value)}
+                    maxLength={180}
+                  />
+                  <TextField
+                    id="cfg-team-tel"
+                    label="Teléfono de contacto"
+                    value={teamTelefono}
+                    onChange={(e) => setTeamTelefono(e.target.value)}
+                    maxLength={40}
+                  />
+                </div>
+              </div>
+
+              <div className="jn-admin-form-actions">
+                <button type="submit" className="jn-admin-save-pill" disabled={savingTeam}>
+                  {savingTeam ? 'Guardando…' : 'Guardar configuración'}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
       )}
 
       {tab === 'respaldos' && (
-        <BackupsPanel
-          activeTeamId={teamId}
-          lastBackup={overview?.lastBackup ?? null}
-          adminService={adminService}
-          canFullBackup={
-            !activeRemoteMembership ||
-            canPerformPermissionAction('team:full_backup', {
-              membership: activeRemoteMembership,
-            })
-          }
-          onBackupChanged={loadOverviewAndLogs}
-          onRestored={async (nextActiveTeamId) => {
-            await onWorkspaceChanged(nextActiveTeamId);
-            await loadOverviewAndLogs();
-          }}
-        />
+        <div className="jn-admin-subpanel">
+          <BackupsPanel
+            activeTeamId={teamId}
+            lastBackup={overview?.lastBackup ?? null}
+            adminService={adminService}
+            canFullBackup={
+              !activeRemoteMembership ||
+              canPerformPermissionAction('team:full_backup', {
+                membership: activeRemoteMembership,
+              })
+            }
+            onBackupChanged={loadOverviewAndLogs}
+            onRestored={async (nextActiveTeamId) => {
+              await onWorkspaceChanged(nextActiveTeamId);
+              await loadOverviewAndLogs();
+            }}
+          />
+        </div>
       )}
       {tab === 'equipo' && overview && onDeleteTeam && activeRemoteMembership?.team_id === teamId &&
-        canPerformPermissionAction('team:delete', { membership: activeRemoteMembership }) &&
-        <TeamDeleteSection teamName={overview.team.nombre} onDelete={onDeleteTeam} />}
+        canPerformPermissionAction('team:delete', { membership: activeRemoteMembership }) && (
+          <div className="jn-admin-subpanel">
+            <TeamDeleteSection teamName={overview.team.nombre} onDelete={onDeleteTeam} />
+          </div>
+        )}
     </div>
   );
 }
