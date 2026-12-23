@@ -3781,7 +3781,10 @@ button[aria-disabled='true'] {
 /* === OnStage-style Song & Arrangement Editor (Premium Editorial) === */
 .jn-onstage-editor {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
   padding-bottom: 24px;
 }
 
@@ -3891,7 +3894,10 @@ button[aria-disabled='true'] {
 
 .jn-onstage-panel {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 /* Hero Console Card (Detalles) */
@@ -4182,11 +4188,17 @@ button[aria-disabled='true'] {
 /* Contenido: Open Editorial Chord Sheet */
 .jn-onstage-content-wrap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .jn-onstage-sheet-paper {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   padding: 6px 18px 14px;
   border-radius: 22px;
   background: var(--surface-elevated);
@@ -4397,6 +4409,9 @@ button[aria-disabled='true'] {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   padding: 9px 12px;
   border-radius: 18px;
   background: linear-gradient(135deg, #07162B 0%, #0D2342 100%);
@@ -4412,6 +4427,8 @@ button[aria-disabled='true'] {
 }
 
 .jn-onstage-chordbar-scroll {
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -4446,6 +4463,9 @@ button[aria-disabled='true'] {
 /* Estructura: Nocturnal Roadmap + Unified Hairline Card */
 .jn-onstage-roadmap {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 100%;
   gap: 10px;
   padding: 16px 18px;
   border-radius: 20px;
