@@ -103,7 +103,14 @@ export function createSyncEngineService(
           clave_idempotencia: op.clave_idempotencia ?? op.id,
         };
         if (op.entidad_tipo === 'song_resource' && op.operacion === 'create') {
-          resourceOps.push(enriched);
+          const waitingBackoff =
+            op.proximo_reintento_at !== undefined &&
+            Date.parse(op.proximo_reintento_at) > Date.now();
+          const exhaustedAutoRetries =
+            op.estado === 'error_recuperable' && (op.intentos ?? 0) >= MAX_AUTO_SYNC_RETRIES;
+          if (!waitingBackoff && !exhaustedAutoRetries) {
+            resourceOps.push(enriched);
+          }
         } else {
           sendable.push(enriched);
         }
@@ -146,11 +153,19 @@ export function createSyncEngineService(
         } catch (err) {
           const recoverable = isRecoverableNetworkError(err);
           const msg = err instanceof Error ? err.message : 'Error al subir recurso remoto.';
+          const nextAttempts = (resOp.intentos ?? 0) + 1;
+          const retryAt = new Date(
+            Date.now() + computeRetryBackoffMs(nextAttempts),
+          ).toISOString();
           await syncRepo.putPendingOperation({
             ...resOp,
             estado: recoverable ? 'error_recuperable' : 'rechazada_autorizacion',
-            intentos: (resOp.intentos ?? 0) + 1,
-            ultimo_error: msg,
+            intentos: nextAttempts,
+            ultimo_error:
+              recoverable && nextAttempts >= MAX_AUTO_SYNC_RETRIES
+                ? `${msg} (Límite de reintentos automáticos alcanzado; archivo conservado para reintento manual)`
+                : msg,
+            proximo_reintento_at: recoverable ? retryAt : undefined,
           });
           if (recoverable) {
             recoverableErrors += 1;

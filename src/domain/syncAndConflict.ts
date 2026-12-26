@@ -160,14 +160,11 @@ export async function generateSecureInvitationToken(): Promise<{
   rawToken: string;
   tokenHash: string;
 }> {
-  const rawBytes = new Uint8Array(24);
-  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
-    crypto.getRandomValues(rawBytes);
-  } else {
-    for (let i = 0; i < rawBytes.length; i += 1) {
-      rawBytes[i] = Math.floor(Math.random() * 256);
-    }
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') {
+    throw new Error('Generador criptográfico seguro (crypto.getRandomValues) no disponible en este entorno.');
   }
+  const rawBytes = new Uint8Array(24);
+  crypto.getRandomValues(rawBytes);
   const rawToken = Array.from(rawBytes)
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');

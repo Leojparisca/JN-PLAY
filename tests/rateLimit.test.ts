@@ -18,4 +18,16 @@ describe('Límites de acciones', () => {
     expect(friendlyRateLimitError('RATE_LIMIT_EXCEEDED: error')).toContain('Espera');
     expect(friendlyRateLimitError('Otro error')).toBe('Otro error');
   });
+
+  it('consolida bajo jn-play:rate y poda entradas expiradas de localStorage', () => {
+    localStorage.clear();
+    expect(acquireRateLimit('participation', 'm1:asg-old', 5000, 1, 1000)).toBe(true);
+    expect(localStorage.getItem('jn-play:rate:participation:m1:asg-old')).toBeNull();
+    expect(localStorage.getItem('jn-play:rate')).not.toBeNull();
+
+    expect(acquireRateLimit('participation', 'm1:asg-new', 5000, 1, 7000)).toBe(true);
+    const stored = JSON.parse(localStorage.getItem('jn-play:rate') ?? '{}') as Record<string, unknown>;
+    expect(stored['participation:m1:asg-old']).toBeUndefined();
+    expect(stored['participation:m1:asg-new']).toBeDefined();
+  });
 });

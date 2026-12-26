@@ -10,6 +10,10 @@ import { createTeamService } from '../src/application/teamService';
 import { createWorkspaceService } from '../src/application/workspaceService';
 import { Membership, Service, SetlistVersion } from '../src/domain/models';
 import { canPerformPermissionAction } from '../src/domain/permissions';
+import {
+  MAX_AUTO_SYNC_RETRIES,
+  generateSecureInvitationToken,
+} from '../src/domain/syncAndConflict';
 import { createCommunicationsAndAuditRepositories } from '../src/infrastructure/idb/communicationsAndAuditRepository';
 import { closeAllDbConnections, getJnPlayDb } from '../src/infrastructure/idb/db';
 import { createIndexedDbRepositories } from '../src/infrastructure/idb/repositories';
@@ -672,5 +676,94 @@ describe('Tareas 1–4: Caché global de avatar, Borrado permanente, Confirmaci�
       await screen.findByText(/Versión seleccionada: v1 · Instantánea local/i),
     ).toBeDefined();
     expect((screen.getByLabelText(/Título \*/i) as HTMLInputElement).value).toBe('Ensayo Especial');
+  });
+
+  it('rechaza generar token de invitación si crypto.getRandomValues no está disponible', async () => {
+    vi.stubGlobal('crypto', { subtle: crypto.subtle });
+    try {
+      await expect(generateSecureInvitationToken()).rejects.toThrow(/crypto\.getRandomValues/i);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('aplica backoff, ventana proximo_reintento_at y MAX_AUTO_SYNC_RETRIES a resourceOps recuperables', async () => {
+    const app = buildDeviceApp(makeDb('res-backoff'));
+    const team = await app.workspaceService.createLocalTeam('Equipo Recursos');
+    const song = await app.songService.createSong({
+      team_id: team.id,
+      titulo: 'Cántico Backoff',
+      tonalidad_original_raiz: 'C',
+      tonalidad_original_modo: 'mayor',
+    });
+
+    const uploadSongResource = vi.fn(async () => {
+      throw new Error('network timeout');
+    });
+    const gwStub = {
+      getSession: vi.fn(async () => ({ userId: 'u1', email: 'u1@test.org' })),
+      pushSyncBatch: vi.fn(async (_teamId, ops) =>
+        ops.map((o: { id: string }) => ({
+          operation_id: o.id,
+          outcome: 'applied',
+          persisted: true,
+          resulting_revision: 1,
+        })),
+      ),
+      uploadSongResource,
+      pullSyncChanges: vi.fn(async () => ({
+        next_cursor: 1,
+        songs: [],
+        arrangements: [],
+        setlists: [],
+        setlist_versions: [],
+        services: [],
+        assignments: [],
+        participations: [],
+        announcements: [],
+        notifications: [],
+        sync_conflicts: [],
+      })),
+    } as unknown as RemoteBackendGateway;
+
+    // Primero sincronizar la canción padre para desbloquear la dependencia del recurso
+    await app.syncEngine.synchronizeTeam(gwStub, team.id, { isOnline: true });
+
+    await app.resourceService.addResource({
+      teamId: team.id,
+      songId: song.id,
+      tipo: 'pdf',
+      filename: 'guia.pdf',
+      mimeType: 'application/pdf',
+      bytes: new TextEncoder().encode('%PDF-1.4').buffer,
+      actorMembershipId: null,
+      gateway: gwStub,
+      isOnline: false,
+      keepOfflineCopy: true,
+    });
+
+    const first = await app.syncEngine.synchronizeTeam(gwStub, team.id, { isOnline: true });
+    expect(first.recoverableErrors).toBe(1);
+    expect(uploadSongResource).toHaveBeenCalledTimes(1);
+
+    const opsAfter1 = await app.syncEngine.listOperations(team.id);
+    const resOp1 = opsAfter1.find((o) => o.entidad_tipo === 'song_resource');
+    expect(resOp1?.estado).toBe('error_recuperable');
+    expect(resOp1?.intentos).toBe(1);
+    expect(resOp1?.proximo_reintento_at).toBeDefined();
+
+    // Dentro de la ventana proximo_reintento_at NO vuelve a intentar subir
+    const withinWindow = await app.syncEngine.synchronizeTeam(gwStub, team.id, { isOnline: true });
+    expect(withinWindow.recoverableErrors).toBe(0);
+    expect(uploadSongResource).toHaveBeenCalledTimes(1);
+
+    // Al alcanzar MAX_AUTO_SYNC_RETRIES incluso vencida la ventana, detiene reintentos automáticos
+    await app.syncRepos.putPendingOperation({
+      ...resOp1!,
+      intentos: MAX_AUTO_SYNC_RETRIES,
+      proximo_reintento_at: new Date(Date.now() - 1000).toISOString(),
+    });
+    await app.syncEngine.synchronizeTeam(gwStub, team.id, { isOnline: true });
+    expect(uploadSongResource).toHaveBeenCalledTimes(1);
   });
 });

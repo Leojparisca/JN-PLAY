@@ -1,5 +1,5 @@
 import { registerParticipationFromUI } from '../../application/participationActions';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createAdminAndBackupService } from '../../application/adminAndBackupService';
 import { createAgendaService } from '../../application/agendaService';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
@@ -45,20 +45,28 @@ import {
   readSectionFromHash,
   writeSectionToHash,
 } from '../navigation';
-import { AccountAndSyncPanel } from '../components/AccountAndSyncPanel';
-import { AppIcon, IconName, TextField } from '../design-system';
+import { AppIcon, IconName, LoadingState, TextField } from '../design-system';
 import { UserAvatarMenu } from './UserAvatarMenu';
 import { formatLocalIsoDate } from '../../domain/agendaDates';
-import { AdminPage, AdminSectionTab } from '../pages/AdminPage';
+import type { AdminSectionTab } from '../pages/AdminPage';
 import { AgendaPage } from '../pages/AgendaPage';
 import { HomePage } from '../pages/HomePage';
 import { SetlistsPage } from '../pages/SetlistsPage';
 import { SongsPage } from '../pages/SongsPage';
-import { StageModeView } from '../pages/StageModeView';
 import { TeamPage } from '../pages/TeamPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { NotificationPage } from '../pages/NotificationPage';
 import { CommunicationsPanel } from './CommunicationsPanel';
+
+const AccountAndSyncPanel = lazy(() =>
+  import('./AccountAndSyncPanel').then((m) => ({ default: m.AccountAndSyncPanel })),
+);
+const AdminPage = lazy(() =>
+  import('../pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+const StageModeView = lazy(() =>
+  import('../pages/StageModeView').then((m) => ({ default: m.StageModeView })),
+);
 import { useNotificationInbox } from '../hooks/useNotificationInbox';
 import { retryFailedProfilePhotos } from '../hooks/useProfilePhoto';
 import { canPerformPermissionAction } from '../../domain/permissions';
@@ -815,14 +823,16 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
 
   if (stageVersionId && workspace?.activeTeam) {
     return (
-      <StageModeView
-        versionId={stageVersionId}
-        teamId={workspace.activeTeam.id}
-        setlistService={setlistService}
-        isOnline={isOnline}
-        userRole={activeRemoteMembership?.rol ?? null}
-        onExit={() => setStageVersionId(null)}
-      />
+      <Suspense fallback={<div className="stage-shell stage-loading"><LoadingState label="Cargando Modo escenario…" /></div>}>
+        <StageModeView
+          versionId={stageVersionId}
+          teamId={workspace.activeTeam.id}
+          setlistService={setlistService}
+          isOnline={isOnline}
+          userRole={activeRemoteMembership?.rol ?? null}
+          onExit={() => setStageVersionId(null)}
+        />
+      </Suspense>
     );
   }
 
@@ -1191,7 +1201,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               }
               className="jn-view-enter"
             >
-              {showAccountAndSync ? (
+              <Suspense fallback={<LoadingState label="Cargando módulo…" />}>
+                {showAccountAndSync ? (
               <AccountAndSyncPanel
                 gateway={configuredRemote.gateway}
                 configurationError={configuredRemote.configurationError}
@@ -1500,6 +1511,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               )}
               </>
             )}
+              </Suspense>
             </div>
           ) : null}
         </main>
