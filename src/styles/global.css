@@ -4878,6 +4878,7 @@ button[aria-disabled='true'] {
 }
 
 .jn-profile-hero-progress > .surface,
+.jn-profile-hero-progress > .mmw-surface,
 .jn-profile-hero-progress > div {
   background: transparent;
   border: 0;
