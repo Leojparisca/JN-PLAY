@@ -271,7 +271,7 @@ export function ProfilePage({
           </section>
 
           {editing && (
-            <form className="jn-profile-card jn-profile-edit-form" onSubmit={save}>
+            <form className="jn-profile-card jn-profile-edit-form jn-reveal" onSubmit={save}>
               <div className="jn-profile-edit-header">
                 <strong className="jn-profile-edit-title">Editar perfil</strong>
                 <button

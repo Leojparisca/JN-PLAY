@@ -133,19 +133,30 @@ export const StageModeView = ({
 
   const items = snapshot?.items ?? [];
   const currentItem = items[currentIndex];
+  const [songNavDir, setSongNavDir] = useState<'next' | 'prev' | null>(null);
+  const [transposeDir, setTransposeDir] = useState<'up' | 'down'>('up');
+  const [transposeTick, setTransposeTick] = useState(0);
+  const [chordsFlash, setChordsFlash] = useState(false);
+
+  useEffect(() => {
+    if (!chordsFlash) return;
+    const t = window.setTimeout(() => setChordsFlash(false), 180);
+    return () => window.clearTimeout(t);
+  }, [chordsFlash]);
 
   const selectSongAt = useCallback(
     (nextIndex: number) => {
       if (nextIndex < 0 || nextIndex >= items.length) return;
       setScrollState('stopped');
       scrollRemainderRef.current = 0;
+      setSongNavDir(nextIndex > currentIndex ? 'next' : nextIndex < currentIndex ? 'prev' : null);
       setCurrentIndex(nextIndex);
       setShowSongDrawer(false);
       if (scrollAreaRef.current) {
         scrollAreaRef.current.scrollTop = 0;
       }
     },
-    [items.length],
+    [currentIndex, items.length],
   );
 
   // Autodesplazamiento sobre el área musical únicamente
@@ -272,6 +283,9 @@ export const StageModeView = ({
     ];
     const idx = chromatic.findIndex((n) => calculateSemitones(n, activeKeyRoot) === 0);
     const nextIdx = (((idx >= 0 ? idx : 0) + delta) % 12 + 12) % 12;
+    setTransposeDir(delta >= 0 ? 'up' : 'down');
+    setTransposeTick((prev) => prev + 1);
+    setChordsFlash(true);
     setKeyOverrides((prev) => ({ ...prev, [currentItem.id]: chromatic[nextIdx] }));
   };
 
@@ -288,7 +302,14 @@ export const StageModeView = ({
         }}>← Salir</button>
         <div className="stage-current-title">
           <h1 title={snap.song_titulo}>{snap.song_titulo}</h1>
-          <span className="meta-pill">{activeKeyRoot}{currentItem.tonalidad_modo === 'menor' ? 'm' : ''}</span>
+          <span
+            key={transposeTick}
+            className={`meta-pill${
+              transposeTick > 0 ? ` jn-transpose-key jn-dir-${transposeDir}` : ''
+            }`}
+          >
+            {activeKeyRoot}{currentItem.tonalidad_modo === 'menor' ? 'm' : ''}
+          </span>
         </div>
         <button type="button" className="btn-secundario stage-header-button" aria-expanded={settingsOpen}
           onClick={() => setSettingsOpen(true)}>⚙ Ajustes</button>
@@ -551,17 +572,24 @@ export const StageModeView = ({
           </nav>
         )}
 
-        <SongSheet
-          secciones={snap.secciones}
-          baseRoot={snap.arrangement_tonalidad_base_raiz}
-          baseMode={snap.arrangement_tonalidad_base_modo}
-          targetRoot={activeKeyRoot}
-          preference={prefs.accidentalPreference}
-          fontSizePx={prefs.fontSizePx}
-          showChords={effectiveShowChords}
-          columns={prefs.columns ?? 1}
-          variant="stage"
-        />
+        <div
+          key={currentItem.id}
+          className={`stage-song-stage${songNavDir ? ` is-${songNavDir}` : ''}${
+            chordsFlash ? ' is-chords-flash' : ''
+          }`}
+        >
+          <SongSheet
+            secciones={snap.secciones}
+            baseRoot={snap.arrangement_tonalidad_base_raiz}
+            baseMode={snap.arrangement_tonalidad_base_modo}
+            targetRoot={activeKeyRoot}
+            preference={prefs.accidentalPreference}
+            fontSizePx={prefs.fontSizePx}
+            showChords={effectiveShowChords}
+            columns={prefs.columns ?? 1}
+            variant="stage"
+          />
+        </div>
       </main>
       {items.length > 1 && <footer className="stage-song-navigation">
         <button type="button" disabled={currentIndex === 0} onClick={() => selectSongAt(currentIndex - 1)}>‹ Anterior</button>

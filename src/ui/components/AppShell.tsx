@@ -423,6 +423,19 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     return () => window.removeEventListener('online', retry);
   }, [isOnline, activeRemoteMembership?.id, configuredRemote.gateway]);
   const unreadNotificationsCount = inbox.unread;
+  const prevUnreadRef = useRef(unreadNotificationsCount);
+  const [bellRinging, setBellRinging] = useState(false);
+
+  useEffect(() => {
+    const prev = prevUnreadRef.current;
+    prevUnreadRef.current = unreadNotificationsCount;
+    if (unreadNotificationsCount > prev) {
+      setBellRinging(true);
+      const t = window.setTimeout(() => setBellRinging(false), 500);
+      return () => window.clearTimeout(t);
+    }
+    return undefined;
+  }, [unreadNotificationsCount]);
   const canAdminTeam = canPerformPermissionAction('team:admin_config', { membership: activeRemoteMembership });
   const profileUser = remoteTeams.find(t => t.membership.id === activeRemoteMembership?.id)?.appUser ?? accountUser;
   const updateProfileUser = (user: User) => {
@@ -1044,7 +1057,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               )}
               <button
                 type="button"
-                className="notification-bell"
+                className={`notification-bell${bellRinging ? ' is-ringing' : ''}`}
                 aria-label={`Notificaciones sin leer: ${unreadNotificationsCount}`}
                 onClick={() => {
                   setShowAccountAndSync(false);

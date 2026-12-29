@@ -100,6 +100,7 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
       c.service_id === serviceId && c.membership_id === id && c.song_id === s.song_id && c.practicada))).length;
     const totalAssigned = assignedIds.length;
     const pct = totalAssigned > 0 ? Math.max(0, Math.min(1, ready / totalAssigned)) : 0;
+    const isComplete = totalAssigned > 0 && ready === totalAssigned;
     const radius = 26;
     const circumference = 2 * Math.PI * radius;
     const offset = circumference * (1 - pct);
@@ -114,7 +115,7 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
               <svg className="jn-prep-ring" width="66" height="66" viewBox="0 0 66 66" aria-hidden="true">
                 <circle className="jn-prep-ring-track" cx="33" cy="33" r={radius} strokeWidth="5.5" fill="none" />
                 <circle
-                  className="jn-prep-ring-fill"
+                  className={`jn-prep-ring-fill${isComplete ? ' is-complete' : ''}`}
                   cx="33"
                   cy="33"
                   r={radius}
@@ -142,16 +143,22 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
               <span className="st-mono">{practicedCount}/{data.songs.length}</span>
             </div>
             <div className="jn-prep-bento-checks">
-              {[...data.songs].sort((a, b) => a.posicion - b.posicion).map(s => (
-                <label key={s.id} className="jn-prep-check">
-                  <input
-                    type="checkbox"
-                    checked={checked(s.song_id)}
-                    onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))}
-                  />
-                  <span>{s.snapshot_contenido_musical.song_titulo}</span>
-                </label>
-              ))}
+              {[...data.songs].sort((a, b) => a.posicion - b.posicion).map(s => {
+                const isChecked = checked(s.song_id);
+                return (
+                  <label key={s.id} className="jn-prep-check">
+                    <input
+                      type="checkbox"
+                      className="jn-prep-checkbox"
+                      checked={isChecked}
+                      onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))}
+                    />
+                    <span className={`jn-prep-check-label${isChecked ? ' is-checked' : ''}`}>
+                      {s.snapshot_contenido_musical.song_titulo}
+                    </span>
+                  </label>
+                );
+              })}
             </div>
           </div>
         )}

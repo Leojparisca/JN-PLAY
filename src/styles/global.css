@@ -1221,7 +1221,7 @@ button[aria-disabled='true'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 12px;
 }
 
 .onstage-header-trigger {
@@ -1256,6 +1256,7 @@ button[aria-disabled='true'] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  margin-left: auto;
   width: 44px;
   height: 44px;
   border-radius: var(--radius-pill);
@@ -2598,7 +2599,17 @@ button[aria-disabled='true'] {
 
 .jn-prep-ring-fill {
   stroke: #60a5fa;
-  transition: stroke-dashoffset 280ms ease;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1), stroke 280ms ease;
+}
+
+.jn-prep-ring-fill.is-complete {
+  stroke: #34d399;
+  animation: jn-ring-complete 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes jn-ring-complete {
+  0%, 100% { transform: rotate(-90deg) scale(1); }
+  50% { transform: rotate(-90deg) scale(1.06); }
 }
 
 .jn-prep-bento-metrics {
@@ -2646,6 +2657,32 @@ button[aria-disabled='true'] {
   font-size: 14px;
   color: #f1f5f9;
   cursor: pointer;
+}
+
+.jn-prep-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #60a5fa;
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.jn-prep-checkbox:checked {
+  animation: jn-check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes jn-check-pop {
+  0% { transform: scale(0.9); }
+  55% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+
+.jn-prep-check-label {
+  transition: opacity 180ms ease, color 180ms ease;
+}
+
+.jn-prep-check-label.is-checked {
+  opacity: 0.6;
+  text-decoration: line-through;
 }
 
 .jn-prep-bento-msg {
@@ -7413,9 +7450,11 @@ button[aria-disabled='true'] {
 
 /* 3. Contador tipo odómetro junto al selector de filtros en Canciones */
 .onstage-header-filter-group {
+  flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -7607,7 +7646,20 @@ button[aria-disabled='true'] {
   .jn-btn-spinner,
   .jn-odometer-num,
   .jn-morph-btn.is-error,
-  .jn-upload-pill.is-error {
+  .jn-upload-pill.is-error,
+  .app-nav-mobile .nav-tab-active svg,
+  .jn-transpose-key,
+  .jn-dir-up .chord-cell,
+  .jn-dir-down .chord-cell,
+  .jn-chords-dir-up .chord-cell,
+  .jn-chords-dir-down .chord-cell,
+  .stage-song-stage,
+  .stage-song-stage.is-chords-flash .chord-cell,
+  .jn-prep-ring-fill.is-complete,
+  .jn-prep-checkbox:checked,
+  .notification-bell.is-ringing svg,
+  .notification-bell.is-ringing .notif-badge,
+  .jn-reveal {
     animation: none !important;
   }
 
@@ -7617,7 +7669,158 @@ button[aria-disabled='true'] {
   .jn-theme-option svg,
   .jn-stage-theme-thumb,
   .mmw-chip,
-  .jn-seg-tab {
+  .jn-seg-tab,
+  .jn-prep-ring-fill,
+  .jn-prep-checkbox,
+  .jn-prep-check-label,
+  .jn-plus-toggle svg,
+  .jn-home-duty-card,
+  .jn-home-upcoming-card,
+  .onstage-song-row,
+  .jn-setlist-tile,
+  .jn-agenda-event-card,
+  .jn-agenda-day-card,
+  .mmw-btn--primary,
+  .jn-home-duty-btn-primary,
+  .jn-auth-submit-pill,
+  .jn-team-invite-btn,
+  .jn-agenda-new-pill {
     transition: none !important;
   }
+}
+
+/* ==========================================================================
+   Fases 1–3 — Tacto nativo, repertorio direccional y detalles signature
+   ========================================================================== */
+
+/* Fase 1.1: Micro-compresión táctil (:active) */
+.jn-home-duty-card,
+.jn-home-upcoming-card,
+.onstage-song-row,
+.jn-setlist-tile,
+.jn-agenda-event-card,
+.jn-agenda-day-card,
+.mmw-btn--primary,
+.jn-home-duty-btn-primary,
+.jn-auth-submit-pill,
+.jn-team-invite-btn,
+.jn-agenda-new-pill {
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.jn-home-duty-card:active,
+.jn-home-upcoming-card:active,
+.onstage-song-row:active,
+.jn-setlist-tile:active,
+.jn-agenda-event-card:active,
+.jn-agenda-day-card:active,
+.mmw-btn--primary:active:not(:disabled),
+.jn-home-duty-btn-primary:active:not(:disabled),
+.jn-auth-submit-pill:active:not(:disabled),
+.jn-team-invite-btn:active:not(:disabled),
+.jn-agenda-new-pill:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Fase 1.2: Barra inferior viva */
+.app-nav-mobile .nav-tab {
+  transition: color 180ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.app-nav-mobile .nav-tab-active svg,
+.nav-btn-active svg {
+  animation: jn-nav-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes jn-nav-pop {
+  0% { transform: scale(0.92); }
+  55% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+/* Fase 1.3: Botón + con rotación a x */
+.jn-plus-toggle svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.jn-plus-toggle.is-open svg {
+  transform: rotate(45deg);
+}
+
+/* Fase 2.4: Transposición direccional */
+.jn-transpose-key.jn-dir-up {
+  animation: jn-transpose-up 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jn-transpose-key.jn-dir-down {
+  animation: jn-transpose-down 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.jn-chords-dir-up .chord-cell,
+.jn-chords-dir-down .chord-cell,
+.stage-song-stage.is-chords-flash .chord-cell {
+  animation: jn-chord-flash 180ms ease;
+}
+
+@keyframes jn-transpose-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes jn-transpose-down {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes jn-chord-flash {
+  0% { opacity: 0.45; }
+  50% { opacity: 1; color: var(--accent-primary, #60a5fa); }
+  100% { opacity: 1; }
+}
+
+/* Fase 2.6: Cambio direccional de canción en Modo Escenario */
+.stage-song-stage.is-next {
+  animation: jn-stage-next 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stage-song-stage.is-prev {
+  animation: jn-stage-prev 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes jn-stage-next {
+  from { opacity: 0; transform: translateX(14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes jn-stage-prev {
+  from { opacity: 0; transform: translateX(-14px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Fase 3.7: Campana de notificaciones viva */
+.notification-bell.is-ringing svg {
+  transform-origin: top center;
+  animation: jn-bell-ring 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.notification-bell.is-ringing .notif-badge {
+  animation: jn-nav-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes jn-bell-ring {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(10deg); }
+  65% { transform: rotate(-10deg); }
+}
+
+/* Fase 3.8: Despliegue fluido de paneles y formularios */
+.jn-reveal {
+  animation: jn-reveal 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes jn-reveal {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }

@@ -1614,7 +1614,7 @@ export const SetlistsPage = ({
         {canManage && (
           <button
             type="button"
-            className="jn-team-invite-btn"
+            className="jn-team-invite-btn jn-plus-toggle"
             aria-label="+ Crear setlist"
             onClick={() => {
               setError(null);

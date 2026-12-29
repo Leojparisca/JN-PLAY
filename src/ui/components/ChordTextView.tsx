@@ -230,6 +230,8 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
   const [targetRoot, setTargetRoot] = useState<NoteRoot>(
     initialTargetRoot ?? arrangement.tonalidad_base_raiz,
   );
+  const [transposeDir, setTransposeDir] = useState<'up' | 'down'>('up');
+  const [transposeTick, setTransposeTick] = useState(0);
   const [preference, setPreference] = useState<AccidentalPreference>(
     arrangement.preferencia_alteraciones,
   );
@@ -258,6 +260,8 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
     ];
     const baseIdx = chromatic.findIndex((n) => calculateSemitones(n, targetRoot) === 0);
     const nextIdx = (((baseIdx >= 0 ? baseIdx : 0) + delta) % 12 + 12) % 12;
+    setTransposeDir(delta >= 0 ? 'up' : 'down');
+    setTransposeTick((prev) => prev + 1);
     setTargetRoot(chromatic[nextIdx]);
   };
 
@@ -277,7 +281,13 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
                 −
               </button>
 
-              <label className="jn-chord-key-pill" htmlFor="transpose-key-select">
+              <label
+                key={transposeTick}
+                className={`jn-chord-key-pill${
+                  transposeTick > 0 ? ` jn-transpose-key jn-dir-${transposeDir}` : ''
+                }`}
+                htmlFor="transpose-key-select"
+              >
                 <span className="jn-chord-key-label">Tono</span>
                 <select
                   id="transpose-key-select"
@@ -390,15 +400,17 @@ export const ChordTextView = ({ arrangement, initialTargetRoot, showChords = tru
         <p className="arrangement-notes">{arrangement.notas_musicales}</p>
       )}
 
-      <SongSheet
-        secciones={arrangement.secciones}
-        baseRoot={arrangement.tonalidad_base_raiz}
-        baseMode={arrangement.tonalidad_base_modo}
-        targetRoot={targetRoot}
-        preference={preference}
-        fontSizePx={fontSizePx}
-        showChords={showChords}
-      />
+      <div className={transposeTick > 0 ? `jn-chords-dir-${transposeDir}` : undefined}>
+        <SongSheet
+          secciones={arrangement.secciones}
+          baseRoot={arrangement.tonalidad_base_raiz}
+          baseMode={arrangement.tonalidad_base_modo}
+          targetRoot={targetRoot}
+          preference={preference}
+          fontSizePx={fontSizePx}
+          showChords={showChords}
+        />
+      </div>
     </div>
   );
 };

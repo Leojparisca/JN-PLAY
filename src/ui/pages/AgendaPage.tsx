@@ -1102,7 +1102,7 @@ export const AgendaPage = ({
 
                           {assignment.estado === 'aceptada' && (
                             decliningAssignmentId === assignment.id ? (
-                              <div className="form-stack">
+                              <div className="form-stack jn-reveal">
                                 <TextField
                                   id={`decline-reason-${assignment.id}`}
                                   label="Motivo de la ausencia"
@@ -1197,7 +1197,7 @@ export const AgendaPage = ({
                           </Button>
 
                           {historyOpen && (
-                            <ul className="tag-list">
+                            <ul className="tag-list jn-reveal">
                               {participations.map((p) => (
                                 <li key={p.id}>
                                   <Chip>
@@ -1329,7 +1329,7 @@ export const AgendaPage = ({
         {canManageServices && (
           <button
             type="button"
-            className="jn-agenda-new-pill"
+            className="jn-agenda-new-pill jn-plus-toggle"
             aria-label="+ Nuevo servicio"
             onClick={() => {
               setError(null);

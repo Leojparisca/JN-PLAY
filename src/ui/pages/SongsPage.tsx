@@ -711,7 +711,7 @@ export const SongsPage = ({
         {canWriteSongs ? (
           <button
             type="button"
-            className="onstage-circle-add"
+            className={`onstage-circle-add jn-plus-toggle${filterSheetOpen ? ' is-open' : ''}`}
             aria-label="+ Nueva canción"
             title="Nueva canción"
             onClick={() => setView({ mode: 'create' })}
