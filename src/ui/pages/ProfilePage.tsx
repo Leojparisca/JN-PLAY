@@ -75,8 +75,21 @@ export function ProfilePage({
   const [phone, setPhone] = useState('');
   const [photo, setPhoto] = useState<File | null | undefined>();
   const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | undefined>();
   const photoMorph = useMorphFeedback();
   const photoRequest = useRef(0);
+
+  useEffect(() => {
+    if (!(photo instanceof File)) {
+      setPhotoPreviewUrl(undefined);
+      return;
+    }
+    const objectUrl = URL.createObjectURL(photo);
+    setPhotoPreviewUrl(objectUrl);
+    return () => {
+      URL.revokeObjectURL(objectUrl);
+    };
+  }, [photo]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [musicEdit, setMusicEdit] = useState<string | null>(null);
@@ -200,26 +213,6 @@ export function ProfilePage({
       ) : (
         <>
           <section className="jn-profile-hero" aria-label="Identidad del perfil">
-            {canEditIdentity && (
-              <div className="jn-profile-hero-top">
-                <button
-                  type="button"
-                  className="jn-profile-edit-pill"
-                  disabled={!online || !gateway?.updateOwnProfile}
-                  onClick={() => {
-                    setName(user.nombre);
-                    setPhone(user.telefono ?? '');
-                    setPhoto(undefined);
-                    setError('');
-                    setEditing(!editing);
-                  }}
-                >
-                  <AppIcon name={editing ? 'close' : 'edit'} size={15} />
-                  <span>{editing ? 'Cancelar' : 'Editar perfil'}</span>
-                </button>
-              </div>
-            )}
-
             <div className="jn-profile-hero-identity">
               <div className="jn-profile-avatar-wrap">
                 <UserAvatar
@@ -243,6 +236,25 @@ export function ProfilePage({
                   </span>
                 )}
               </div>
+
+              {canEditIdentity && (
+                <button
+                  type="button"
+                  className="jn-profile-edit-btn"
+                  aria-label={editing ? 'Cancelar' : 'Editar perfil'}
+                  title={editing ? 'Cancelar' : 'Editar perfil'}
+                  disabled={!online || !gateway?.updateOwnProfile}
+                  onClick={() => {
+                    setName(user.nombre);
+                    setPhone(user.telefono ?? '');
+                    setPhoto(undefined);
+                    setError('');
+                    setEditing(!editing);
+                  }}
+                >
+                  <AppIcon name={editing ? 'close' : 'edit'} size={16} />
+                </button>
+              )}
             </div>
 
             {membership && (
@@ -260,6 +272,112 @@ export function ProfilePage({
 
           {editing && (
             <form className="jn-profile-card jn-profile-edit-form" onSubmit={save}>
+              <div className="jn-profile-edit-header">
+                <strong className="jn-profile-edit-title">Editar perfil</strong>
+                <button
+                  type="button"
+                  className="jn-profile-edit-close"
+                  aria-label="Cerrar edición"
+                  onClick={() => setEditing(false)}
+                >
+                  <AppIcon name="close" size={16} />
+                </button>
+              </div>
+
+              <div
+                className={`jn-profile-photo-picker jn-upload-pill${
+                  photoMorph.feedback !== 'idle' ? ` is-${photoMorph.feedback}` : ''
+                }`}
+              >
+                <span className="jn-upload-fill" aria-hidden="true" />
+                {photoPreviewUrl ? (
+                  <img
+                    src={photoPreviewUrl}
+                    alt="Vista previa de fotografía"
+                    className="jn-profile-photo-preview"
+                  />
+                ) : (
+                  <UserAvatar
+                    name={user.nombre}
+                    avatarUrl={photo === null ? undefined : (user.avatar_url ?? user.imagen_perfil)}
+                    gateway={gateway}
+                    online={online}
+                    size="lg"
+                    decorative
+                    className="jn-profile-photo-avatar"
+                  />
+                )}
+                <div className="jn-profile-photo-controls">
+                  <div className="jn-profile-photo-actions">
+                    <label className="jn-profile-photo-trigger">
+                      <span>Cambiar foto</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        onChange={async e => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          try {
+                            requireRateLimit('profile-photo-select', user?.id ?? 'own', 15000);
+                          } catch (err) {
+                            setError((err as Error).message);
+                            e.target.value = '';
+                            return;
+                          }
+                          const request = ++photoRequest.current;
+                          setPhoto(undefined);
+                          setPreparingPhoto(true);
+                          photoMorph.startLoading();
+                          setError('');
+                          try {
+                            const optimized = await compressProfileImage(file);
+                            if (request === photoRequest.current) {
+                              setPhoto(optimized);
+                              photoMorph.triggerSuccess(1200);
+                            }
+                          } catch (err) {
+                            if (request === photoRequest.current) {
+                              photoMorph.triggerError(450);
+                              setError(err instanceof Error ? err.message : 'No se pudo preparar la foto.');
+                              e.target.value = '';
+                            }
+                          } finally {
+                            if (request === photoRequest.current) setPreparingPhoto(false);
+                          }
+                        }}
+                      />
+                    </label>
+                    {user.avatar_url && photo !== null && (
+                      <button
+                        type="button"
+                        className="jn-profile-photo-delete"
+                        onClick={() => {
+                          ++photoRequest.current;
+                          setPreparingPhoto(false);
+                          photoMorph.reset();
+                          setPhoto(null);
+                        }}
+                      >
+                        Eliminar
+                      </button>
+                    )}
+                    {photoMorph.feedback === 'success' && (
+                      <span className="jn-upload-done" role="status">
+                        ✓ Guardado
+                      </span>
+                    )}
+                  </div>
+                  <span className="jn-profile-photo-hint">JPG, PNG o WebP</span>
+                </div>
+              </div>
+
+              {preparingPhoto && <p role="status">Optimizando fotografía…</p>}
+              {photo instanceof File && (
+                <p role="status">Fotografía preparada · {Math.ceil(photo.size / 1024)} KB</p>
+              )}
+              {photo === null && <p>La fotografía se eliminará al guardar.</p>}
+
               <TextField
                 id="own-name"
                 label="Nombre"
@@ -273,75 +391,9 @@ export function ProfilePage({
                 label="Teléfono"
                 value={phone}
                 maxLength={40}
+                placeholder="Ej. 0414-1234567"
                 onChange={e => setPhone(e.target.value)}
               />
-              <label
-                className={`jn-profile-file-label jn-upload-pill${
-                  photoMorph.feedback !== 'idle' ? ` is-${photoMorph.feedback}` : ''
-                }`}
-              >
-                <span className="jn-upload-fill" aria-hidden="true" />
-                <span className="jn-upload-pill-head">
-                  <span>Fotografía JPG, PNG o WebP. Se optimizará automáticamente.</span>
-                  {photoMorph.feedback === 'success' && (
-                    <span className="jn-upload-done" role="status">
-                      ✓ Guardado
-                    </span>
-                  )}
-                </span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={async e => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      requireRateLimit('profile-photo-select', user?.id ?? 'own', 15000);
-                    } catch (err) {
-                      setError((err as Error).message);
-                      e.target.value = '';
-                      return;
-                    }
-                    const request = ++photoRequest.current;
-                    setPhoto(undefined);
-                    setPreparingPhoto(true);
-                    photoMorph.startLoading();
-                    setError('');
-                    try {
-                      const optimized = await compressProfileImage(file);
-                      if (request === photoRequest.current) {
-                        setPhoto(optimized);
-                        photoMorph.triggerSuccess(1200);
-                      }
-                    } catch (err) {
-                      if (request === photoRequest.current) {
-                        photoMorph.triggerError(450);
-                        setError(err instanceof Error ? err.message : 'No se pudo preparar la foto.');
-                        e.target.value = '';
-                      }
-                    } finally {
-                      if (request === photoRequest.current) setPreparingPhoto(false);
-                    }
-                  }}
-                />
-              </label>
-              {preparingPhoto && <p role="status">Optimizando fotografía…</p>}
-              {photo instanceof File && (
-                <p role="status">Fotografía preparada · {Math.ceil(photo.size / 1024)} KB</p>
-              )}
-              {user.avatar_url && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    ++photoRequest.current;
-                    setPreparingPhoto(false);
-                    setPhoto(null);
-                  }}
-                >
-                  Eliminar fotografía
-                </Button>
-              )}
-              {photo === null && <p>La fotografía se eliminará al guardar.</p>}
               <Button type="submit" variant="primary" loading={busy} disabled={preparingPhoto}>
                 Guardar cambios
               </Button>
