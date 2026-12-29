@@ -1,5 +1,6 @@
 import { registerParticipationFromUI } from '../../application/participationActions';
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createAgendaService } from '../../application/agendaService';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
 import { createSetlistService } from '../../application/setlistService';
@@ -60,9 +61,7 @@ import {
   EmptyState,
   InlineNotice,
   OverlayDialog,
-  SectionHeader,
   SelectField,
-  Surface,
   TextField,
   UserAvatar,
 } from '../design-system';
@@ -216,10 +215,24 @@ export const AgendaPage = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
 
-  // Assignment form state
+  // Assignment form & Trello sheet state
   const [assignMemberId, setAssignMemberId] = useState('');
   const [assignFunction, setAssignFunction] = useState('');
   const [assignNotes, setAssignNotes] = useState('');
+  const [assignSheetRole, setAssignSheetRole] = useState<string | null>(null);
+  const [assignSheetSearch, setAssignSheetSearch] = useState('');
+  const [assignSheetMemberId, setAssignSheetMemberId] = useState('');
+  const [memberDetailAssignmentId, setMemberDetailAssignmentId] = useState<string | null>(null);
+  const [carouselDotIndex, setCarouselDotIndex] = useState(0);
+
+  useEffect(() => {
+    if (assignSheetRole === null && memberDetailAssignmentId === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [assignSheetRole, memberDetailAssignmentId]);
   const [responseCommentByAssignment, setResponseCommentByAssignment] = useState<
     Record<string, string>
   >({});
@@ -867,359 +880,556 @@ export const AgendaPage = ({
           )}
         </section>
 
-        <Surface variant="elevated" className="form-stack">
-          <SectionHeader
-            title={`Asignaciones y participación (${activeService.assignments.length})`}
-          />
+        {(activeService.assignments.length > 0 || (canAssignServices && svc.funciones_requeridas.length > 0)) && (() => {
+          const activeList = activeService.assignments.filter(
+            (item) => item.assignment.estado !== 'cancelada_admin',
+          );
+          const confirmedCount = activeList.filter(
+            (item) => item.assignment.estado === 'aceptada',
+          ).length;
+          const allConfirmed =
+            !isCanceled && activeList.length > 0 && confirmedCount === activeList.length;
 
-          
-          {activeService.assignments.length > 0 &&
-            (() => {
-                const activeList = activeService.assignments.filter(
-                  (item) => item.assignment.estado !== 'cancelada_admin',
-                );
-                const confirmedCount = activeList.filter(
-                  (item) => item.assignment.estado === 'aceptada',
-                ).length;
-                const allConfirmed =
-                  !isCanceled && activeList.length > 0 && confirmedCount === activeList.length;
-                const grouped: Record<ParticipantAreaKey, typeof activeService.assignments> = {
-                  voces: [],
-                  banda: [],
-                  equipo: [],
-                };
-                for (const item of activeService.assignments) {
-                  const area = classifyParticipantArea(
-                    item.assignment.funcion_musical,
-                    item.member.membership.rol,
-                  );
-                  grouped[area].push(item);
-                }
-                const visibleAreas = (['voces', 'banda', 'equipo'] as ParticipantAreaKey[]).filter(
-                  (key) => grouped[key].length > 0,
-                );
-                return (
-                  <div
-                    id="agenda-assignments-section"
-                    className="onstage-participants-block"
-                    aria-label="Resumen de participantes por área"
-                  >
-                    <div className="onstage-participants-head">
-                      <h3 className="onstage-participants-title">Participantes por área</h3>
-                      <Chip tone={allConfirmed ? 'success' : 'accent'}>
-                        {isCanceled
-                          ? 'Servicio cancelado'
-                          : allConfirmed
-                            ? 'Todos confirmados'
-                            : `${confirmedCount}/${activeList.length} confirmados`}
-                      </Chip>
-                    </div>
-                    <div className="onstage-participants-carousel" role="list">
-                      {visibleAreas.map((areaKey) => {
-                        const areaItems = grouped[areaKey];
-                        const areaConfirmed = areaItems.filter(
-                          (i) => i.assignment.estado === 'aceptada',
-                        ).length;
-                        return (
-                          <div
-                            key={areaKey}
-                            className="onstage-area-card"
-                            role="listitem"
-                            aria-label={`Área ${PARTICIPANT_AREA_LABELS[areaKey]}`}
-                          >
-                            <div className="onstage-area-card-head">
-                              <span className="onstage-area-name">
-                                {PARTICIPANT_AREA_LABELS[areaKey]}
-                              </span>
-                              <span className="mmw-section-sub st-mono">
-                                {areaConfirmed}/{areaItems.length}
-                              </span>
-                            </div>
-                            <ul className="onstage-area-list">
-                              {areaItems.map(({ assignment, member }) => {
-                                const dotClass =
-                                  isCanceled || assignment.estado === 'cancelada_admin'
-                                    ? 'onstage-status-dot--muted'
-                                    : assignment.estado === 'aceptada'
-                                      ? 'onstage-status-dot--confirmed'
-                                      : assignment.estado === 'rechazada'
-                                        ? 'onstage-status-dot--declined'
-                                        : 'onstage-status-dot--pending';
-                                return (
-                                  <li key={assignment.id} className="onstage-area-member">
-                                    <div className="onstage-area-member-left">
-                                      <UserAvatar
-                                        name={member.user.nombre}
-                                        avatarUrl={
-                                          member.user.avatar_url ?? member.user.imagen_perfil
-                                        }
-                                        gateway={gateway}
-                                        online={isOnline}
-                                        size="sm"
-                                      />
-                                      <div className="onstage-area-member-info">
-                                        <span className="onstage-area-member-name">
-                                          {member.user.nombre}
-                                        </span>
-                                        <span className="onstage-area-member-role">
-                                          {assignment.funcion_musical}
-                                        </span>
-                                      </div>
-                                    </div>
-                                    <span
-                                      className={`onstage-status-dot ${dotClass}`}
-                                      title={
-                                        isCanceled
-                                          ? 'No vigente'
-                                          : ASSIGNMENT_STATUS_LABELS[assignment.estado]
-                                      }
-                                      aria-label={
-                                        isCanceled
-                                          ? 'No vigente'
-                                          : ASSIGNMENT_STATUS_LABELS[assignment.estado]
-                                      }
-                                    />
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-{activeService.assignments.length === 0 ? (
-            <p className="empty-hint">Aún no hay integrantes asignados a este servicio.</p>
-          ) : (
-            <>
-              
-              {!activeRemoteMembership && (
-                <p className="field-help">
-                  Modo local sin cuentas autenticadas: las respuestas se registran localmente a
-                  nombre de la membresía asignada conservando el historial completo.
-                </p>
-              )}
-              <ul className="mmw-list" aria-label="Listado de asignaciones">
-                {activeService.assignments.map(({ assignment, member, participations, vigente }) => {
-                  const historyOpen = expandedHistoryId === assignment.id;
-                  return (
-                    <li key={assignment.id} className="mmw-list-row">
-                      <div className="mmw-list-row-static">
-                        <div className="mmw-list-row-main">
-                          <div className="mmw-list-row-title">
-                            {member.user.nombre} · {assignment.funcion_musical}
-                          </div>
-                          {(isCanceled || vigente) && (
-                            <div className="mmw-list-row-meta">
-                              {isCanceled
-                                ? 'Sin compromiso vigente (servicio cancelado)'
-                                : `Respuesta: ${RESPONSE_LABELS[vigente!.respuesta]}`}
-                            </div>
+          const grouped: Record<ParticipantAreaKey, typeof activeService.assignments> = {
+            voces: [],
+            banda: [],
+            equipo: [],
+          };
+          for (const item of activeService.assignments) {
+            const area = classifyParticipantArea(
+              item.assignment.funcion_musical,
+              item.member.membership.rol,
+            );
+            grouped[area].push(item);
+          }
+
+          const openSlotsByArea: Record<ParticipantAreaKey, string[]> = {
+            voces: [],
+            banda: [],
+            equipo: [],
+          };
+          if (canAssignServices && !isCanceled) {
+            for (const slot of svc.funciones_requeridas) {
+              const norm = slot.funcion.trim().toLowerCase();
+              const filled = activeList.filter(
+                (i) => i.assignment.funcion_musical.trim().toLowerCase() === norm,
+              ).length;
+              const missing = Math.max(0, slot.cantidad - filled);
+              const area = classifyParticipantArea(slot.funcion, 'integrante');
+              for (let k = 0; k < missing; k++) {
+                openSlotsByArea[area].push(slot.funcion);
+              }
+            }
+          }
+
+          const visibleAreas = (['voces', 'banda', 'equipo'] as ParticipantAreaKey[]).filter(
+            (key) => grouped[key].length > 0 || openSlotsByArea[key].length > 0,
+          );
+
+          const myAssignment = activeService.assignments.find(
+            (item) =>
+              item.assignment.estado !== 'cancelada_admin' &&
+              (!activeRemoteMembership || item.assignment.membership_id === activeRemoteMembership.id),
+          );
+
+          const detailTarget = memberDetailAssignmentId
+            ? activeService.assignments.find((a) => a.assignment.id === memberDetailAssignmentId) ?? null
+            : null;
+
+          const normalizedSheetSearch = assignSheetSearch.trim().toLowerCase();
+          const alreadyAssignedToRole = assignSheetRole
+            ? new Set(
+                activeList
+                  .filter(
+                    (i) =>
+                      i.assignment.funcion_musical.trim().toLowerCase() ===
+                      assignSheetRole.trim().toLowerCase(),
+                  )
+                  .map((i) => i.assignment.membership_id),
+              )
+            : new Set<string>();
+          const sheetCandidates = members.filter((m) => {
+            if (alreadyAssignedToRole.has(m.membership.id)) return false;
+            if (!normalizedSheetSearch) return true;
+            const hay = `${m.user.nombre} ${m.perfiles.map((p) => p.instrumento).join(' ')}`.toLowerCase();
+            return hay.includes(normalizedSheetSearch);
+          });
+
+          return (
+            <div className="form-stack">
+              <div
+                id="agenda-assignments-section"
+                className="onstage-participants-block"
+                aria-label="Participantes"
+              >
+                <div className="onstage-participants-head">
+                  <h3 className="onstage-participants-title">Participantes</h3>
+                  <Chip tone={allConfirmed ? 'success' : 'accent'}>
+                    {isCanceled
+                      ? 'Servicio cancelado'
+                      : `${confirmedCount} / ${activeList.length} confirmados`}
+                  </Chip>
+                </div>
+
+                <div
+                  className="onstage-participants-carousel"
+                  role="list"
+                  onScroll={(e) => {
+                    const el = e.currentTarget;
+                    const idx = Math.round(el.scrollLeft / Math.max(1, el.clientWidth * 0.78));
+                    setCarouselDotIndex(Math.max(0, Math.min(visibleAreas.length - 1, idx)));
+                  }}
+                >
+                  {visibleAreas.map((areaKey) => {
+                    const areaItems = grouped[areaKey];
+                    const areaOpenSlots = openSlotsByArea[areaKey];
+                    const areaConfirmed = areaItems.filter(
+                      (i) => i.assignment.estado === 'aceptada',
+                    ).length;
+                    const areaTotal = areaItems.length + areaOpenSlots.length;
+                    return (
+                      <div
+                        key={areaKey}
+                        className="onstage-area-card"
+                        role="listitem"
+                        aria-label={`Área ${PARTICIPANT_AREA_LABELS[areaKey]}`}
+                      >
+                        <div className="onstage-area-card-head">
+                          <span className="onstage-area-name">
+                            {PARTICIPANT_AREA_LABELS[areaKey]}
+                          </span>
+                          {canAssignServices && (
+                            <span className="mmw-section-sub st-mono">
+                              {areaConfirmed}/{areaTotal}
+                            </span>
                           )}
-                          {assignment.notas && <p className="arrangement-notes">{assignment.notas}</p>}
                         </div>
-
-                        <div className="mmw-list-row-trailing">
-                          <Chip
-                            tone={
-                              isCanceled || assignment.estado === 'rechazada'
-                                ? 'danger'
-                                : 'accent'
-                            }
-                          >
-                            {isCanceled ? 'No vigente' : ASSIGNMENT_STATUS_LABELS[assignment.estado]}
-                          </Chip>
-                        </div>
-                      </div>
-
-                      {!isCanceled &&
-                        assignment.estado !== 'cancelada_admin' &&
-                        (!activeRemoteMembership ||
-                          assignment.membership_id === activeRemoteMembership.id) && (
-                        <div className="sub-form form-stack mmw-row-expand">
-                          {(assignment.estado === 'pendiente' || assignment.estado === 'tentativa') && (
-                            <>
-                              <TextField
-                                id={`resp-comment-${assignment.id}`}
-                                label="Comentario de respuesta (opcional)"
-                                type="text"
-                                value={responseCommentByAssignment[assignment.id] ?? ''}
-                                onChange={(e) =>
-                                  setResponseCommentByAssignment((prev) => ({
-                                    ...prev,
-                                    [assignment.id]: e.target.value,
-                                  }))
-                                }
-                                placeholder="Ej. Llego 15 min antes"
-                              />
-                              <div className="detail-actions">
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  disabled={respondingAssignmentId === assignment.id}
-                                  onClick={() =>
-                                    void handleRegisterParticipation(
-                                      assignment.id,
-                                      assignment.membership_id,
-                                      'aceptado',
-                                    )
-                                  }
-                                >
-                                  Aceptar
-                                </Button>
-                                {assignment.estado === 'pendiente' && (
-                                  <Button
-                                    variant="secondary"
-                                    size="sm"
-                                    disabled={respondingAssignmentId === assignment.id}
-                                    onClick={() =>
-                                      void handleRegisterParticipation(
-                                        assignment.id,
-                                        assignment.membership_id,
-                                        'disponible_tentativa',
-                                      )
+                        <ul className="onstage-area-list">
+                          {areaItems.map(({ assignment, member }) => {
+                            const dotClass =
+                              isCanceled || assignment.estado === 'cancelada_admin'
+                                ? 'onstage-status-dot--muted'
+                                : assignment.estado === 'aceptada'
+                                  ? 'onstage-status-dot--confirmed'
+                                  : assignment.estado === 'rechazada'
+                                    ? 'onstage-status-dot--declined'
+                                    : 'onstage-status-dot--pending';
+                            const rowContent = (
+                              <>
+                                <div className="onstage-area-member-left">
+                                  <UserAvatar
+                                    name={member.user.nombre}
+                                    avatarUrl={
+                                      member.user.avatar_url ?? member.user.imagen_perfil
                                     }
-                                  >
-                                    Tentativa
-                                  </Button>
-                                )}
-                                <Button
-                                  variant="danger"
-                                  size="sm"
-                                  disabled={respondingAssignmentId === assignment.id}
-                                  onClick={() =>
-                                    void handleRegisterParticipation(
-                                      assignment.id,
-                                      assignment.membership_id,
-                                      'rechazado',
-                                    )
+                                    gateway={gateway}
+                                    online={isOnline}
+                                    size="sm"
+                                  />
+                                  <div className="onstage-area-member-info">
+                                    <span className="onstage-area-member-role">
+                                      {assignment.funcion_musical}
+                                    </span>
+                                    <span className="onstage-area-member-name">
+                                      {member.user.nombre}
+                                    </span>
+                                  </div>
+                                </div>
+                                <span
+                                  className={`onstage-status-dot ${dotClass}`}
+                                  title={
+                                    isCanceled
+                                      ? 'No vigente'
+                                      : ASSIGNMENT_STATUS_LABELS[assignment.estado]
                                   }
-                                >
-                                  Rechazar
-                                </Button>
-                              </div>
-                            </>
-                          )}
-
-                          {assignment.estado === 'aceptada' && (
-                            decliningAssignmentId === assignment.id ? (
-                              <div className="form-stack jn-reveal">
-                                <TextField
-                                  id={`decline-reason-${assignment.id}`}
-                                  label="Motivo de la ausencia"
-                                  required
-                                  type="text"
-                                  value={declineReason}
-                                  onChange={(e) => setDeclineReason(e.target.value)}
-                                  placeholder="Ej. Imprevisto familiar, enfermedad..."
+                                  aria-label={
+                                    isCanceled
+                                      ? 'No vigente'
+                                      : ASSIGNMENT_STATUS_LABELS[assignment.estado]
+                                  }
                                 />
-                                <div className="detail-actions">
-                                  <Button
-                                    variant="danger"
-                                    size="sm"
-                                    disabled={
-                                      !declineReason.trim() ||
-                                      respondingAssignmentId === assignment.id
-                                    }
-                                    onClick={() =>
-                                      void handleRegisterParticipation(
-                                        assignment.id,
-                                        assignment.membership_id,
-                                        'rechazado',
-                                        declineReason.trim(),
-                                      )
-                                    }
-                                  >
-                                    Confirmar ausencia
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={respondingAssignmentId === assignment.id}
+                              </>
+                            );
+                            return (
+                              <li key={assignment.id} className="onstage-area-member">
+                                {canAssignServices ? (
+                                  <button
+                                    type="button"
+                                    className="onstage-area-member-btn"
                                     onClick={() => {
-                                      setDecliningAssignmentId(null);
-                                      setDeclineReason('');
+                                      setExpandedHistoryId(null);
+                                      setMemberDetailAssignmentId(assignment.id);
                                     }}
                                   >
-                                    Cancelar
-                                  </Button>
-                                </div>
-                              </div>
-                            ) : (
-                              <div className="detail-actions">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  disabled={respondingAssignmentId === assignment.id}
+                                    {rowContent}
+                                  </button>
+                                ) : (
+                                  rowContent
+                                )}
+                              </li>
+                            );
+                          })}
+                          {canAssignServices &&
+                            areaOpenSlots.map((slotRole, slotIdx) => (
+                              <li key={`${areaKey}-open-${slotIdx}`} className="onstage-area-member">
+                                <button
+                                  type="button"
+                                  className="onstage-assign-slot-btn"
                                   onClick={() => {
-                                    setDecliningAssignmentId(assignment.id);
-                                    setDeclineReason('');
+                                    setAssignSheetRole(slotRole);
+                                    setAssignSheetSearch('');
+                                    setAssignSheetMemberId('');
                                   }}
                                 >
-                                  No podré asistir
-                                </Button>
-                              </div>
+                                  <span className="onstage-assign-slot-circle" aria-hidden="true">
+                                    <AppIcon name="add" size={14} />
+                                  </span>
+                                  <span className="onstage-assign-slot-copy">
+                                    <span className="onstage-area-member-role">{slotRole}</span>
+                                    <span className="onstage-assign-slot-text">Asignar a alguien</span>
+                                  </span>
+                                </button>
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {visibleAreas.length > 1 && (
+                  <div className="onstage-carousel-dots" aria-hidden="true">
+                    {visibleAreas.map((areaKey, idx) => (
+                      <span
+                        key={areaKey}
+                        className={`onstage-carousel-dot${idx === carouselDotIndex ? ' is-active' : ''}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Franja personal del usuario actual */}
+              {myAssignment && !isCanceled && (
+                <section className="jn-agenda-my-duty-card" aria-label="Tu participación">
+                  {(myAssignment.assignment.estado === 'pendiente' ||
+                    myAssignment.assignment.estado === 'tentativa') && (
+                    <div className="jn-agenda-my-duty-row">
+                      <div className="jn-agenda-my-duty-copy">
+                        <strong>
+                          Te toca servir en {myAssignment.assignment.funcion_musical}
+                        </strong>
+                      </div>
+                      <div className="detail-actions">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={respondingAssignmentId === myAssignment.assignment.id}
+                          onClick={() =>
+                            void handleRegisterParticipation(
+                              myAssignment.assignment.id,
+                              myAssignment.assignment.membership_id,
+                              'aceptado',
                             )
-                          )}
+                          }
+                        >
+                          Confirmar
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={respondingAssignmentId === myAssignment.assignment.id}
+                          onClick={() =>
+                            void handleRegisterParticipation(
+                              myAssignment.assignment.id,
+                              myAssignment.assignment.membership_id,
+                              'rechazado',
+                            )
+                          }
+                        >
+                          No puedo
+                        </Button>
+                      </div>
+                    </div>
+                  )}
 
-                          {assignment.estado === 'rechazada' && (
-                            <div className="detail-actions">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={respondingAssignmentId === assignment.id}
-                                onClick={() =>
-                                  void handleRegisterParticipation(
-                                    assignment.id,
-                                    assignment.membership_id,
-                                    'aceptado',
-                                  )
-                                }
-                              >
-                                Volver a aceptar
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-
-                      {participations.length > 0 && (
-                        <div className="mmw-row-expand">
+                  {myAssignment.assignment.estado === 'aceptada' &&
+                    (decliningAssignmentId === myAssignment.assignment.id ? (
+                      <div className="form-stack jn-reveal">
+                        <TextField
+                          id={`decline-reason-${myAssignment.assignment.id}`}
+                          label="Motivo de la ausencia"
+                          required
+                          type="text"
+                          value={declineReason}
+                          onChange={(e) => setDeclineReason(e.target.value)}
+                          placeholder="Ej. Imprevisto familiar, enfermedad..."
+                        />
+                        <div className="detail-actions">
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            disabled={
+                              !declineReason.trim() ||
+                              respondingAssignmentId === myAssignment.assignment.id
+                            }
+                            onClick={() =>
+                              void handleRegisterParticipation(
+                                myAssignment.assignment.id,
+                                myAssignment.assignment.membership_id,
+                                'rechazado',
+                                declineReason.trim(),
+                              )
+                            }
+                          >
+                            Confirmar ausencia
+                          </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() =>
-                              setExpandedHistoryId(historyOpen ? null : assignment.id)
-                            }
+                            disabled={respondingAssignmentId === myAssignment.assignment.id}
+                            onClick={() => {
+                              setDecliningAssignmentId(null);
+                              setDeclineReason('');
+                            }}
                           >
-                            {historyOpen
-                              ? 'Ocultar historial'
-                              : `Historial de respuestas (${participations.length})`}
+                            Cancelar
                           </Button>
-
-                          {historyOpen && (
-                            <ul className="tag-list jn-reveal">
-                              {participations.map((p) => (
-                                <li key={p.id}>
-                                  <Chip>
-                                    {RESPONSE_LABELS[p.respuesta]}
-                                    {p.comentario ? ` — ${p.comentario}` : ''} (
-                                    {p.es_respuesta_vigente ? 'Vigente' : 'Histórica'})
-                                  </Chip>
-                                </li>
-                              ))}
-                            </ul>
-                          )}
                         </div>
+                      </div>
+                    ) : (
+                      <div className="jn-agenda-my-duty-row">
+                        <div className="jn-agenda-my-duty-confirmed-left">
+                          <span className="jn-agenda-my-duty-check" aria-hidden="true">
+                            ✓
+                          </span>
+                          <div className="jn-agenda-my-duty-copy">
+                            <strong>Confirmaste asistencia</strong>
+                            <span className="mmw-section-sub">
+                              {myAssignment.assignment.funcion_musical}
+                            </span>
+                          </div>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={respondingAssignmentId === myAssignment.assignment.id}
+                          onClick={() => {
+                            setDecliningAssignmentId(myAssignment.assignment.id);
+                            setDeclineReason('');
+                          }}
+                        >
+                          No podré asistir
+                        </Button>
+                      </div>
+                    ))}
+
+                  {myAssignment.assignment.estado === 'rechazada' && (
+                    <div className="jn-agenda-my-duty-row">
+                      <div className="jn-agenda-my-duty-copy">
+                        <strong>Declinaste {myAssignment.assignment.funcion_musical}</strong>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={respondingAssignmentId === myAssignment.assignment.id}
+                        onClick={() =>
+                          void handleRegisterParticipation(
+                            myAssignment.assignment.id,
+                            myAssignment.assignment.membership_id,
+                            'aceptado',
+                          )
+                        }
+                      >
+                        Volver a confirmar
+                      </Button>
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Bottom sheet: Asignar a alguien */}
+              {assignSheetRole !== null &&
+                createPortal(
+                  <div className="jn-agenda-sheet-overlay">
+                  <button
+                    type="button"
+                    className="jn-agenda-sheet-backdrop"
+                    aria-label="Cerrar asignación"
+                    onClick={() => setAssignSheetRole(null)}
+                  />
+                  <section
+                    className="jn-agenda-sheet"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`Asignar ${assignSheetRole}`}
+                  >
+                    <div className="jn-agenda-sheet-head">
+                      <button
+                        type="button"
+                        className="jn-agenda-sheet-close"
+                        aria-label="Cerrar"
+                        onClick={() => setAssignSheetRole(null)}
+                      >
+                        ×
+                      </button>
+                      <strong>{assignSheetRole}</strong>
+                      <span style={{ width: 32 }} aria-hidden="true" />
+                    </div>
+                    <input
+                      type="search"
+                      className="mmw-input"
+                      value={assignSheetSearch}
+                      onChange={(e) => setAssignSheetSearch(e.target.value)}
+                      placeholder="Buscar miembros"
+                      aria-label="Buscar miembros"
+                    />
+                    <ul className="jn-agenda-sheet-list">
+                      {sheetCandidates.length === 0 ? (
+                        <li className="empty-hint">No hay miembros disponibles.</li>
+                      ) : (
+                        sheetCandidates.map((m) => {
+                          const selected = assignSheetMemberId === m.membership.id;
+                          return (
+                            <li key={m.membership.id}>
+                              <button
+                                type="button"
+                                className={`jn-agenda-sheet-member${selected ? ' is-selected' : ''}`}
+                                onClick={() => setAssignSheetMemberId(m.membership.id)}
+                              >
+                                <div className="onstage-area-member-left">
+                                  <UserAvatar
+                                    name={m.user.nombre}
+                                    avatarUrl={m.user.avatar_url ?? m.user.imagen_perfil}
+                                    gateway={gateway}
+                                    online={isOnline}
+                                    size="sm"
+                                  />
+                                  <span>{m.user.nombre}</span>
+                                </div>
+                                <span
+                                  className={`jn-agenda-sheet-check${selected ? ' is-selected' : ''}`}
+                                  aria-hidden="true"
+                                >
+                                  {selected ? '✓' : ''}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </>
-          )}
+                    </ul>
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      disabled={!assignSheetMemberId}
+                      onClick={() => {
+                        if (!assignSheetMemberId || !assignSheetRole) return;
+                        void (async () => {
+                          await agendaService.createAssignment({
+                            service_id: svc.id,
+                            team_id: activeTeam!.id,
+                            membership_id: assignSheetMemberId,
+                            funcion_musical: assignSheetRole,
+                          });
+                          setAssignSheetRole(null);
+                          await Promise.all([loadServiceDetail(svc.id), onPendingChange()]);
+                        })();
+                      }}
+                    >
+                      Asignar al evento
+                    </Button>
+                  </section>
+                </div>,
+                  document.body,
+                )}
+
+              {/* Bottom sheet: Detalle del miembro asignado (Admin/Director) */}
+              {detailTarget &&
+                createPortal(
+                  <div className="jn-agenda-sheet-overlay">
+                  <button
+                    type="button"
+                    className="jn-agenda-sheet-backdrop"
+                    aria-label="Cerrar detalle"
+                    onClick={() => setMemberDetailAssignmentId(null)}
+                  />
+                  <section
+                    className="jn-agenda-sheet"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={detailTarget.member.user.nombre}
+                  >
+                    <div className="jn-agenda-sheet-head">
+                      <button
+                        type="button"
+                        className="jn-agenda-sheet-close"
+                        aria-label="Cerrar"
+                        onClick={() => setMemberDetailAssignmentId(null)}
+                      >
+                        ×
+                      </button>
+                      <strong>{detailTarget.member.user.nombre}</strong>
+                      <span style={{ width: 32 }} aria-hidden="true" />
+                    </div>
+                    <div className="jn-agenda-sheet-meta">
+                      <span>{detailTarget.assignment.funcion_musical}</span>
+                      <Chip
+                        tone={
+                          isCanceled || detailTarget.assignment.estado === 'rechazada'
+                            ? 'danger'
+                            : detailTarget.assignment.estado === 'aceptada'
+                              ? 'success'
+                              : 'accent'
+                        }
+                      >
+                        {isCanceled
+                          ? 'No vigente'
+                          : ASSIGNMENT_STATUS_LABELS[detailTarget.assignment.estado]}
+                      </Chip>
+                    </div>
+                    {detailTarget.vigente?.comentario && (
+                      <p className="field-help">{detailTarget.vigente.comentario}</p>
+                    )}
+                    {detailTarget.participations.length > 0 && (
+                      <div className="form-stack">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setExpandedHistoryId(
+                              expandedHistoryId === detailTarget.assignment.id
+                                ? null
+                                : detailTarget.assignment.id,
+                            )
+                          }
+                        >
+                          {expandedHistoryId === detailTarget.assignment.id
+                            ? 'Ocultar historial'
+                            : `Historial de respuestas (${detailTarget.participations.length})`}
+                        </Button>
+                        {expandedHistoryId === detailTarget.assignment.id && (
+                          <ul className="tag-list jn-reveal">
+                            {detailTarget.participations.map((p) => (
+                              <li key={p.id}>
+                                <Chip>
+                                  {RESPONSE_LABELS[p.respuesta]}
+                                  {p.comentario ? ` — ${p.comentario}` : ''} (
+                                  {p.es_respuesta_vigente ? 'Vigente' : 'Histórica'})
+                                </Chip>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    )}
+                  </section>
+                </div>,
+                  document.body,
+                )}
+            </div>
+          );
+        })()}
 
           {!isCanceled && canAssignServices && (
             <form
@@ -1308,8 +1518,6 @@ export const AgendaPage = ({
               )}
             </form>
           )}
-
-        </Surface>
       </div>
     );
   }

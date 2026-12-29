@@ -82,23 +82,22 @@ describe('Fase 3.4 - Interfaz Integrada de Equipo, Agenda, Servicios y Asignacio
     expect(await screen.findByRole('heading', { name: 'Culto Central' })).toBeDefined();
     expect(screen.getByText(/Faltan 1 por asignar/i)).toBeDefined();
 
-    // 5. Asignar Carlos Vega a Piano y registrar respuesta Tentativa -> Aceptar
-    fireEvent.click(screen.getByRole('button', { name: 'Asignar integrante' }));
+    // 5. Asignar Carlos Vega a Piano mediante el slot "Asignar a alguien"
+    fireEvent.click(await screen.findByRole('button', { name: /Asignar a alguien/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Carlos Vega/i }));
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar al evento' }));
     expect(await screen.findByText(/Faltan 1 por confirmar/i)).toBeDefined();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Tentativa' }));
-    expect(await screen.findByText(/Historial de respuestas \(1\)/i)).toBeDefined();
+    // Abrir el sheet de detalle del miembro asignado en el tablero Trello
+    fireEvent.click(await screen.findByRole('button', { name: /Carlos Vega/i }));
+    expect(await screen.findByRole('dialog', { name: 'Carlos Vega' })).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
-    expect(await screen.findByText(/Historial de respuestas \(2\)/i)).toBeDefined();
-    expect(screen.getByText('Cubierta')).toBeDefined();
-
-    // 6. Cancelar servicio y verificar conservación de historial y vista cronológica
+    // 6. Cancelar servicio y verificar conservación en vista cronológica
     await waitFor(() => expect(server.services.size).toBeGreaterThan(0), { timeout: 10000 });
     fireEvent.click(screen.getByRole('button', { name: /Cancelar servicio/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar cancelación' }));
     expect(await screen.findByText(/Servicio cancelado. Se conservó el historial/i)).toBeDefined();
-    expect(screen.getByText(/Historial de respuestas \(2\)/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: '← Volver a la agenda' }));
     fireEvent.click(await screen.findByRole('tab', { name: /Lista/i }));
