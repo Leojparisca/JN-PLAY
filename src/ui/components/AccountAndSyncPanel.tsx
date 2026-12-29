@@ -606,7 +606,12 @@ export function AccountAndSyncPanel({
   }
 
   const pendingOpsCount = operations.filter((op) => op.estado !== 'sincronizada').length;
-  const openConflicts = conflicts.filter((c) => c.estado === 'pendiente');
+  const activeMembershipId = activeRemoteMembership?.id ?? null;
+  const openConflicts = conflicts.filter(
+    (c) =>
+      c.estado === 'pendiente' &&
+      (!c.actor_membership_id || c.actor_membership_id === activeMembershipId),
+  );
   const activeTeamsCount = remoteTeams.filter((t) => t.membership.estado === 'activa').length;
 
   return (

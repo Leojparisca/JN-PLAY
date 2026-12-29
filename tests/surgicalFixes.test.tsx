@@ -8,7 +8,7 @@ import { createSyncEngineService } from '../src/application/syncEngineService';
 import { createTeamService } from '../src/application/teamService';
 import { createWorkspaceService } from '../src/application/workspaceService';
 import { parseBracketLine } from '../src/domain/lineNotation';
-import { Membership, PendingSyncOperation } from '../src/domain/models';
+import { Membership, PendingSyncOperation, SyncConflict } from '../src/domain/models';
 import { createCommunicationsAndAuditRepositories } from '../src/infrastructure/idb/communicationsAndAuditRepository';
 import { closeAllDbConnections, getJnPlayDb } from '../src/infrastructure/idb/db';
 import { createIndexedDbRepositories } from '../src/infrastructure/idb/repositories';
@@ -17,6 +17,7 @@ import { createSyncAndResourceRepositories } from '../src/infrastructure/idb/syn
 import { createTeamAndServiceRepositories } from '../src/infrastructure/idb/teamAndServiceRepository';
 import { RemoteBackendGateway } from '../src/infrastructure/remote/backendGateway';
 import { AccountAndSyncPanel } from '../src/ui/components/AccountAndSyncPanel';
+import { AppShell } from '../src/ui/components/AppShell';
 import { SetlistsPage } from '../src/ui/pages/SetlistsPage';
 import { StageModeView } from '../src/ui/pages/StageModeView';
 import { InMemoryRemoteProtocolServer } from './helpers/remoteProtocolHarness';
@@ -395,5 +396,112 @@ describe('Correcciones quirúrgicas (cola pendiente, snapshot fresco, Stage Mode
     );
     expect(await screen.findByText('Estrofa 1')).toBeDefined();
     expect(screen.getByText(/antigua/i)).toBeDefined();
+  });
+
+  it('filtra conflictos pendientes por actor_membership_id en AppShell y AccountAndSyncPanel', async () => {
+    const dbName = makeDb('conflict-actor-filter');
+    const app = buildApp(dbName);
+    const server = new InMemoryRemoteProtocolServer();
+    server.registerVerifiedAccount('Director', 'director@example.com', 'claveSegura123');
+    const gateway = server.createDeviceGateway('director@example.com');
+    const { team, membership } = await gateway.createRemoteTeamWithAdmin({
+      id: crypto.randomUUID(),
+      nombre: 'Equipo Filtros',
+    });
+    const user = await gateway.ensureAppUser();
+    const otherMembershipId = crypto.randomUUID();
+    const now = new Date().toISOString();
+
+    const otherMemberConflict: SyncConflict = {
+      id: crypto.randomUUID(),
+      pending_operation_id: crypto.randomUUID(),
+      team_id: team.id,
+      entidad_tipo: 'song',
+      entidad_id: crypto.randomUUID(),
+      actor_membership_id: otherMembershipId,
+      revision_base: 1,
+      revision_remota: 2,
+      datos_base: null,
+      datos_locales: { titulo: 'Edición ajena' },
+      datos_remotos: { titulo: 'Versión equipo' },
+      estado: 'pendiente',
+      resuelto_por_membership_id: null,
+      created_at: now,
+      updated_at: now,
+    };
+
+    const ownConflict: SyncConflict = {
+      ...otherMemberConflict,
+      id: crypto.randomUUID(),
+      pending_operation_id: crypto.randomUUID(),
+      actor_membership_id: membership.id,
+      datos_locales: { titulo: 'Mi edición' },
+    };
+
+    const db = await getJnPlayDb(dbName);
+    await db.put('teams', team);
+    await db.put('memberships', membership);
+    await app.repos.teamRepo.setActiveTeamId(team.id);
+    await db.put('sync_conflicts', otherMemberConflict);
+    server.conflicts.set(otherMemberConflict.id, { record: otherMemberConflict, cursor: 10 });
+
+    const shellView = render(<AppShell dbName={dbName} remoteGateway={gateway} />);
+    await screen.findAllByText('Equipo Filtros');
+    await new Promise((r) => setTimeout(r, 80));
+    expect(screen.queryByText(/conflicto/i)).toBeNull();
+    shellView.unmount();
+
+    const panelOnlyOther = render(
+      <AccountAndSyncPanel
+        gateway={gateway}
+        isOnline={false}
+        activeTeamId={team.id}
+        localTeams={[team]}
+        session={{
+          authUserId: user.auth_user_id!,
+          email: user.email!,
+          emailVerified: true,
+        }}
+        activeRemoteMembership={membership}
+        remoteTeams={[{ team, membership }]}
+        authService={app.authService}
+        syncService={app.syncEngine}
+        syncRepo={app.syncRepos}
+        onSessionChanged={async () => {}}
+        onDataSynced={async () => {}}
+        onBackHome={() => {}}
+      />,
+    );
+    await waitFor(() => {
+      expect(screen.queryByText(/Cambios que necesitan tu decisión/i)).toBeNull();
+    });
+    panelOnlyOther.unmount();
+
+    // Al existir también un conflicto propio, solo cuenta ese (1) e ignora el ajeno
+    await db.put('sync_conflicts', ownConflict);
+    server.conflicts.set(ownConflict.id, { record: ownConflict, cursor: 11 });
+
+    render(
+      <AccountAndSyncPanel
+        gateway={gateway}
+        isOnline={false}
+        activeTeamId={team.id}
+        localTeams={[team]}
+        session={{
+          authUserId: user.auth_user_id!,
+          email: user.email!,
+          emailVerified: true,
+        }}
+        activeRemoteMembership={membership}
+        remoteTeams={[{ team, membership }]}
+        authService={app.authService}
+        syncService={app.syncEngine}
+        syncRepo={app.syncRepos}
+        onSessionChanged={async () => {}}
+        onDataSynced={async () => {}}
+        onBackHome={() => {}}
+      />,
+    );
+    expect(await screen.findByText('Cambios que necesitan tu decisión (1)')).toBeDefined();
   });
 });

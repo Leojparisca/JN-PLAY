@@ -19,7 +19,7 @@ import {
   getHumanRoleLabel,
   getHumanSyncStatusCopy,
 } from '../../domain/labels';
-import { Service, Song, ServiceWithDetails, TeamMemberDetails, User } from '../../domain/models';
+import { Service, Song, ServiceWithDetails, SyncConflict, TeamMemberDetails, User } from '../../domain/models';
 import { createCommunicationsAndAuditRepositories } from '../../infrastructure/idb/communicationsAndAuditRepository';
 import { DEFAULT_DB_NAME } from '../../infrastructure/idb/db';
 import { createIndexedDbRepositories } from '../../infrastructure/idb/repositories';
@@ -202,7 +202,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const [teamMembers, setTeamMembers] = useState<TeamMemberDetails[]>([]);
   const [teamSetlistsCount, setTeamSetlistsCount] = useState(0);
   const [publishedVersionsCount, setPublishedVersionsCount] = useState(0);
-  const [openConflictsCount, setOpenConflictsCount] = useState(0);
+  const [pendingConflicts, setPendingConflicts] = useState<SyncConflict[]>([]);
   const [hasOpenedStageMode, setHasOpenedStageMode] = useState(() =>
     typeof window !== 'undefined' ? Boolean(window.localStorage.getItem('jnplay_stage_mode_opened')) : false,
   );
@@ -246,7 +246,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   const loadCommunicationsSummary = useCallback(async (teamId: string | null) => {
     if (!teamId) {
       setVisibleAnnouncements([]);
-      setOpenConflictsCount(0);
+      setPendingConflicts([]);
       return;
     }
     try {
@@ -257,7 +257,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       setVisibleAnnouncements(
         announcements.filter((entry) => entry.lifecycle === 'visible'),
       );
-      setOpenConflictsCount(conflicts.filter((c) => c.estado === 'pendiente').length);
+      setPendingConflicts(conflicts);
     } catch {
       // Silencioso en barra superior; los errores detallados se muestran en Comunicaciones.
     }
@@ -385,6 +385,14 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       remoteTeams.find((entry) => entry.team.id === workspace.activeTeam!.id)?.membership ?? null
     );
   }, [remoteTeams, workspace?.activeTeam]);
+  const openConflictsCount = useMemo(() => {
+    const activeMembershipId = activeRemoteMembership?.id ?? null;
+    return pendingConflicts.filter(
+      (c) =>
+        c.estado === 'pendiente' &&
+        (!c.actor_membership_id || c.actor_membership_id === activeMembershipId),
+    ).length;
+  }, [pendingConflicts, activeRemoteMembership?.id]);
   const inbox = useNotificationInbox(communicationsService, activeRemoteMembership, configuredRemote.gateway, isOnline);
   useEffect(() => {
     if (isOnline) retryFailedProfilePhotos();
@@ -563,14 +571,14 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
   useEffect(() => {
     if (!isOnline || !remoteSession || !activeRemoteMembership) return;
     const refreshOnFocus = () => {
-      if (document.hidden || Date.now() - lastSyncAtRef.current < 15000) return;
+      if (document.hidden || Date.now() - lastSyncAtRef.current < 5000) return;
       void runTeamSyncNow();
     };
     window.addEventListener('focus', refreshOnFocus);
     const timer = window.setInterval(() => {
       if (document.hidden) return;
       void runTeamSyncNow();
-    }, 60000);
+    }, 15000);
     return () => { window.clearInterval(timer); window.removeEventListener('focus', refreshOnFocus); };
   }, [isOnline, remoteSession, activeRemoteMembership, runTeamSyncNow]);
 
