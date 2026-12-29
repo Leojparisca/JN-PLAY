@@ -504,4 +504,18 @@ describe('Correcciones quirúrgicas (cola pendiente, snapshot fresco, Stage Mode
     );
     expect(await screen.findByText('Cambios que necesitan tu decisión (1)')).toBeDefined();
   });
+
+  it('con backend remoto habilitado y sin equipo activo muestra Iniciar sesión y Crear cuenta sin formularios de crear equipo', async () => {
+    const dbName = makeDb('remote-entry');
+    const server = new InMemoryRemoteProtocolServer();
+    const gateway = server.createDeviceGateway();
+
+    render(<AppShell dbName={dbName} remoteGateway={gateway} />);
+
+    expect(await screen.findByRole('heading', { name: 'Mi cuenta' })).toBeDefined();
+    expect(screen.getAllByText('Iniciar sesión').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Crear cuenta').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Crear mi equipo de alabanza')).toBeNull();
+    expect(screen.queryByText('Crear un equipo')).toBeNull();
+  });
 });

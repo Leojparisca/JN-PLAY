@@ -72,15 +72,9 @@ describe('Escenarios 1–8: Cuentas, Invitaciones, Solicitudes, Roles, Aislamien
     const adminGw = server.createDeviceGateway('admin@iglesia.org');
 
     const adminDb = uniqueDb('admin1');
+    await adminGw.createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Alabanza Norte' });
     const adminView = render(<AppShell dbName={adminDb} remoteGateway={adminGw} />);
-
-    // Admin crea su equipo remoto desde Onboarding o Mi cuenta
-    fireEvent.click(await screen.findByRole('button', { name: 'Tengo una invitación o cuenta' }));
-    fireEvent.change(await screen.findByLabelText(/Nombre del equipo/i), {
-      target: { value: 'Alabanza Norte' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
-    expect(await screen.findByText(/Equipo "Alabanza Norte" creado/i)).toBeDefined();
+    await screen.findAllByText(/Alabanza Norte/i);
 
     // Admin va a Equipo e invita con enlace
     fireEvent.click(screen.getAllByRole('button', { name: 'Equipo' })[0]);

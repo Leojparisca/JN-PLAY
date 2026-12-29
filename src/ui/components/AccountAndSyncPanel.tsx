@@ -41,7 +41,6 @@ import {
   ListRow,
   OverlayDialog,
   SectionHeader,
-  SegmentedControl,
   SelectField,
   StatusIndicator,
   Surface,
@@ -213,10 +212,6 @@ export function AccountAndSyncPanel({
   const [invitePreview, setInvitePreview] = useState<InvitationPreviewResult | null>(null);
   const [invitePreviewLoading, setInvitePreviewLoading] = useState(false);
 
-  const [onboardingTab, setOnboardingTab] = useState<'create' | 'join'>(() =>
-    pendingInviteToken ? 'join' : 'create',
-  );
-  const [newTeamName, setNewTeamName] = useState('');
   const [joinTeamIdInput, setJoinTeamIdInput] = useState('');
   const [joinMessageInput, setJoinMessageInput] = useState('');
 
@@ -254,7 +249,6 @@ export function AccountAndSyncPanel({
   useEffect(() => {
     if (pendingInviteToken) {
       setInviteInput(pendingInviteToken);
-      setOnboardingTab('join');
     }
   }, [pendingInviteToken]);
 
@@ -392,26 +386,6 @@ export function AccountAndSyncPanel({
       const msg = err instanceof Error ? err.message : 'No se pudo procesar la invitación.';
       const classified = classifyInvitationError(msg);
       setAuthError(`${classified.title}. ${classified.detail}`);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleCreateRemoteTeam(e: FormEvent) {
-    e.preventDefault();
-    setAuthError(null);
-    setAuthMessage(null);
-    setBusy(true);
-    try {
-      const created = await authService.createRemoteTeamAndSelect(gateway, isOnline, {
-        nombre: newTeamName,
-      });
-      setNewTeamName('');
-      await onSessionChanged();
-      await onDataSynced();
-      setAuthMessage(`Equipo "${created.team.nombre}" creado. Ya eres su Administrador.`);
-    } catch (err) {
-      setAuthError(err instanceof Error ? err.message : 'No se pudo crear el equipo.');
     } finally {
       setBusy(false);
     }
@@ -962,66 +936,38 @@ export function AccountAndSyncPanel({
             </ul>
           )}
 
-          {/* Dos opciones simples: Crear equipo o Unirse con enlace/código */}
+          {/* Unirse al ministerio con enlace o código de invitación */}
           <div className="sub-form form-stack">
-            <SegmentedControl
-              label="Cómo quieres continuar"
-              value={onboardingTab}
-              onChange={(val) => setOnboardingTab(val)}
-              options={[
-                { value: 'create', label: 'Crear un equipo' },
-                { value: 'join', label: 'Tengo un enlace o código' },
-              ]}
-            />
-
-            {onboardingTab === 'create' ? (
-              <form
-                className="form-grid-2"
-                onSubmit={(e) => void handleCreateRemoteTeam(e)}
-                noValidate
-              >
-                <TextField
-                  id="create-remote-team-name"
-                  label="Nombre del equipo"
-                  required
-                  type="text"
-                  value={newTeamName}
-                  onChange={(e) => setNewTeamName(e.target.value)}
-                  placeholder="Ej. Alabanza Domingo"
-                />
-                <div className="form-actions mmw-field-align-end">
-                  <Button type="submit" variant="primary" disabled={busy || !isOnline}>
-                    Crear equipo
-                  </Button>
-                </div>
-              </form>
-            ) : (
-              <form
-                className="form-stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleJoinWithToken(inviteInput);
-                }}
-                noValidate
-              >
-                <TextField
-                  id="accept-invitation-token"
-                  label="Pega el enlace o código de invitación"
-                  type="text"
-                  value={inviteInput}
-                  onChange={(e) => setInviteInput(e.target.value)}
-                  placeholder="https://.../?invite=... o código recibido"
-                  hint="Acepta tanto el enlace completo que te compartieron por WhatsApp como el código suelto."
-                />
-                <div className="form-actions">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={busy || !isOnline || !inviteInput.trim()}
-                  >
-                    Verificar y enviar solicitud
-                  </Button>
-                </div>
+            <p className="mmw-field-hint" style={{ margin: 0 }}>
+              Si aún no tienes acceso, pídele a un administrador del ministerio que te agregue o te
+              envíe un enlace de invitación.
+            </p>
+            <form
+              className="form-stack"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleJoinWithToken(inviteInput);
+              }}
+              noValidate
+            >
+              <TextField
+                id="accept-invitation-token"
+                label="Pega el enlace o código de invitación"
+                type="text"
+                value={inviteInput}
+                onChange={(e) => setInviteInput(e.target.value)}
+                placeholder="https://.../?invite=... o código recibido"
+                hint="Acepta tanto el enlace completo que te compartieron por WhatsApp como el código suelto."
+              />
+              <div className="form-actions">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={busy || !isOnline || !inviteInput.trim()}
+                >
+                  Verificar y enviar solicitud
+                </Button>
+              </div>
 
                 <details>
                   <summary className="mmw-field-hint" style={{ cursor: 'pointer' }}>
@@ -1058,7 +1004,6 @@ export function AccountAndSyncPanel({
                   </div>
                 </details>
               </form>
-            )}
           </div>
 
           {activeRemoteMembership?.estado === 'activa' && (

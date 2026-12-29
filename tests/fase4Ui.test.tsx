@@ -31,11 +31,13 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
     const dbName = uniqueDb('with-gateway');
     const server = new InMemoryRemoteProtocolServer();
     server.registerVerifiedAccount('Director UI', 'director@iglesia.org', 'claveSegura123');
+    await server
+      .createDeviceGateway('director@iglesia.org')
+      .createRemoteTeamWithAdmin({ id: crypto.randomUUID(), nombre: 'Equipo UI Fase 4' });
     const gw = server.createDeviceGateway();
 
     render(<AppShell dbName={dbName} remoteGateway={gw} />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Tengo una invitación o cuenta' }));
     fireEvent.change(await screen.findByLabelText(/Correo electrónico \*/i), {
       target: { value: 'director@iglesia.org' },
     });
@@ -44,19 +46,10 @@ describe('Fase 4 - Interfaz de Cuenta, Sincronización, Conflictos y Recursos', 
     });
     fireEvent.click(screen.getAllByRole('button', { name: 'Iniciar sesión' })[0]);
 
-    expect(await screen.findByText('Sesión iniciada correctamente.')).toBeDefined();
-
-    // Crear equipo con Administrador automático
-    fireEvent.change(screen.getByLabelText(/Nombre del equipo/i), {
-      target: { value: 'Equipo UI Fase 4' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Crear equipo' }));
-    expect(
-      await screen.findByText(/Equipo "Equipo UI Fase 4" creado/i),
-    ).toBeDefined();
+    const cancionesBtns = await screen.findAllByRole('button', { name: 'Canciones' });
 
     // Ir a Canciones, crear canción y verificar panel de recursos adjuntos
-    fireEvent.click(screen.getAllByRole('button', { name: 'Canciones' })[0]);
+    fireEvent.click(cancionesBtns[0]);
     fireEvent.click(await screen.findByRole('button', { name: '+ Nueva canción' }));
     fireEvent.change(screen.getByLabelText(/Título \*/i), {
       target: { value: 'Canto con PDF' },

@@ -81,6 +81,9 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     if (remoteGateway !== undefined) {
       return { gateway: remoteGateway, configurationError: undefined };
     }
+    if (import.meta.env.MODE === 'test') {
+      return { gateway: null, configurationError: undefined };
+    }
     return createConfiguredRemoteGateway();
   }, [remoteGateway]);
 
@@ -192,6 +195,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
     );
   });
   const [remoteSession, setRemoteSession] = useState<RemoteSessionInfo | null>(null);
+  const [remoteAuthChecked, setRemoteAuthChecked] = useState(() => !configuredRemote.gateway);
   const [accountUser, setAccountUser] = useState<User | null>(null);
   const [remoteTeams, setRemoteTeams] = useState<RemoteTeamMembershipSummary[]>([]);
   const [myJoinRequests, setMyJoinRequests] = useState<MyJoinRequestSummary[]>([]);
@@ -356,6 +360,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       }
     } catch {
       // A failed network request must not discard the locally cached session.
+    } finally {
+      setRemoteAuthChecked(true);
     }
   }, [
     authAndGovernanceService,
@@ -1115,11 +1121,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
             </div>
           )}
 
-          {!workspace && !initError ? (
+          {(!workspace || (Boolean(configuredRemote.gateway) && !workspace.activeTeam && !remoteAuthChecked)) && !initError ? (
             <div className="surface-well" role="status">
               Cargando tu espacio musical…
             </div>
-          ) : workspace && !workspace.activeTeam && !showAccountAndSync ? (
+          ) : workspace && !workspace.activeTeam && !showAccountAndSync && !configuredRemote.gateway ? (
             <section className="jn-auth-shell" aria-label="Bienvenida a JN PLAY">
               <div className="jn-auth-hero">
                 <div className="jn-auth-mark" aria-hidden="true">
@@ -1197,7 +1203,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           ) : workspace ? (
             <div
               key={
-                showAccountAndSync
+                showAccountAndSync || (!workspace.activeTeam && Boolean(configuredRemote.gateway))
                   ? 'acc'
                   : showProfile
                     ? 'prof'
@@ -1210,7 +1216,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               className="jn-view-enter"
             >
               <Suspense fallback={<LoadingState label="Cargando módulo…" />}>
-                {showAccountAndSync ? (
+                {showAccountAndSync || (!workspace.activeTeam && Boolean(configuredRemote.gateway)) ? (
               <AccountAndSyncPanel
                 gateway={configuredRemote.gateway}
                 configurationError={configuredRemote.configurationError}
