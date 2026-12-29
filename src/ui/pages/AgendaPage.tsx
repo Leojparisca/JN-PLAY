@@ -228,6 +228,8 @@ export const AgendaPage = ({
   const [declineReason, setDeclineReason] = useState('');
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
 
+  const hasLoadedRef = useRef(false);
+
   const loadAgendaData = useCallback(async () => {
     if (!activeTeam) {
       setServices([]);
@@ -236,7 +238,7 @@ export const AgendaPage = ({
       return;
     }
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       setError(null);
       const [svcList, memberList, setlistList] = await Promise.all([
         agendaService.listServices(activeTeam.id, {
@@ -249,6 +251,7 @@ export const AgendaPage = ({
       setServices(svcList);
       setMembers(memberList);
       setSetlists(setlistList);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar la agenda.');
     } finally {
@@ -260,7 +263,7 @@ export const AgendaPage = ({
     async (serviceId: string) => {
       if (!activeTeam) return;
       try {
-        setLoading(true);
+        if (!hasLoadedRef.current) setLoading(true);
         setError(null);
         const [details, memberList] = await Promise.all([
           agendaService.getServiceDetails(serviceId, activeTeam.id),

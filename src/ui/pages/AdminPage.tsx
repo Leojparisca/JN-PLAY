@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import {
   AdminOverview,
   createAdminAndBackupService,
@@ -76,6 +76,8 @@ export function AdminPage({
   const [tab, setTab] = useState<AdminSectionTab>(initialTab);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const hasLoadedRef = useRef(false);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -103,7 +105,7 @@ export function AdminPage({
       return;
     }
 
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     setError(null);
     try {
       const [ov, logs] = await Promise.all([
@@ -116,6 +118,7 @@ export function AdminPage({
       ]);
       setOverview(ov);
       setAuditLogs(logs);
+      hasLoadedRef.current = true;
       setTeamNombre(ov.team.nombre);
       setTeamDescripcion(ov.team.descripcion ?? '');
       setTeamDireccion(ov.team.direccion ?? '');

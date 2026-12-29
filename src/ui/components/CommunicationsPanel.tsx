@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { requireRateLimit } from '../../domain/rateLimit';
 import {
   AnnouncementView,
@@ -108,8 +108,10 @@ export function CommunicationsPanel({
   const [saving, setSaving] = useState(false);
   const [formErrors, setFormErrors] = useState<string[]>([]);
 
+  const hasLoadedRef = useRef(false);
+
   const loadData = useCallback(async () => {
-    setLoading(true);
+    if (!hasLoadedRef.current) setLoading(true);
     setError(null);
     try {
       await communicationsService.syncScheduledVisibleNotifications(teamId);
@@ -119,6 +121,7 @@ export function CommunicationsPanel({
       ]);
       setAnnouncements(annList);
       setNotifications(notifList);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudieron cargar las comunicaciones.');
     } finally {

@@ -2,6 +2,7 @@ import {
   FormEvent,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import { useMorphFeedback } from '../hooks/useMorphFeedback';
@@ -252,7 +253,7 @@ export const SetlistsPage = ({
       return;
     }
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       setError(null);
       const data = await setlistService.listSetlists(activeTeam.id, {
         query,
@@ -269,6 +270,7 @@ export const SetlistsPage = ({
         setCollaborations({});
       }
       setSummaries(data);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar los setlists.');
     } finally {
@@ -276,11 +278,13 @@ export const SetlistsPage = ({
     }
   }, [activeTeam, libraryTab, query, setlistService, canManage, syncRepo, activeRemoteMembership]);
 
+  const hasLoadedRef = useRef(false);
+
   const loadEditor = useCallback(
     async (setlistId: string) => {
       if (!activeTeam) return;
       try {
-        setLoading(true);
+        if (!hasLoadedRef.current) setLoading(true);
         setError(null);
         const [loaded, vers, roster] = await Promise.all([
           setlistService.getSetlistDetails(setlistId, activeTeam.id),
@@ -323,7 +327,7 @@ export const SetlistsPage = ({
     async (setlistId: string) => {
       if (!activeTeam) return;
       try {
-        setLoading(true);
+        if (!hasLoadedRef.current) setLoading(true);
         setError(null);
         const list = await setlistService.listVersions(setlistId, activeTeam.id);
         setVersions(list);

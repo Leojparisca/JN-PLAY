@@ -871,6 +871,8 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       (workspace?.pendingSyncCount ?? 0) > 0 ||
       Boolean(lastSyncError) ||
       openConflictsCount > 0);
+  const isSilentSyncing =
+    isSyncing && isOnline && !lastSyncError && openConflictsCount === 0;
   const discreteSyncLabel = !isOnline
     ? 'Sin conexión'
     : openConflictsCount > 0
@@ -878,7 +880,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
       : lastSyncError
         ? 'Revisar sincronización'
         : isSyncing
-          ? 'Sincronizando…'
+          ? 'Sincronizando'
           : `${workspace?.pendingSyncCount ?? 0} pendiente${(workspace?.pendingSyncCount ?? 0) === 1 ? '' : 's'}`;
   const avatarDisplayName =
     profileUser?.nombre?.trim() ||
@@ -937,32 +939,44 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
           </ul>
 
           <div className="nav-status-box">
-            {syncNeedsAttention && (
-              <button
-                type="button"
-                className="mmw-btn mmw-btn--secondary mmw-btn--sm"
-                onClick={() => {
-                  setAdminTab(null);
-                  setShowProfile(false);
-                  setShowAccountAndSync(true);
-                }}
-              >
-                <span
-                  className={`mmw-chip ${
-                    lastSyncError || openConflictsCount > 0 || !isOnline
-                      ? 'mmw-chip--danger'
-                      : 'mmw-chip--warning'
-                  }`}
+            {syncNeedsAttention &&
+              (isSilentSyncing ? (
+                <button
+                  type="button"
+                  className="jn-sync-icon-btn"
+                  aria-label="Sincronizando"
+                  title="Sincronizando"
+                  onClick={() => {
+                    setAdminTab(null);
+                    setShowProfile(false);
+                    setShowAccountAndSync(true);
+                  }}
                 >
-                  {isSyncing && isOnline && !lastSyncError && openConflictsCount === 0 && (
-                    <span className="jn-led-matrix" aria-hidden="true">
-                      <span /><span /><span /><span /><span /><span /><span /><span /><span />
-                    </span>
-                  )}
-                  {discreteSyncLabel}
-                </span>
-              </button>
-            )}
+                  <span className="jn-led-matrix" aria-hidden="true">
+                    <span /><span /><span /><span /><span /><span /><span /><span /><span />
+                  </span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="mmw-btn mmw-btn--secondary mmw-btn--sm"
+                  onClick={() => {
+                    setAdminTab(null);
+                    setShowProfile(false);
+                    setShowAccountAndSync(true);
+                  }}
+                >
+                  <span
+                    className={`mmw-chip ${
+                      lastSyncError || openConflictsCount > 0 || !isOnline
+                        ? 'mmw-chip--danger'
+                        : 'mmw-chip--warning'
+                    }`}
+                  >
+                    {discreteSyncLabel}
+                  </span>
+                </button>
+              ))}
             <UserAvatarMenu
               variant="sidebar"
               userName={avatarDisplayName}
@@ -1032,29 +1046,41 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
               <span className="mobile-topbar-team">{workspace.activeTeam.nombre}</span>
             )}
             <div className="jn-mobile-topbar-right">
-              {syncNeedsAttention && (
-                <button
-                  type="button"
-                  className={`mmw-chip ${
-                    lastSyncError || openConflictsCount > 0 || !isOnline
-                      ? 'mmw-chip--danger'
-                      : 'mmw-chip--warning'
-                  }`}
-                  style={{ border: 'none', cursor: 'pointer' }}
-                  onClick={() => {
-                    setAdminTab(null);
-                    setShowProfile(false);
-                    setShowAccountAndSync(true);
-                  }}
-                >
-                  {isSyncing && isOnline && !lastSyncError && openConflictsCount === 0 && (
+              {syncNeedsAttention &&
+                (isSilentSyncing ? (
+                  <button
+                    type="button"
+                    className="jn-sync-icon-btn"
+                    aria-label="Sincronizando"
+                    title="Sincronizando"
+                    onClick={() => {
+                      setAdminTab(null);
+                      setShowProfile(false);
+                      setShowAccountAndSync(true);
+                    }}
+                  >
                     <span className="jn-led-matrix" aria-hidden="true">
                       <span /><span /><span /><span /><span /><span /><span /><span /><span />
                     </span>
-                  )}
-                  {discreteSyncLabel}
-                </button>
-              )}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={`mmw-chip ${
+                      lastSyncError || openConflictsCount > 0 || !isOnline
+                        ? 'mmw-chip--danger'
+                        : 'mmw-chip--warning'
+                    }`}
+                    style={{ border: 'none', cursor: 'pointer' }}
+                    onClick={() => {
+                      setAdminTab(null);
+                      setShowProfile(false);
+                      setShowAccountAndSync(true);
+                    }}
+                  >
+                    {discreteSyncLabel}
+                  </button>
+                ))}
               <button
                 type="button"
                 className={`notification-bell${bellRinging ? ' is-ringing' : ''}`}

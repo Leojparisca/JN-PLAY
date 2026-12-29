@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { SectionDraftInput, SongListItem, createSongService } from '../../application/songService';
 import { createSongResourceService } from '../../application/songResourceService';
 import {
@@ -148,7 +148,7 @@ export const SongsPage = ({
       return;
     }
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       setError(null);
       const [listData, tagsData, pendingData] = await Promise.all([
         songService.listSongs(activeTeam.id, {
@@ -162,6 +162,7 @@ export const SongsPage = ({
       setItems(listData);
       setTeamTags(tagsData);
       setPendingOps(pendingData);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar la biblioteca.');
     } finally {
@@ -169,11 +170,13 @@ export const SongsPage = ({
     }
   }, [activeTeam, includeArchived, query, selectedTagId, songService]);
 
+  const hasLoadedRef = useRef(false);
+
   const loadSongDetails = useCallback(
     async (songId: string) => {
       if (!activeTeam) return;
       try {
-        setLoading(true);
+        if (!hasLoadedRef.current) setLoading(true);
         setError(null);
         const loaded = await songService.getSongDetails(songId, activeTeam.id);
         if (!loaded) {

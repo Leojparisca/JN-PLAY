@@ -2,6 +2,7 @@ import {
   FormEvent,
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from 'react';
 import {
@@ -168,13 +169,15 @@ export const TeamPage = ({
   const [esPrincipal, setEsPrincipal] = useState(false);
   const [notasPerfil, setNotasPerfil] = useState('');
 
+  const hasLoadedRef = useRef(false);
+
   const loadList = useCallback(async () => {
     if (!activeTeam) {
       setMembers([]);
       return;
     }
     try {
-      setLoading(true);
+      if (!hasLoadedRef.current) setLoading(true);
       setError(null);
       const [listData, summaryData] = await Promise.all([
         teamService.listMembers(activeTeam.id, {
@@ -186,6 +189,7 @@ export const TeamPage = ({
       ]);
       setMembers(listData);
       setSummary(summaryData);
+      hasLoadedRef.current = true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar los integrantes.');
     } finally {
@@ -197,7 +201,7 @@ export const TeamPage = ({
     async (membershipId: string) => {
       if (!activeTeam) return;
       try {
-        setLoading(true);
+        if (!hasLoadedRef.current) setLoading(true);
         setError(null);
         const [details, assignments] = await Promise.all([
           teamService.getMemberDetails(membershipId, activeTeam.id),

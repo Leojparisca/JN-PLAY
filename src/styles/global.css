@@ -6660,9 +6660,8 @@ button[aria-disabled='true'] {
 
 /* Unmissable weekly duty callout card */
 .jn-home-duty-card {
-  display: flex;
-  align-items: stretch;
-  gap: 14px;
+  display: grid;
+  gap: 8px;
   padding: 15px 16px;
   border-radius: 20px;
   background: var(--surface-elevated);
@@ -6672,35 +6671,44 @@ button[aria-disabled='true'] {
   max-width: 100%;
 }
 
-.jn-home-duty-bar {
-  width: 4px;
-  border-radius: 999px;
-  background: var(--accent-primary);
-  flex-shrink: 0;
-}
-
-.jn-home-duty-body {
+.jn-home-duty-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  flex: 1 1 0;
-  min-width: 0;
+  gap: 8px;
 }
 
 .jn-home-duty-copy {
   display: grid;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
 }
 
 .jn-home-duty-title {
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
   font-weight: 760;
   line-height: 1.2;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+.jn-home-duty-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.jn-home-duty-role {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 0.76rem;
+  font-weight: 650;
 }
 
 .jn-home-duty-meta {
@@ -6713,7 +6721,26 @@ button[aria-disabled='true'] {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  padding-top: 2px;
+}
+
+.jn-sync-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-primary);
+  cursor: pointer;
   flex-shrink: 0;
+}
+
+.jn-sync-icon-btn .jn-led-matrix {
+  margin-right: 0;
 }
 
 .jn-home-duty-btn-primary {

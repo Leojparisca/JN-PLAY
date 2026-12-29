@@ -321,65 +321,66 @@ export const HomePage = ({
         </div>
       </section>
 
-      {/* Aviso destacado de responsabilidad semanal (imposible no verlo) */}
+      {/* Tarjeta integrada de responsabilidad semanal */}
       {myUpcomingAssignment && upcomingService && (
         <section className="jn-home-duty-card" aria-label="Tu responsabilidad de la semana">
-          <div className="jn-home-duty-bar" aria-hidden="true" />
-          <div className="jn-home-duty-body">
-            <div className="jn-home-duty-copy">
-              <span className="jn-micro-label">Te toca servir esta semana</span>
-              <strong className="jn-home-duty-title">
-                {myUpcomingAssignment.assignment.funcion_musical} · {upcomingService.titulo}
-              </strong>
+          <div className="jn-home-duty-head">
+            <span className="jn-micro-label">Te toca servir esta semana</span>
+            {!(myPendingUpcomingAssignment && onRespondToAssignment) && (
+              <button
+                type="button"
+                className="jn-home-duty-btn-confirmed"
+                onClick={() =>
+                  onOpenServiceInAgenda
+                    ? onOpenServiceInAgenda(upcomingService.id)
+                    : onNavigateToAgenda?.()
+                }
+              >
+                <span aria-hidden="true">✓ </span>Confirmado
+              </button>
+            )}
+          </div>
+          <div className="jn-home-duty-copy">
+            <strong className="jn-home-duty-title">{upcomingService.titulo}</strong>
+            <div className="jn-home-duty-meta-row">
+              <span className="jn-home-duty-role">
+                {myUpcomingAssignment.assignment.funcion_musical}
+              </span>
               <span className="jn-home-duty-meta st-mono">
                 {formatDisplayDate(upcomingService.fecha)} · {upcomingService.hora_inicio}
                 {upcomingService.ubicacion ? ` · ${upcomingService.ubicacion}` : ''}
               </span>
-              {rsvpError && <span className="empty-hint">{rsvpError}</span>}
             </div>
-            <div className="jn-home-duty-actions">
-              {myPendingUpcomingAssignment && onRespondToAssignment ? (
-                <>
-                  <button
-                    type="button"
-                    className={`jn-home-duty-btn-primary jn-morph-btn${
-                      confirmMorph.feedback !== 'idle' ? ` is-${confirmMorph.feedback}` : ''
-                    }`}
-                    disabled={respondingRsvp}
-                    onClick={() => void handleRsvp('aceptado')}
-                  >
-                    {confirmMorph.feedback === 'loading' && (
-                      <span className="jn-btn-spinner" aria-hidden="true" />
-                    )}
-                    {confirmMorph.feedback === 'success' && (
-                      <span aria-hidden="true">✓</span>
-                    )}
-                    <span>Confirmar</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="jn-home-duty-btn-ghost"
-                    disabled={respondingRsvp}
-                    onClick={() => void handleRsvp('rechazado')}
-                  >
-                    No puedo
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  className="jn-home-duty-btn-confirmed"
-                  onClick={() =>
-                    onOpenServiceInAgenda
-                      ? onOpenServiceInAgenda(upcomingService.id)
-                      : onNavigateToAgenda?.()
-                  }
-                >
-                  Confirmado
-                </button>
-              )}
-            </div>
+            {rsvpError && <span className="empty-hint">{rsvpError}</span>}
           </div>
+          {myPendingUpcomingAssignment && onRespondToAssignment && (
+            <div className="jn-home-duty-actions">
+              <button
+                type="button"
+                className={`jn-home-duty-btn-primary jn-morph-btn${
+                  confirmMorph.feedback !== 'idle' ? ` is-${confirmMorph.feedback}` : ''
+                }`}
+                disabled={respondingRsvp}
+                onClick={() => void handleRsvp('aceptado')}
+              >
+                {confirmMorph.feedback === 'loading' && (
+                  <span className="jn-btn-spinner" aria-hidden="true" />
+                )}
+                {confirmMorph.feedback === 'success' && (
+                  <span aria-hidden="true">✓</span>
+                )}
+                <span>Confirmar</span>
+              </button>
+              <button
+                type="button"
+                className="jn-home-duty-btn-ghost"
+                disabled={respondingRsvp}
+                onClick={() => void handleRsvp('rechazado')}
+              >
+                No puedo
+              </button>
+            </div>
+          )}
         </section>
       )}
 
