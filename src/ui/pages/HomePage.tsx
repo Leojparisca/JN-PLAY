@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useMorphFeedback } from '../hooks/useMorphFeedback';
 import { AnnouncementView } from '../../application/communicationsService';
 import { WorkspaceSnapshot } from '../../application/workspaceService';
 import { formatDisplayDate, formatLocalIsoDate } from '../../domain/agendaDates';
@@ -110,6 +111,7 @@ export const HomePage = ({
 }: HomePageProps) => {
   const [respondingRsvp, setRespondingRsvp] = useState(false);
   const [rsvpError, setRsvpError] = useState<string | null>(null);
+  const confirmMorph = useMorphFeedback();
 
   const todayIso = formatLocalIsoDate(new Date());
   const teamName = workspace.activeTeam?.nombre ?? '';
@@ -216,6 +218,7 @@ export const HomePage = ({
     }
     try {
       setRespondingRsvp(true);
+      if (respuesta === 'aceptado') confirmMorph.startLoading();
       setRsvpError(null);
       await onRespondToAssignment({
         assignmentId: myPendingUpcomingAssignment.assignment.id,
@@ -223,7 +226,9 @@ export const HomePage = ({
         membershipId: activeRemoteMembership.id,
         respuesta,
       });
+      if (respuesta === 'aceptado') confirmMorph.triggerSuccess(900);
     } catch (err) {
+      if (respuesta === 'aceptado') confirmMorph.triggerError(450);
       setRsvpError(
         err instanceof Error ? err.message : 'No se pudo registrar tu respuesta.',
       );
@@ -337,11 +342,19 @@ export const HomePage = ({
                 <>
                   <button
                     type="button"
-                    className="jn-home-duty-btn-primary"
+                    className={`jn-home-duty-btn-primary jn-morph-btn${
+                      confirmMorph.feedback !== 'idle' ? ` is-${confirmMorph.feedback}` : ''
+                    }`}
                     disabled={respondingRsvp}
                     onClick={() => void handleRsvp('aceptado')}
                   >
-                    Confirmar
+                    {confirmMorph.feedback === 'loading' && (
+                      <span className="jn-btn-spinner" aria-hidden="true" />
+                    )}
+                    {confirmMorph.feedback === 'success' && (
+                      <span aria-hidden="true">✓</span>
+                    )}
+                    <span>Confirmar</span>
                   </button>
                   <button
                     type="button"

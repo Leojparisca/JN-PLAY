@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
+import { useMorphFeedback } from '../hooks/useMorphFeedback';
 import { compressProfileImage } from '../../domain/profileImage';
 import { createTeamService } from '../../application/teamService';
 import { getHumanRoleLabel } from '../../domain/labels';
@@ -74,6 +75,7 @@ export function ProfilePage({
   const [phone, setPhone] = useState('');
   const [photo, setPhoto] = useState<File | null | undefined>();
   const [preparingPhoto, setPreparingPhoto] = useState(false);
+  const photoMorph = useMorphFeedback();
   const photoRequest = useRef(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -273,8 +275,20 @@ export function ProfilePage({
                 maxLength={40}
                 onChange={e => setPhone(e.target.value)}
               />
-              <label className="jn-profile-file-label">
-                <span>Fotografía JPG, PNG o WebP. Se optimizará automáticamente.</span>
+              <label
+                className={`jn-profile-file-label jn-upload-pill${
+                  photoMorph.feedback !== 'idle' ? ` is-${photoMorph.feedback}` : ''
+                }`}
+              >
+                <span className="jn-upload-fill" aria-hidden="true" />
+                <span className="jn-upload-pill-head">
+                  <span>Fotografía JPG, PNG o WebP. Se optimizará automáticamente.</span>
+                  {photoMorph.feedback === 'success' && (
+                    <span className="jn-upload-done" role="status">
+                      ✓ Guardado
+                    </span>
+                  )}
+                </span>
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
@@ -291,12 +305,17 @@ export function ProfilePage({
                     const request = ++photoRequest.current;
                     setPhoto(undefined);
                     setPreparingPhoto(true);
+                    photoMorph.startLoading();
                     setError('');
                     try {
                       const optimized = await compressProfileImage(file);
-                      if (request === photoRequest.current) setPhoto(optimized);
+                      if (request === photoRequest.current) {
+                        setPhoto(optimized);
+                        photoMorph.triggerSuccess(1200);
+                      }
                     } catch (err) {
                       if (request === photoRequest.current) {
+                        photoMorph.triggerError(450);
                         setError(err instanceof Error ? err.message : 'No se pudo preparar la foto.');
                         e.target.value = '';
                       }

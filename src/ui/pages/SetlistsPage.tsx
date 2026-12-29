@@ -4,6 +4,7 @@ import {
   useEffect,
   useState,
 } from 'react';
+import { useMorphFeedback } from '../hooks/useMorphFeedback';
 import {
   createAuthAndGovernanceService,
 } from '../../application/authAndGovernanceService';
@@ -161,6 +162,7 @@ export const SetlistsPage = ({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const publishMorph = useMorphFeedback();
   const localWorkspace = !activeRemoteMembership && activeTeam?.created_by == null;
   const canManage = localWorkspace || canPerformPermissionAction('setlist:edit_draft', { membership: activeRemoteMembership });
   const canPublish = canPerformPermissionAction('setlist:publish_official', { membership: activeRemoteMembership });
@@ -583,6 +585,7 @@ export const SetlistsPage = ({
       return;
     }
     setPublishing(true);
+    publishMorph.startLoading();
     setError(null);
     setStatusMessage(null);
     try {
@@ -600,8 +603,10 @@ export const SetlistsPage = ({
         actorMembership: activeRemoteMembership,
       });
       await Promise.all([loadEditor(activeDetails.setlist.id), loadList(), onPendingChange()]);
+      publishMorph.triggerSuccess(900);
       setStatusMessage('Publicado. El equipo recibirá la actualización automáticamente.');
     } catch (err) {
+      publishMorph.triggerError(450);
       setError(err instanceof Error ? err.message : 'No se pudo publicar el setlist.');
     } finally {
       setPublishing(false);
@@ -1270,11 +1275,21 @@ export const SetlistsPage = ({
                 {isEditable && canPublish && (
                   <button
                     type="button"
-                    className="jn-editor-ghost-btn"
+                    className={`jn-editor-ghost-btn jn-morph-btn${
+                      publishMorph.feedback !== 'idle' ? ` is-${publishMorph.feedback}` : ''
+                    }`}
                     disabled={publishing || !isOnline || !hasChanges || activeDetails.items.length === 0}
                     onClick={() => void handlePublish()}
                   >
-                    {publishing ? 'Publicando…' : activeDetails.setlist.version_vigente_id ? 'Publicar actualización' : 'Publicar'}
+                    {publishMorph.feedback === 'loading' && (
+                      <span className="jn-btn-spinner" aria-hidden="true" />
+                    )}
+                    {publishMorph.feedback === 'success' && (
+                      <span aria-hidden="true">✓</span>
+                    )}
+                    <span>
+                      {publishing ? 'Publicando…' : activeDetails.setlist.version_vigente_id ? 'Publicar actualización' : 'Publicar'}
+                    </span>
                   </button>
                 )}
                 {isEditable && localWorkspace && (

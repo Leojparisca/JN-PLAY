@@ -1,4 +1,5 @@
 import { ChangeEvent, useCallback, useEffect, useState } from 'react';
+import { useMorphFeedback } from '../hooks/useMorphFeedback';
 import { createSongResourceService } from '../../application/songResourceService';
 import {
   SONG_RESOURCE_TYPES,
@@ -47,6 +48,7 @@ export function SongResourcesPanel({
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const uploadMorph = useMorphFeedback();
 
   const loadResources = useCallback(async () => {
     const list = await resourceService.listBySong(songId, teamId);
@@ -63,6 +65,7 @@ export function SongResourcesPanel({
     setError(null);
     setStatus(null);
     setBusy(true);
+    uploadMorph.startLoading();
     try {
       const bytes = await file.arrayBuffer();
       const saved = await resourceService.addResource({
@@ -77,6 +80,7 @@ export function SongResourcesPanel({
         isOnline,
         keepOfflineCopy: keepOffline,
       });
+      uploadMorph.triggerSuccess(1200);
       setStatus(
         saved.estado_subida === 'subido'
           ? `Recurso "${saved.nombre_archivo}" subido al almacenamiento remoto privado.`
@@ -84,6 +88,7 @@ export function SongResourcesPanel({
       );
       await loadResources();
     } catch (err) {
+      uploadMorph.triggerError(450);
       setError(err instanceof Error ? err.message : 'No se pudo adjuntar el recurso.');
     } finally {
       setBusy(false);
@@ -161,10 +166,22 @@ export function SongResourcesPanel({
           ))}
         </SelectField>
 
-        <div className="mmw-field">
-          <label htmlFor={`res-file-${songId}`} className="mmw-label">
-            Adjuntar archivo
-          </label>
+        <div
+          className={`mmw-field jn-upload-pill${
+            uploadMorph.feedback !== 'idle' ? ` is-${uploadMorph.feedback}` : ''
+          }`}
+        >
+          <span className="jn-upload-fill" aria-hidden="true" />
+          <div className="jn-upload-pill-head">
+            <label htmlFor={`res-file-${songId}`} className="mmw-label">
+              Adjuntar archivo
+            </label>
+            {uploadMorph.feedback === 'success' && (
+              <span className="jn-upload-done" role="status">
+                ✓ Guardado
+              </span>
+            )}
+          </div>
           <input
             id={`res-file-${songId}`}
             type="file"

@@ -690,16 +690,23 @@ export const SongsPage = ({
   return (
     <div className="page-stack">
       <header className="onstage-page-header">
-        <button
-          type="button"
-          className="onstage-header-trigger"
-          onClick={() => setFilterSheetOpen(true)}
-          aria-label="Filtrar canciones por carpeta o etiqueta"
-        >
-          <span className="onstage-header-count">{visibleItems.length}</span>
-          <span>{activeFilterLabel}</span>
-          <AppIcon name="chevron_down" size={20} />
-        </button>
+        <div className="onstage-header-filter-group">
+          <button
+            type="button"
+            className="onstage-header-trigger"
+            onClick={() => setFilterSheetOpen(true)}
+            aria-label="Filtrar canciones por carpeta o etiqueta"
+          >
+            <span>{activeFilterLabel}</span>
+            <AppIcon name="chevron_down" size={20} />
+          </button>
+          <span className="jn-songs-count-pill" aria-live="polite">
+            <span key={visibleItems.length} className="jn-odometer-num">
+              {visibleItems.length}
+            </span>
+            <span>{visibleItems.length === 1 ? 'canción' : 'canciones'}</span>
+          </span>
+        </div>
 
         {canWriteSongs ? (
           <button

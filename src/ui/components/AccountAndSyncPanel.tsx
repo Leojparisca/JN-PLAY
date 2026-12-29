@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
+import { useMorphFeedback } from '../hooks/useMorphFeedback';
 import { createAuthAndGovernanceService } from '../../application/authAndGovernanceService';
 import {
   SyncCycleReport,
@@ -207,6 +208,7 @@ export function AccountAndSyncPanel({
   const [authMessage, setAuthMessage] = useState<string | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const authMorph = useMorphFeedback();
 
   const [inviteInput, setInviteInput] = useState(() => pendingInviteToken ?? '');
   const [invitePreview, setInvitePreview] = useState<InvitationPreviewResult | null>(null);
@@ -300,11 +302,13 @@ export function AccountAndSyncPanel({
     setAuthError(null);
     setAuthMessage(null);
     setBusy(true);
+    authMorph.startLoading();
     try {
       if (authMode === 'login') {
         await authService.signIn(gateway, isOnline, { email, password });
         setPassword('');
         await onSessionChanged();
+        authMorph.triggerSuccess(900);
         setAuthMessage('Sesión iniciada correctamente.');
       } else {
         const res = await authService.signUp(gateway, isOnline, {
@@ -315,6 +319,7 @@ export function AccountAndSyncPanel({
         });
         setPassword('');
         await onSessionChanged();
+        authMorph.triggerSuccess(900);
         setAuthMessage(
           res.requiresEmailVerification
             ? pendingInviteToken
@@ -324,6 +329,7 @@ export function AccountAndSyncPanel({
         );
       }
     } catch (err) {
+      authMorph.triggerError(450);
       if (err instanceof DomainValidationError) {
         setAuthError(err.errors.join(' '));
       } else {
@@ -785,10 +791,18 @@ export function AccountAndSyncPanel({
               )}
               <button
                 type="submit"
-                className="jn-auth-submit-pill"
+                className={`jn-auth-submit-pill jn-morph-btn${
+                  authMorph.feedback !== 'idle' ? ` is-${authMorph.feedback}` : ''
+                }`}
                 disabled={busy || !gateway || !isOnline}
               >
-                {authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
+                {authMorph.feedback === 'loading' && (
+                  <span className="jn-btn-spinner" aria-hidden="true" />
+                )}
+                {authMorph.feedback === 'success' && (
+                  <span aria-hidden="true">✓</span>
+                )}
+                <span>{authMode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}</span>
               </button>
             </form>
 

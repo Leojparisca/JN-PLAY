@@ -299,11 +299,18 @@ export const StageModeView = ({
           <div className="stage-settings-heading"><strong>Ajustes</strong>
             <button type="button" className="btn-secundario" onClick={() => setSettingsOpen(false)}>Listo</button></div>
           <div className="stage-control-group">
-            <button type="button" className="btn-secundario" onClick={() => {
-              const theme = stageTheme === 'dark' ? 'light' : 'dark';
-              setStageTheme(theme); updatePrefs({ theme });
-            }}>
-              {stageTheme === 'dark' ? 'Tema claro' : 'Tema oscuro'}
+            <button
+              type="button"
+              className={`btn-secundario jn-stage-theme-switch is-${stageTheme}`}
+              onClick={() => {
+                const theme = stageTheme === 'dark' ? 'light' : 'dark';
+                setStageTheme(theme); updatePrefs({ theme });
+              }}
+            >
+              <span className="jn-stage-theme-track" aria-hidden="true">
+                <span className="jn-stage-theme-thumb" />
+              </span>
+              <span>{stageTheme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span>
             </button>
             <span>{snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version}</span>
             <span>{snapshot.version.estado_publicacion === 'instantanea_local' ? 'Instantánea local' : 'Publicada oficialmente'}</span>

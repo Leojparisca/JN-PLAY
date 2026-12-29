@@ -160,6 +160,15 @@ export const UserAvatarMenu = ({
               role="radiogroup"
               aria-label="Tema de la aplicación"
             >
+              <span
+                className={`jn-theme-slider is-${themePreference}`}
+                aria-hidden="true"
+                style={{
+                  transform: `translateX(${
+                    (themePreference === 'dark' ? 1 : themePreference === 'system' ? 2 : 0) * 100
+                  }%)`,
+                }}
+              />
               {(
                 [
                   { id: 'light', label: 'Claro', icon: 'sun' },

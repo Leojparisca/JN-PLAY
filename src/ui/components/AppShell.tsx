@@ -941,6 +941,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                       : 'mmw-chip--warning'
                   }`}
                 >
+                  {isSyncing && isOnline && !lastSyncError && openConflictsCount === 0 && (
+                    <span className="jn-led-matrix" aria-hidden="true">
+                      <span /><span /><span /><span /><span /><span /><span /><span /><span />
+                    </span>
+                  )}
                   {discreteSyncLabel}
                 </span>
               </button>
@@ -1029,6 +1034,11 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                     setShowAccountAndSync(true);
                   }}
                 >
+                  {isSyncing && isOnline && !lastSyncError && openConflictsCount === 0 && (
+                    <span className="jn-led-matrix" aria-hidden="true">
+                      <span /><span /><span /><span /><span /><span /><span /><span /><span />
+                    </span>
+                  )}
                   {discreteSyncLabel}
                 </button>
               )}
