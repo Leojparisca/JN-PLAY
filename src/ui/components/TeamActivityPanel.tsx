@@ -136,33 +136,70 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
             </div>
           </div>
         )}
-        {isAssigned && (
-          <div className="jn-prep-bento-list">
-            <div className="jn-prep-bento-list-head">
-              <strong>Tu repertorio</strong>
-              <span className="st-mono">{practicedCount}/{data.songs.length}</span>
+        {isAssigned && (() => {
+          const allPracticed = data.songs.length > 0 && practicedCount === data.songs.length;
+          const progressPct = data.songs.length > 0 ? Math.round((practicedCount / data.songs.length) * 100) : 0;
+          return (
+            <div className="jn-prep-bento-list">
+              <div className="jn-prep-bento-list-head">
+                <strong>Tu repertorio</strong>
+                <span className="jn-prep-bento-count st-mono">
+                  {practicedCount} / {data.songs.length}
+                </span>
+              </div>
+              <div className="jn-prep-bento-progress" aria-hidden="true">
+                <span
+                  className={`jn-prep-bento-progress-fill${allPracticed ? ' is-complete' : ''}`}
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+              <div className="jn-prep-bento-checks">
+                {[...data.songs].sort((a, b) => a.posicion - b.posicion).map(s => {
+                  const isChecked = checked(s.song_id);
+                  return (
+                    <label key={s.id} className={`jn-prep-check${isChecked ? ' jn-prep-check--done' : ''}`}>
+                      <input
+                        type="checkbox"
+                        className="jn-prep-checkbox"
+                        checked={isChecked}
+                        onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))}
+                      />
+                      <span
+                        className={`jn-prep-check-circle${allPracticed && isChecked ? ' is-complete' : ''}`}
+                        aria-hidden="true"
+                      >
+                        {isChecked && (
+                          <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+                            <path
+                              d="M3.5 8.2L6.5 11.2L12.5 4.8"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                          </svg>
+                        )}
+                      </span>
+                      <span className={`jn-prep-check-label${isChecked ? ' is-checked' : ''}`}>
+                        {s.snapshot_contenido_musical.song_titulo}
+                      </span>
+                      {s.tonalidad_raiz && (
+                        <span className="jn-prep-check-key st-mono">
+                          {s.tonalidad_raiz}{s.tonalidad_modo === 'menor' ? 'm' : ''}
+                        </span>
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
             </div>
-            <div className="jn-prep-bento-checks">
-              {[...data.songs].sort((a, b) => a.posicion - b.posicion).map(s => {
-                const isChecked = checked(s.song_id);
-                return (
-                  <label key={s.id} className="jn-prep-check">
-                    <input
-                      type="checkbox"
-                      className="jn-prep-checkbox"
-                      checked={isChecked}
-                      onChange={e => void perform(() => activity.practice(member, serviceId!, s.song_id, e.target.checked))}
-                    />
-                    <span className={`jn-prep-check-label${isChecked ? ' is-checked' : ''}`}>
-                      {s.snapshot_contenido_musical.song_titulo}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
+          );
+        })()}
+        {message && (
+          <p role="status" className="jn-prep-bento-msg">
+            {message === 'Guardado.' ? <><span aria-hidden="true">✓ </span>Guardado</> : message}
+          </p>
         )}
-        {message && <p role="status" className="jn-prep-bento-msg">{message}</p>}
       </div>
     );
   }

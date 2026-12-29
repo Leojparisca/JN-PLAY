@@ -2599,54 +2599,144 @@ button[aria-disabled='true'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
-  color: rgba(226, 232, 240, 0.9);
+  gap: 10px;
+}
+
+.jn-prep-bento-list-head strong {
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.jn-prep-bento-count {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.jn-prep-bento-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.jn-prep-bento-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #60a5fa;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+}
+
+.jn-prep-bento-progress-fill.is-complete {
+  background: #34d399;
 }
 
 .jn-prep-bento-checks {
   display: grid;
-  gap: 8px;
+  gap: 0;
 }
 
 .jn-prep-check {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
+  padding: 9px 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   font-size: 14px;
-  color: #f1f5f9;
+  color: #f8fafc;
   cursor: pointer;
 }
 
-.jn-prep-checkbox {
-  width: 16px;
-  height: 16px;
-  accent-color: #60a5fa;
-  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.jn-prep-check:last-child {
+  border-bottom: 0;
 }
 
-.jn-prep-checkbox:checked {
+.jn-prep-checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.jn-prep-check-circle {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  background: transparent;
+  color: #0b1628;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 160ms ease;
+}
+
+.jn-prep-checkbox:focus-visible + .jn-prep-check-circle {
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.45);
+}
+
+.jn-prep-checkbox:checked + .jn-prep-check-circle {
+  border-color: transparent;
+  background: #60a5fa;
   animation: jn-check-pop 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.jn-prep-checkbox:checked + .jn-prep-check-circle.is-complete {
+  background: #34d399;
+}
+
 @keyframes jn-check-pop {
-  0% { transform: scale(0.9); }
-  55% { transform: scale(1.18); }
+  0% { transform: scale(0.88); }
+  55% { transform: scale(1.06); }
   100% { transform: scale(1); }
 }
 
 .jn-prep-check-label {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.92rem;
+  color: #f8fafc;
   transition: opacity 180ms ease, color 180ms ease;
 }
 
+.jn-prep-check--done .jn-prep-check-label,
 .jn-prep-check-label.is-checked {
-  opacity: 0.6;
+  color: rgba(255, 255, 255, 0.45);
   text-decoration: line-through;
+}
+
+.jn-prep-check-key {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.85);
+  transition: opacity 180ms ease;
+}
+
+.jn-prep-check--done .jn-prep-check-key {
+  opacity: 0.45;
 }
 
 .jn-prep-bento-msg {
   margin: 0;
-  font-size: var(--text-xs);
-  color: #bae6fd;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.56);
 }
 
 /* 3. Cobertura silenciosa sin bordes duros */
