@@ -440,7 +440,8 @@ export const HomePage = ({
 
       {/* Gamificación / Progreso del mes */}
       {activeRemoteMembership && (
-        <div className="jn-home-progress-card">
+        <section className="jn-home-progress-card" aria-label="Tu progreso este mes">
+          <SectionHeader title="Tu progreso este mes" />
           <TeamActivityPanel
             dbName={dbName}
             member={activeRemoteMembership}
@@ -448,7 +449,7 @@ export const HomePage = ({
             mode="progress"
             onChanged={onActivityChanged}
           />
-        </div>
+        </section>
       )}
 
       {/* Guía de primeros pasos (desaparece al completar los 3 pasos) */}

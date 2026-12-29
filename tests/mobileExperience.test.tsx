@@ -17,7 +17,9 @@ describe('Experiencia móvil', () => {
     const progress = await screen.findByText('Tu progreso este mes');
     expect(greeting.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await screen.findByText('Tu mes apenas comienza.')).toBeDefined();
-    expect(screen.getByRole('button', { name: 'Ver agenda del mes' })).toBeDefined();
+    expect(screen.getByText('Servicios confirmados')).toBeDefined();
+    expect(screen.getByText('Ensayos asistidos')).toBeDefined();
+    expect(screen.getByRole('button', { name: /Agenda/i })).toBeDefined();
   });
   it('separa acciones y recientes en la bandeja', async () => {
     render(<NotificationPage dbName={'inbox-' + crypto.randomUUID()} membership={member}

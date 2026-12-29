@@ -5,7 +5,7 @@ import { createAgendaService } from '../../application/agendaService';
 import { Membership, RehearsalAttendance, Service } from '../../domain/models';
 import { isLeadershipRole } from '../../domain/labels';
 import { canPerformPermissionAction } from '../../domain/permissions';
-import { monthlyInsights, replacementCandidates, smartAlerts } from '../../domain/teamInsights';
+import { monthlyInsights, replacementCandidates } from '../../domain/teamInsights';
 import { getJnPlayDb } from '../../infrastructure/idb/db';
 import { Button, OverlayDialog, Surface } from '../design-system';
 import { openAgendaMonth } from '../navigation';
@@ -221,24 +221,69 @@ export function TeamActivityPanel({ dbName, member, serviceId, mode, onChanged, 
   if (mode === 'progress') {
     const songIds = Object.fromEntries(services.map(s => [s.id, data.versionItems
       .filter(v => v.setlist_version_id === s.setlist_version_id).map(v => v.song_id)]));
-    const alerts = smartAlerts(new Date(), member, data, data.proposals, songIds, data.members);
     const next = services.filter(s => s.fecha >= new Date().toISOString().slice(0, 10) && s.estado !== 'cancelado' &&
       data.assignments.some(a => a.service_id === s.id && a.membership_id === member.id && a.estado !== 'rechazada' && a.estado !== 'cancelada_admin'))
       .sort((a,b) => (a.fecha+a.hora_inicio).localeCompare(b.fecha+b.hora_inicio))[0];
-    const ready = next && songIds[next.id]?.length && songIds[next.id].every(id => data.checks.some(c => c.service_id === next.id &&
-      c.membership_id === member.id && c.song_id === id && c.practicada));
-    return <Surface className="form-stack"><strong>Tu progreso este mes</strong>
-    {insight.assigned + insight.attended + insight.practiced === 0 ? <>
-      <p>Tu mes apenas comienza.</p><Button variant="secondary" onClick={openAgendaMonth}>Ver agenda del mes</Button>
-    </> : <div className="activity-metrics">{[[insight.assigned,'Servicios'],[insight.attended,'Ensayos'],[insight.practiced,'Practicadas']].map(([n,label]) =>
-      <div key={label}><strong>{n}</strong><span>{label}</span></div>)}</div>}
-    {insight.constancia_ensayos && <span>Constancia en ensayos</span>}
-    {insight.apoyo_equipo && <span>Apoyo al equipo</span>}
-    {insight.respuesta_rapida && <span>Asignaciones confirmadas</span>}
-    <span>{insight.confirmed} asignaciones confirmadas · {insight.attended} ensayos asistidos</span>
-    {ready && <span>Repertorio listo</span>}
-    {alerts.slice(0, 3).map(a => <p key={a.key}>{a.text}</p>)}
-  </Surface>;
+    const nextSongIds = next ? songIds[next.id] ?? [] : [];
+    const totalSongs = nextSongIds.length;
+    const practicedCount = next && totalSongs > 0
+      ? nextSongIds.filter(id => data.checks.some(c =>
+          c.service_id === next.id && c.membership_id === member.id && c.song_id === id && c.practicada)).length
+      : 0;
+    const isRepertoireReady = totalSongs > 0 && practicedCount === totalSongs;
+    const repertoirePct = totalSongs > 0 ? Math.round((practicedCount / totalSongs) * 100) : 0;
+    const monthLabel = new Intl.DateTimeFormat('es', { month: 'long' }).format(new Date()).toUpperCase();
+
+    return (
+      <div className="jn-progress-card">
+        <div className="jn-progress-head">
+          <span className="jn-progress-eyebrow">RESUMEN DE {monthLabel}</span>
+          <button type="button" className="jn-progress-agenda-btn" onClick={openAgendaMonth}>
+            Agenda ›
+          </button>
+        </div>
+
+        <div className="jn-progress-metrics">
+          <div className="jn-progress-stat">
+            <strong className="jn-progress-num">{insight.confirmed}</strong>
+            <span className="jn-progress-label">
+              {insight.confirmed === 1 ? 'Servicio confirmado' : 'Servicios confirmados'}
+            </span>
+          </div>
+          <div className="jn-progress-stat">
+            <strong className="jn-progress-num">{insight.attended}</strong>
+            <span className="jn-progress-label">
+              {insight.attended === 1 ? 'Ensayo asistido' : 'Ensayos asistidos'}
+            </span>
+          </div>
+        </div>
+
+        <div className="jn-progress-foot">
+          {next && totalSongs > 0 ? (
+            <button type="button" className="jn-progress-repertoire-btn" onClick={openAgendaMonth}>
+              <span className="jn-progress-repertoire-row">
+                <span>{isRepertoireReady ? 'Repertorio listo' : 'Repertorio por practicar'}</span>
+                <span className="jn-progress-repertoire-count st-mono">
+                  {practicedCount} / {totalSongs} ›
+                </span>
+              </span>
+              <span className="jn-progress-bar-track" aria-hidden="true">
+                <span
+                  className={`jn-progress-bar-fill${isRepertoireReady ? ' is-complete' : ''}`}
+                  style={{ width: `${repertoirePct}%` }}
+                />
+              </span>
+            </button>
+          ) : (
+            <p className="jn-progress-empty">
+              {insight.confirmed + insight.attended === 0
+                ? 'Tu mes apenas comienza.'
+                : 'Sin repertorio pendiente por ahora.'}
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
   if (mode === 'summary' && canPerformPermissionAction('attendance:read', { membership: member }) && isLeadershipRole(member.rol)) {
     const activeMembers = data.members.filter(m => m.estado === 'activa');

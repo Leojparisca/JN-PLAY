@@ -4877,55 +4877,183 @@ button[aria-disabled='true'] {
   min-width: 0;
 }
 
+.jn-progress-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 20px;
+  padding: 20px;
+  display: grid;
+  gap: 16px;
+  box-shadow: none;
+}
+
+.jn-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.jn-progress-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+.jn-progress-agenda-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary, #004da8);
+  cursor: pointer;
+}
+
+.jn-progress-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+}
+
+.jn-progress-stat {
+  display: grid;
+  gap: 4px;
+  padding-right: 16px;
+}
+
+.jn-progress-stat + .jn-progress-stat {
+  border-left: 1px solid #e5e7eb;
+  padding-left: 16px;
+  padding-right: 0;
+}
+
+.jn-progress-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.9rem;
+  font-weight: 760;
+  line-height: 1.05;
+  color: var(--color-ink, #050505);
+}
+
+.jn-progress-label {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.jn-progress-foot {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
+}
+
+.jn-progress-repertoire-btn {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+  color: var(--color-ink, #050505);
+  cursor: pointer;
+}
+
+.jn-progress-repertoire-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.jn-progress-repertoire-count {
+  font-size: 0.82rem;
+  color: #6b7280;
+}
+
+.jn-progress-bar-track {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.jn-progress-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-primary, #004da8);
+  transition: width 180ms ease;
+}
+
+.jn-progress-bar-fill.is-complete {
+  background: #10b981;
+}
+
+.jn-progress-empty {
+  margin: 0;
+  font-size: 0.84rem;
+  color: #6b7280;
+}
+
 .jn-profile-hero-progress > .surface,
 .jn-profile-hero-progress > .mmw-surface,
-.jn-profile-hero-progress > div {
+.jn-profile-hero-progress > div,
+.jn-profile-hero-progress .jn-progress-card {
   background: transparent;
   border: 0;
   box-shadow: none;
   padding: 0;
+  border-radius: 0;
   color: #f8fafc;
 }
 
+.jn-profile-hero-progress .jn-progress-num,
+.jn-profile-hero-progress .jn-progress-repertoire-btn,
 .jn-profile-hero-progress strong {
   color: #ffffff;
 }
 
+.jn-profile-hero-progress .jn-progress-eyebrow,
+.jn-profile-hero-progress .jn-progress-label,
+.jn-profile-hero-progress .jn-progress-repertoire-count,
+.jn-profile-hero-progress .jn-progress-empty,
 .jn-profile-hero-progress p,
 .jn-profile-hero-progress span {
-  color: rgba(226, 232, 240, 0.82);
-  font-size: 0.82rem;
+  color: rgba(226, 232, 240, 0.78);
 }
 
-.jn-profile-hero-progress .activity-metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  text-align: center;
-  padding: 6px 0;
+.jn-profile-hero-progress .jn-progress-stat + .jn-progress-stat {
+  border-left-color: rgba(255, 255, 255, 0.16);
 }
 
-.jn-profile-hero-progress .activity-metrics > div {
-  display: grid;
-  gap: 2px;
-  padding: 4px 6px;
-  border-left: 1px solid rgba(255, 255, 255, 0.16);
+.jn-profile-hero-progress .jn-progress-foot {
+  border-top-color: rgba(255, 255, 255, 0.16);
 }
 
-.jn-profile-hero-progress .activity-metrics > div:first-child {
-  border-left: 0;
+.jn-profile-hero-progress .jn-progress-bar-track {
+  background: rgba(255, 255, 255, 0.16);
 }
 
-.jn-profile-hero-progress .activity-metrics strong {
-  font-size: 1.3rem;
-  font-weight: 760;
-  line-height: 1.1;
-  color: #ffffff;
+.jn-profile-hero-progress .jn-progress-bar-fill {
+  background: #60a5fa;
 }
 
-.jn-profile-hero-progress button {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
+.jn-profile-hero-progress .jn-progress-bar-fill.is-complete {
+  background: #34d399;
+}
+
+.jn-profile-hero-progress .jn-progress-agenda-btn,
+.jn-profile-hero-progress .jn-progress-repertoire-btn {
+  background: transparent;
+  border: 0;
   color: #ffffff;
 }
 
