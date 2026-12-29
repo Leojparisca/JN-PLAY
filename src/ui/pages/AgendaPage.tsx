@@ -223,6 +223,9 @@ export const AgendaPage = ({
   const [responseCommentByAssignment, setResponseCommentByAssignment] = useState<
     Record<string, string>
   >({});
+  const [respondingAssignmentId, setRespondingAssignmentId] = useState<string | null>(null);
+  const [decliningAssignmentId, setDecliningAssignmentId] = useState<string | null>(null);
+  const [declineReason, setDeclineReason] = useState('');
   const [expandedHistoryId, setExpandedHistoryId] = useState<string | null>(null);
 
   const loadAgendaData = useCallback(async () => {
@@ -501,9 +504,11 @@ export const AgendaPage = ({
     assignmentId: string,
     membershipId: string,
     respuesta: ParticipationResponse,
+    comentarioOverride?: string,
   ) => {
     if (!activeService) return;
     setError(null);
+    setRespondingAssignmentId(assignmentId);
     try {
       await registerParticipationFromUI(agendaService, {
         assignmentId,
@@ -511,13 +516,19 @@ export const AgendaPage = ({
         teamId: activeTeam.id,
         membershipId,
         respuesta,
-        comentario: responseCommentByAssignment[assignmentId],
+        comentario: comentarioOverride ?? responseCommentByAssignment[assignmentId],
       });
       setResponseCommentByAssignment((prev) => ({ ...prev, [assignmentId]: '' }));
+      if (decliningAssignmentId === assignmentId) {
+        setDecliningAssignmentId(null);
+        setDeclineReason('');
+      }
       await Promise.all([loadServiceDetail(activeService.service.id), onPendingChange()]);
       setStatusMessage('Respuesta registrada en el historial de participación.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo registrar la respuesta.');
+    } finally {
+      setRespondingAssignmentId((prev) => (prev === assignmentId ? null : prev));
     }
   };
 
@@ -1025,60 +1036,149 @@ export const AgendaPage = ({
                         (!activeRemoteMembership ||
                           assignment.membership_id === activeRemoteMembership.id) && (
                         <div className="sub-form form-stack mmw-row-expand">
-                          <TextField
-                            id={`resp-comment-${assignment.id}`}
-                            label="Comentario de respuesta (opcional)"
-                            type="text"
-                            value={responseCommentByAssignment[assignment.id] ?? ''}
-                            onChange={(e) =>
-                              setResponseCommentByAssignment((prev) => ({
-                                ...prev,
-                                [assignment.id]: e.target.value,
-                              }))
-                            }
-                            placeholder="Ej. Llego 15 min antes"
-                          />
-                          <div className="detail-actions">
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              onClick={() =>
-                                void handleRegisterParticipation(
-                                  assignment.id,
-                                  assignment.membership_id,
-                                  'aceptado',
-                                )
-                              }
-                            >
-                              Aceptar
-                            </Button>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              onClick={() =>
-                                void handleRegisterParticipation(
-                                  assignment.id,
-                                  assignment.membership_id,
-                                  'disponible_tentativa',
-                                )
-                              }
-                            >
-                              Tentativa
-                            </Button>
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              onClick={() =>
-                                void handleRegisterParticipation(
-                                  assignment.id,
-                                  assignment.membership_id,
-                                  'rechazado',
-                                )
-                              }
-                            >
-                              Rechazar
-                            </Button>
-                          </div>
+                          {(assignment.estado === 'pendiente' || assignment.estado === 'tentativa') && (
+                            <>
+                              <TextField
+                                id={`resp-comment-${assignment.id}`}
+                                label="Comentario de respuesta (opcional)"
+                                type="text"
+                                value={responseCommentByAssignment[assignment.id] ?? ''}
+                                onChange={(e) =>
+                                  setResponseCommentByAssignment((prev) => ({
+                                    ...prev,
+                                    [assignment.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Ej. Llego 15 min antes"
+                              />
+                              <div className="detail-actions">
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={respondingAssignmentId === assignment.id}
+                                  onClick={() =>
+                                    void handleRegisterParticipation(
+                                      assignment.id,
+                                      assignment.membership_id,
+                                      'aceptado',
+                                    )
+                                  }
+                                >
+                                  Aceptar
+                                </Button>
+                                {assignment.estado === 'pendiente' && (
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={respondingAssignmentId === assignment.id}
+                                    onClick={() =>
+                                      void handleRegisterParticipation(
+                                        assignment.id,
+                                        assignment.membership_id,
+                                        'disponible_tentativa',
+                                      )
+                                    }
+                                  >
+                                    Tentativa
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="danger"
+                                  size="sm"
+                                  disabled={respondingAssignmentId === assignment.id}
+                                  onClick={() =>
+                                    void handleRegisterParticipation(
+                                      assignment.id,
+                                      assignment.membership_id,
+                                      'rechazado',
+                                    )
+                                  }
+                                >
+                                  Rechazar
+                                </Button>
+                              </div>
+                            </>
+                          )}
+
+                          {assignment.estado === 'aceptada' && (
+                            decliningAssignmentId === assignment.id ? (
+                              <div className="form-stack">
+                                <TextField
+                                  id={`decline-reason-${assignment.id}`}
+                                  label="Motivo de la ausencia"
+                                  required
+                                  type="text"
+                                  value={declineReason}
+                                  onChange={(e) => setDeclineReason(e.target.value)}
+                                  placeholder="Ej. Imprevisto familiar, enfermedad..."
+                                />
+                                <div className="detail-actions">
+                                  <Button
+                                    variant="danger"
+                                    size="sm"
+                                    disabled={
+                                      !declineReason.trim() ||
+                                      respondingAssignmentId === assignment.id
+                                    }
+                                    onClick={() =>
+                                      void handleRegisterParticipation(
+                                        assignment.id,
+                                        assignment.membership_id,
+                                        'rechazado',
+                                        declineReason.trim(),
+                                      )
+                                    }
+                                  >
+                                    Confirmar ausencia
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    disabled={respondingAssignmentId === assignment.id}
+                                    onClick={() => {
+                                      setDecliningAssignmentId(null);
+                                      setDeclineReason('');
+                                    }}
+                                  >
+                                    Cancelar
+                                  </Button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="detail-actions">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={respondingAssignmentId === assignment.id}
+                                  onClick={() => {
+                                    setDecliningAssignmentId(assignment.id);
+                                    setDeclineReason('');
+                                  }}
+                                >
+                                  No podré asistir
+                                </Button>
+                              </div>
+                            )
+                          )}
+
+                          {assignment.estado === 'rechazada' && (
+                            <div className="detail-actions">
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                disabled={respondingAssignmentId === assignment.id}
+                                onClick={() =>
+                                  void handleRegisterParticipation(
+                                    assignment.id,
+                                    assignment.membership_id,
+                                    'aceptado',
+                                  )
+                                }
+                              >
+                                Volver a aceptar
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
 

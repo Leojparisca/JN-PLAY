@@ -766,6 +766,16 @@ export function createTeamAndServiceRepositories(dbName = DEFAULT_DB_NAME): {
           );
         }
 
+        if (assignment.estado === nextAssignmentStatus) {
+          const previousRows = await tx
+            .objectStore('participations')
+            .index('by-assignment')
+            .getAll(assignment.id);
+          const vigenteActual = previousRows.find((prev) => prev.es_respuesta_vigente);
+          await tx.done;
+          return { assignment, participation: vigenteActual ?? participation };
+        }
+
         const partStore = tx.objectStore('participations');
         const previousRows = await partStore.index('by-assignment').getAll(assignment.id);
         for (const prev of previousRows) {

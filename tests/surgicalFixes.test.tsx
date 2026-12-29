@@ -18,6 +18,7 @@ import { createTeamAndServiceRepositories } from '../src/infrastructure/idb/team
 import { RemoteBackendGateway } from '../src/infrastructure/remote/backendGateway';
 import { AccountAndSyncPanel } from '../src/ui/components/AccountAndSyncPanel';
 import { AppShell } from '../src/ui/components/AppShell';
+import { AgendaPage } from '../src/ui/pages/AgendaPage';
 import { SetlistsPage } from '../src/ui/pages/SetlistsPage';
 import { StageModeView } from '../src/ui/pages/StageModeView';
 import { InMemoryRemoteProtocolServer } from './helpers/remoteProtocolHarness';
@@ -517,5 +518,120 @@ describe('Correcciones quirúrgicas (cola pendiente, snapshot fresco, Stage Mode
     expect(screen.getAllByText('Crear cuenta').length).toBeGreaterThan(0);
     expect(screen.queryByText('Crear mi equipo de alabanza')).toBeNull();
     expect(screen.queryByText('Crear un equipo')).toBeNull();
+  });
+
+  it('evita duplicar participaciones, sync ops y notificaciones al repetir respuesta idéntica', async () => {
+    const dbName = makeDb('participation-idempotent');
+    const app = buildApp(dbName);
+    const team = await app.workspaceService.createLocalTeam('Equipo Respuesta');
+    const member = await app.teamService.createLocalMember({
+      team_id: team.id,
+      nombre: 'Músico Prueba',
+      rol: 'musico',
+    });
+    const service = await app.agendaService.createService({
+      team_id: team.id,
+      tipo_evento: 'servicio',
+      titulo: 'Culto Domingo',
+      fecha: '2026-12-30',
+      hora_inicio: '10:00',
+      estado: 'planificado',
+      funciones_requeridas: [],
+    });
+    const assignment = await app.agendaService.createAssignment({
+      service_id: service.id,
+      team_id: team.id,
+      membership_id: member.membership.id,
+      funcion_musical: 'Guitarra',
+    });
+
+    await app.agendaService.registerParticipation({
+      assignmentId: assignment.id,
+      serviceId: service.id,
+      teamId: team.id,
+      membershipId: member.membership.id,
+      respuesta: 'aceptado',
+    });
+    const db = await getJnPlayDb(dbName);
+    const notifCountBeforeRepeat = (await db.getAllFromIndex('notifications', 'by-team', team.id))
+      .length;
+
+    await app.agendaService.registerParticipation({
+      assignmentId: assignment.id,
+      serviceId: service.id,
+      teamId: team.id,
+      membershipId: member.membership.id,
+      respuesta: 'aceptado',
+    });
+
+    const participations = await db.getAllFromIndex('participations', 'by-assignment', assignment.id);
+    const pendingOps = (await db.getAllFromIndex('pending_sync_operations', 'by-team', team.id))
+      .filter((op) => op.entidad_tipo === 'participation');
+    const notifications = await db.getAllFromIndex('notifications', 'by-team', team.id);
+
+    expect(participations).toHaveLength(1);
+    expect(pendingOps).toHaveLength(1);
+    expect(notifications).toHaveLength(notifCountBeforeRepeat);
+  });
+
+  it('en AgendaPage oculta Aceptar/Tentativa/Rechazar tras aceptar y exige motivo en No podré asistir', async () => {
+    const dbName = makeDb('agenda-accepted-flow');
+    const app = buildApp(dbName);
+    const team = await app.workspaceService.createLocalTeam('Equipo Agenda');
+    const member = await app.teamService.createLocalMember({
+      team_id: team.id,
+      nombre: 'Cantante',
+      rol: 'cantante',
+    });
+    const service = await app.agendaService.createService({
+      team_id: team.id,
+      tipo_evento: 'servicio',
+      titulo: 'Servicio Especial',
+      fecha: '2026-12-30',
+      hora_inicio: '18:00',
+      estado: 'planificado',
+      funciones_requeridas: [],
+    });
+    const assignment = await app.agendaService.createAssignment({
+      service_id: service.id,
+      team_id: team.id,
+      membership_id: member.membership.id,
+      funcion_musical: 'Voz',
+    });
+    await app.agendaService.registerParticipation({
+      assignmentId: assignment.id,
+      serviceId: service.id,
+      teamId: team.id,
+      membershipId: member.membership.id,
+      respuesta: 'aceptado',
+    });
+
+    render(
+      <AgendaPage
+        activeTeam={team}
+        agendaService={app.agendaService}
+        teamService={app.teamService}
+        setlistService={app.setlistService}
+        activeRemoteMembership={member.membership}
+        onPendingChange={vi.fn(async () => {})}
+        onGoHome={vi.fn()}
+        requestedServiceId={service.id}
+      />,
+    );
+
+    const declineBtn = await screen.findByRole('button', { name: 'No podré asistir' });
+    expect(declineBtn).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Aceptar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Tentativa' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Rechazar' })).toBeNull();
+
+    fireEvent.click(declineBtn);
+    const confirmBtn = await screen.findByRole('button', { name: 'Confirmar ausencia' });
+    expect((confirmBtn as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText(/Motivo de la ausencia/i), {
+      target: { value: 'Viaje de trabajo' },
+    });
+    expect((confirmBtn as HTMLButtonElement).disabled).toBe(false);
   });
 });
