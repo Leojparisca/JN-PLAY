@@ -98,10 +98,7 @@ export const SongForm = ({
   return (
     <Surface variant="elevated" className="mmw-form-surface">
       <form className="form-stack" onSubmit={handleSubmit} noValidate>
-        <SectionHeader
-          title={initialSong ? 'Editar canción' : 'Nueva canción'}
-          subtitle="Registra identidad musical, tonalidad base y etiquetas de repertorio."
-        />
+        <SectionHeader title={initialSong ? 'Editar canción' : 'Nueva canción'} />
 
         {errors.length > 0 && (
           <InlineNotice tone="danger" role="alert">
@@ -113,7 +110,7 @@ export const SongForm = ({
           </InlineNotice>
         )}
 
-        <FormSection title="Identidad de la canción">
+        <FormSection>
           <TextField
             id="song-titulo"
             label="Título"
@@ -144,10 +141,7 @@ export const SongForm = ({
           </div>
         </FormSection>
 
-        <FormSection
-          title="Referencia musical y clasificación"
-          description="El tono y BPM base sirven como punto de partida al crear arreglos o planificar setlists."
-        >
+        <FormSection>
           <div className="mmw-key-mode-grid">
             <MusicalKeyPicker
               selectId="song-key-root"

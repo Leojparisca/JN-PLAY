@@ -271,11 +271,10 @@ describe('JN PLAY - Modo Escenario', () => {
     fireEvent.wheel(musicArea);
     expect(screen.getByRole('status').textContent).toContain('Pausado');
 
-    // Reanuda, cambia velocidad y luego cambia de canción -> detiene scroll y resetea scrollTop
+    // Reanuda y sube velocidad en un toque y luego cambia de canción -> detiene scroll y resetea scrollTop
     fireEvent.click(screen.getByRole('button', { name: /Ajustes/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Reanudar scroll' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Rápida' }));
     expect(screen.getByRole('status').textContent).toContain('Activo');
-    fireEvent.change(screen.getByLabelText('Velocidad:'), { target: { value: '4' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }));
     fireEvent.click(screen.getByRole('button', { name: /Siguiente/ }));

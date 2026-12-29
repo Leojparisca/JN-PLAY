@@ -10,8 +10,8 @@ import {
   TeamRole,
 } from '../../domain/models';
 import { validateSetlistSnapshotIntegrity } from '../../domain/setlistValidation';
+import { AppIcon } from '../design-system';
 import {
-  SCROLL_SPEED_LABELS,
   ScrollSpeedLevel,
   StagePreferences,
   clampStageFontSize,
@@ -59,7 +59,11 @@ export const StageModeView = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [showSongDrawer, setShowSongDrawer] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsMounted, setSettingsMounted] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState(false);
+  const settingsCloseTimerRef = useRef<number | null>(null);
+  const settingsRaf1Ref = useRef<number | null>(null);
+  const settingsRaf2Ref = useRef<number | null>(null);
   const [stageTheme, setStageTheme] = useState<'dark' | 'light'>(() => loadStagePreferences().theme ?? 'dark');
   const [keyOverrides, setKeyOverrides] = useState<Record<string, NoteRoot>>({});
   const [prefs, setPrefs] = useState<StagePreferences>(() => loadStagePreferences());
@@ -73,6 +77,53 @@ export const StageModeView = ({
     }
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }, []);
+
+  const clearSettingsTimers = useCallback(() => {
+    if (settingsCloseTimerRef.current !== null) {
+      window.clearTimeout(settingsCloseTimerRef.current);
+      settingsCloseTimerRef.current = null;
+    }
+    if (settingsRaf1Ref.current !== null) {
+      window.cancelAnimationFrame(settingsRaf1Ref.current);
+      settingsRaf1Ref.current = null;
+    }
+    if (settingsRaf2Ref.current !== null) {
+      window.cancelAnimationFrame(settingsRaf2Ref.current);
+      settingsRaf2Ref.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearSettingsTimers(), [clearSettingsTimers]);
+
+  const openSettings = useCallback(() => {
+    clearSettingsTimers();
+    setSettingsMounted(true);
+    if (prefersReducedMotion || import.meta.env.MODE === 'test') {
+      setSettingsVisible(true);
+      return;
+    }
+    setSettingsVisible(false);
+    settingsRaf1Ref.current = window.requestAnimationFrame(() => {
+      settingsRaf1Ref.current = null;
+      settingsRaf2Ref.current = window.requestAnimationFrame(() => {
+        settingsRaf2Ref.current = null;
+        setSettingsVisible(true);
+      });
+    });
+  }, [clearSettingsTimers, prefersReducedMotion]);
+
+  const closeSettings = useCallback(() => {
+    clearSettingsTimers();
+    setSettingsVisible(false);
+    if (prefersReducedMotion || import.meta.env.MODE === 'test') {
+      setSettingsMounted(false);
+      return;
+    }
+    settingsCloseTimerRef.current = window.setTimeout(() => {
+      settingsCloseTimerRef.current = null;
+      setSettingsMounted(false);
+    }, 260);
+  }, [clearSettingsTimers, prefersReducedMotion]);
 
   const capabilities = useStageCapabilities(stageRootRef);
 
@@ -134,9 +185,18 @@ export const StageModeView = ({
   const items = snapshot?.items ?? [];
   const currentItem = items[currentIndex];
   const [songNavDir, setSongNavDir] = useState<'next' | 'prev' | null>(null);
+  const [fontDir, setFontDir] = useState<'up' | 'down'>('up');
   const [transposeDir, setTransposeDir] = useState<'up' | 'down'>('up');
   const [transposeTick, setTransposeTick] = useState(0);
   const [chordsFlash, setChordsFlash] = useState(false);
+
+  const haptic = useCallback(() => {
+    try {
+      navigator.vibrate?.(8);
+    } catch {
+      // noop
+    }
+  }, []);
 
   useEffect(() => {
     if (!chordsFlash) return;
@@ -205,11 +265,11 @@ export const StageModeView = ({
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setSettingsOpen(false);
+        closeSettings();
         setShowSongDrawer(false);
         return;
       }
-      if (settingsOpen || showSongDrawer) return;
+      if (settingsMounted || showSongDrawer) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
@@ -232,7 +292,7 @@ export const StageModeView = ({
     return () => {
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [currentIndex, settingsOpen, showSongDrawer, selectSongAt, togglePlayPauseScroll]);
+  }, [currentIndex, settingsMounted, showSongDrawer, closeSettings, selectSongAt, togglePlayPauseScroll]);
 
   if (loading) {
     return (
@@ -286,12 +346,13 @@ export const StageModeView = ({
     setTransposeDir(delta >= 0 ? 'up' : 'down');
     setTransposeTick((prev) => prev + 1);
     setChordsFlash(true);
+    haptic();
     setKeyOverrides((prev) => ({ ...prev, [currentItem.id]: chromatic[nextIdx] }));
   };
 
   return (
     <div
-      className="stage-shell"
+      className={`stage-shell${settingsVisible ? ' stage-shell--settings-open' : ''}`}
       data-stage-theme={stageTheme}
       ref={stageRootRef}
       aria-label="Modo escenario"
@@ -311,207 +372,338 @@ export const StageModeView = ({
             {activeKeyRoot}{currentItem.tonalidad_modo === 'menor' ? 'm' : ''}
           </span>
         </div>
-        <button type="button" className="btn-secundario stage-header-button" aria-expanded={settingsOpen}
-          onClick={() => setSettingsOpen(true)}>⚙ Ajustes</button>
+        <button type="button" className="btn-secundario stage-header-button" aria-expanded={settingsMounted}
+          onClick={openSettings}>
+          <span className="stage-settings-gear" aria-hidden="true">⚙</span> Ajustes
+        </button>
       </header>
-      {settingsOpen && <div className="stage-settings-overlay">
-        <button type="button" className="stage-settings-backdrop" aria-label="Cerrar ajustes" onClick={() => setSettingsOpen(false)} />
+      {settingsMounted && <div className={`stage-settings-overlay${settingsVisible ? ' is-open' : ''}`}>
+        <button type="button" className="stage-settings-backdrop" aria-label="Cerrar ajustes" onClick={closeSettings} />
         <section className="stage-settings-sheet" role="dialog" aria-modal="true" aria-label="Ajustes de escenario">
-          <div className="stage-settings-heading"><strong>Ajustes</strong>
-            <button type="button" className="btn-secundario" onClick={() => setSettingsOpen(false)}>Listo</button></div>
-          <div className="stage-control-group">
-            <button
-              type="button"
-              className={`btn-secundario jn-stage-theme-switch is-${stageTheme}`}
-              onClick={() => {
-                const theme = stageTheme === 'dark' ? 'light' : 'dark';
-                setStageTheme(theme); updatePrefs({ theme });
-              }}
-            >
-              <span className="jn-stage-theme-track" aria-hidden="true">
-                <span className="jn-stage-theme-thumb" />
-              </span>
-              <span>{stageTheme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span>
-            </button>
-            <span>{snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version}</span>
-            <span>{snapshot.version.estado_publicacion === 'instantanea_local' ? 'Instantánea local' : 'Publicada oficialmente'}</span>
-            {!isOnline && <span>Sin conexión (local)</span>}
-            {effectiveBpm !== undefined && <span>{effectiveBpm} BPM</span>}
-            {semitonesFromSetlist !== 0 && <span>planificado: {currentItem.tonalidad_raiz}</span>}
-            {!isOnline && <span>Sin conexión</span>}
-          </div>
-        <section className="stage-controls" aria-label="Controles de escenario">
-          <div className="stage-controls-row">
-            <div className="stage-control-group">
-              <label><input type="checkbox" checked={effectiveShowChords}
-                onChange={e => updatePrefs({ showChords: e.target.checked })} /> Mostrar acordes</label>
-              <label>Columnas <select className="input-control input-compact" value={prefs.columns ?? 1}
-                onChange={e => updatePrefs({ columns: Number(e.target.value) as 1 | 2 })}>
-                <option value={1}>Una</option><option value={2}>Dos</option>
-              </select></label>
+          <div className="stage-sheet-handle" aria-hidden="true" />
+          <div className="stage-settings-heading">
+            <div className="stage-settings-title-col">
+              <strong>Ajustes</strong>
+              <p className="stage-sheet-subtitle">
+                {snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version} ·{' '}
+                <span>
+                  {snapshot.version.estado_publicacion === 'instantanea_local'
+                    ? 'Instantánea local'
+                    : 'Publicada oficialmente'}
+                </span>
+                {effectiveBpm !== undefined ? ` · ${effectiveBpm} BPM` : ''}
+                {!isOnline && (
+                  <>
+                    {' · '}
+                    <span>Sin conexión (local)</span>
+                  </>
+                )}
+              </p>
             </div>
-            <div className="stage-control-group">
-              <label htmlFor="stage-key-select" className="toolbar-label">
-                Tono:
-              </label>
-              <select
-                id="stage-key-select"
-                className="input-control input-compact"
-                value={activeKeyRoot}
-                onChange={(e) =>
-                  setKeyOverrides((prev) => ({
-                    ...prev,
-                    [currentItem.id]: e.target.value as NoteRoot,
-                  }))
-                }
-              >
-                {NOTE_ROOTS.map((root) => (
-                  <option key={root} value={root}>
-                    {root}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => shiftCurrentKey(-1)}
-                aria-label="Bajar un semitono"
-              >
-                -1 st
-              </button>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => shiftCurrentKey(1)}
-                aria-label="Subir un semitono"
-              >
-                +1 st
-              </button>
-              {semitonesFromSetlist !== 0 && (
+            <button type="button" className="stage-sheet-done-btn" onClick={closeSettings}>
+              Listo
+            </button>
+          </div>
+
+          <div className="stage-sheet-body">
+            <div className="stage-sheet-group">
+              <span className="stage-sheet-eyebrow">LECTURA</span>
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Tamaño</span>
+                <div className="stage-stepper">
+                  <button
+                    type="button"
+                    className="stage-stepper-btn"
+                    onClick={() => {
+                      setFontDir('down');
+                      haptic();
+                      updatePrefs({ fontSizePx: prefs.fontSizePx - 2 });
+                    }}
+                    aria-label="Reducir tamaño de letra"
+                  >
+                    A-
+                  </button>
+                  <span
+                    key={prefs.fontSizePx}
+                    className={`stage-stepper-val st-mono jn-tick-${fontDir}`}
+                    aria-label="Tamaño de letra actual"
+                  >
+                    {prefs.fontSizePx}px
+                  </span>
+                  <button
+                    type="button"
+                    className="stage-stepper-btn"
+                    onClick={() => {
+                      setFontDir('up');
+                      haptic();
+                      updatePrefs({ fontSizePx: prefs.fontSizePx + 2 });
+                    }}
+                    aria-label="Aumentar tamaño de letra"
+                  >
+                    A+
+                  </button>
+                </div>
+              </div>
+
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Mostrar acordes</span>
                 <button
                   type="button"
-                  className="btn-secundario btn-compact"
-                  onClick={() =>
-                    setKeyOverrides((prev) => {
-                      const copy = { ...prev };
-                      delete copy[currentItem.id];
-                      return copy;
-                    })
+                  role="switch"
+                  aria-checked={effectiveShowChords}
+                  aria-label="Mostrar acordes"
+                  className={`stage-ios-switch${effectiveShowChords ? ' is-on' : ''}`}
+                  onClick={() => {
+                    haptic();
+                    updatePrefs({ showChords: !effectiveShowChords });
+                  }}
+                >
+                  <span className="stage-ios-switch-thumb" aria-hidden="true" />
+                </button>
+              </div>
+
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Columnas</span>
+                <div
+                  className="stage-segmented"
+                  role="group"
+                  aria-label="Columnas"
+                  style={
+                    {
+                      '--seg-count': 2,
+                      '--seg-index': (prefs.columns ?? 1) === 2 ? 1 : 0,
+                    } as React.CSSProperties
                   }
                 >
-                  Restaurar tono
-                </button>
-              )}
-              <select
-                aria-label="Preferencia de alteraciones"
-                className="input-control input-compact"
-                value={prefs.accidentalPreference}
-                onChange={(e) =>
-                  updatePrefs({ accidentalPreference: e.target.value as AccidentalPreference })
-                }
-              >
-                <option value="auto">Auto</option>
-                <option value="sostenidos">Sostenidos (#)</option>
-                <option value="bemoles">Bemoles (b)</option>
-              </select>
+                  <span className="stage-seg-indicator" aria-hidden="true" />
+                  {([1, 2] as const).map((cols) => (
+                    <button
+                      key={cols}
+                      type="button"
+                      className={`stage-seg-btn${(prefs.columns ?? 1) === cols ? ' is-active' : ''}`}
+                      onClick={() => {
+                        haptic();
+                        updatePrefs({ columns: cols });
+                      }}
+                    >
+                      {cols}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
-            <div className="stage-control-group">
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => updatePrefs({ fontSizePx: prefs.fontSizePx - 2 })}
-                aria-label="Reducir tamaño de letra"
-              >
-                A-
-              </button>
-              <span className="toolbar-label" aria-label="Tamaño de letra actual">
-                {prefs.fontSizePx}px
-              </span>
-              <button
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => updatePrefs({ fontSizePx: prefs.fontSizePx + 2 })}
-                aria-label="Aumentar tamaño de letra"
-              >
-                A+
-              </button>
+            <div className="stage-sheet-group">
+              <span className="stage-sheet-eyebrow">TONO</span>
+              <div className="stage-sheet-row">
+                <div className="stage-sheet-label-stack">
+                  <span className="stage-sheet-label">Tonalidad</span>
+                  {semitonesFromSetlist !== 0 && (
+                    <span className="stage-sheet-hint">
+                      planificado: {currentItem.tonalidad_raiz} ·{' '}
+                      <button
+                        type="button"
+                        className="stage-sheet-reset-link"
+                        onClick={() =>
+                          setKeyOverrides((prev) => {
+                            const copy = { ...prev };
+                            delete copy[currentItem.id];
+                            return copy;
+                          })
+                        }
+                      >
+                        Restaurar
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <div className="stage-tone-controls">
+                  <div className="stage-stepper">
+                    <button
+                      type="button"
+                      className="stage-stepper-btn"
+                      onClick={() => shiftCurrentKey(-1)}
+                      aria-label="Bajar un semitono"
+                    >
+                      -1
+                    </button>
+                    <span
+                      key={transposeTick}
+                      className={`stage-stepper-select-wrap${
+                        transposeTick > 0 ? ` jn-tick-${transposeDir}` : ''
+                      }`}
+                    >
+                      <select
+                        id="stage-key-select"
+                        aria-label="Tono:"
+                        className="stage-stepper-select"
+                        value={activeKeyRoot}
+                        onChange={(e) =>
+                          setKeyOverrides((prev) => ({
+                            ...prev,
+                            [currentItem.id]: e.target.value as NoteRoot,
+                          }))
+                        }
+                      >
+                        {NOTE_ROOTS.map((root) => (
+                          <option key={root} value={root}>
+                            {root}
+                          </option>
+                        ))}
+                      </select>
+                    </span>
+                    <button
+                      type="button"
+                      className="stage-stepper-btn"
+                      onClick={() => shiftCurrentKey(1)}
+                      aria-label="Subir un semitono"
+                    >
+                      +1
+                    </button>
+                  </div>
+                  <div
+                    className="stage-segmented"
+                    role="group"
+                    aria-label="Notación de alteraciones"
+                    style={
+                      {
+                        '--seg-count': 3,
+                        '--seg-index':
+                          prefs.accidentalPreference === 'sostenidos'
+                            ? 1
+                            : prefs.accidentalPreference === 'bemoles'
+                              ? 2
+                              : 0,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <span className="stage-seg-indicator" aria-hidden="true" />
+                    {(
+                      [
+                        { value: 'auto', label: 'Auto' },
+                        { value: 'sostenidos', label: '#' },
+                        { value: 'bemoles', label: 'b' },
+                      ] as Array<{ value: AccidentalPreference; label: string }>
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className={`stage-seg-btn${prefs.accidentalPreference === opt.value ? ' is-active' : ''}`}
+                        onClick={() => {
+                          haptic();
+                          updatePrefs({ accidentalPreference: opt.value });
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="stage-controls-row">
-            <div className="stage-control-group">
-              <button
-                type="button"
-                className={
-                  scrollState === 'playing'
-                    ? 'btn-primario btn-compact'
-                    : 'btn-secundario btn-compact'
-                }
-                onClick={togglePlayPauseScroll}
-              >
-                {scrollState === 'playing'
-                  ? 'Pausar scroll'
-                  : scrollState === 'paused'
-                    ? 'Reanudar scroll'
-                    : 'Iniciar scroll'}
-              </button>
-              {scrollState !== 'stopped' && (
+            <div className="stage-sheet-group">
+              <span className="stage-sheet-eyebrow">AUTO-SCROLL &amp; PANTALLA</span>
+              <div className="stage-sheet-row stage-sheet-row--wrap">
+                <span className="stage-sheet-label">Auto-scroll</span>
+                <div
+                  className="stage-segmented"
+                  role="group"
+                  aria-label="Auto-scroll"
+                  style={
+                    {
+                      '--seg-count': 4,
+                      '--seg-index':
+                        scrollState !== 'playing'
+                          ? 0
+                          : prefs.scrollSpeed <= 2
+                            ? 1
+                            : prefs.scrollSpeed === 3
+                              ? 2
+                              : 3,
+                    } as React.CSSProperties
+                  }
+                >
+                  <span className="stage-seg-indicator" aria-hidden="true" />
+                  <button
+                    type="button"
+                    className={`stage-seg-btn${scrollState !== 'playing' ? ' is-active' : ''}`}
+                    onClick={() => {
+                      haptic();
+                      stopScroll();
+                    }}
+                  >
+                    Off
+                  </button>
+                  {(
+                    [
+                      { speed: 2, label: 'Lenta' },
+                      { speed: 3, label: 'Media' },
+                      { speed: 4, label: 'Rápida' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.speed}
+                      type="button"
+                      className={`stage-seg-btn${
+                        scrollState === 'playing' && prefs.scrollSpeed === opt.speed ? ' is-active' : ''
+                      }`}
+                      onClick={() => {
+                        haptic();
+                        updatePrefs({ scrollSpeed: opt.speed });
+                        setScrollState('playing');
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Tema claro</span>
                 <button
                   type="button"
-                  className="btn-secundario btn-compact"
-                  onClick={stopScroll}
+                  role="switch"
+                  aria-checked={stageTheme === 'light'}
+                  aria-label="Tema claro"
+                  className={`stage-ios-switch stage-ios-switch--theme${stageTheme === 'light' ? ' is-on' : ''}`}
+                  onClick={() => {
+                    haptic();
+                    const theme = stageTheme === 'dark' ? 'light' : 'dark';
+                    setStageTheme(theme);
+                    updatePrefs({ theme });
+                  }}
                 >
-                  Detener
+                  <span className="stage-ios-switch-thumb" aria-hidden="true" />
                 </button>
-              )}
-              <label htmlFor="stage-scroll-speed" className="toolbar-label">
-                Velocidad:
-              </label>
-              <select
-                id="stage-scroll-speed"
-                className="input-control input-compact"
-                value={prefs.scrollSpeed}
-                onChange={(e) =>
-                  updatePrefs({ scrollSpeed: Number(e.target.value) as ScrollSpeedLevel })
-                }
-              >
-                {([1, 2, 3, 4, 5] as const).map((lvl) => (
-                  <option key={lvl} value={lvl}>
-                    {SCROLL_SPEED_LABELS[lvl]}
-                  </option>
-                ))}
-              </select>
-              <span className="meta-pill">
-                Scroll:{' '}
-                {scrollState === 'playing'
-                  ? 'Activo'
-                  : scrollState === 'paused'
-                    ? 'Pausado'
-                    : 'Detenido'}
-              </span>
-            </div>
+              </div>
 
-            <div className="stage-control-group">
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Mantener pantalla activa</span>
+                <button
+                  type="button"
+                  aria-pressed={capabilities.wakeLockActive}
+                  aria-label={capabilities.wakeLockActive ? 'Pantalla activa: Sí' : 'Mantener pantalla activa'}
+                  className={`stage-ios-switch${capabilities.wakeLockActive ? ' is-on' : ''}`}
+                  onClick={() => {
+                    haptic();
+                    void capabilities.toggleWakeLock();
+                  }}
+                  disabled={!capabilities.wakeLockSupported}
+                >
+                  <span className="stage-ios-switch-thumb" aria-hidden="true" />
+                </button>
+              </div>
+
               <button
                 type="button"
-                className="btn-secundario btn-compact"
+                className="stage-sheet-action-row"
                 onClick={() => void capabilities.toggleFullscreen()}
                 disabled={!capabilities.fullscreenSupported}
               >
-                {capabilities.isFullscreen ? 'Salir pantalla completa' : 'Pantalla completa'}
-              </button>
-              <button
-                type="button"
-                className={
-                  capabilities.wakeLockActive
-                    ? 'btn-primario btn-compact'
-                    : 'btn-secundario btn-compact'
-                }
-                onClick={() => void capabilities.toggleWakeLock()}
-                disabled={!capabilities.wakeLockSupported}
-              >
-                {capabilities.wakeLockActive ? 'Pantalla activa: Sí' : 'Mantener pantalla activa'}
+                <span>{capabilities.isFullscreen ? 'Salir pantalla completa' : 'Pantalla completa'}</span>
+                <AppIcon name="fullscreen" size={18} />
               </button>
             </div>
           </div>
@@ -529,7 +721,6 @@ export const StageModeView = ({
                 .join(' ')}
             </p>
           )}
-        </section>
         </section>
       </div>}
 

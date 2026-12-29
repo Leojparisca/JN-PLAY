@@ -417,14 +417,14 @@ export const MusicalKeyPicker = ({
 );
 
 interface FormSectionProps {
-  title: string;
+  title?: string;
   description?: string;
   children: ReactNode;
 }
 
 export const FormSection = ({ title, description, children }: FormSectionProps) => (
   <section className="mmw-form-section">
-    <h3 className="mmw-form-legend">{title}</h3>
+    {title && <h3 className="mmw-form-legend">{title}</h3>}
     {description && <p className="mmw-field-hint">{description}</p>}
     <div className="mmw-form-section-body">{children}</div>
   </section>

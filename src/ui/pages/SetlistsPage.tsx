@@ -694,30 +694,26 @@ export const SetlistsPage = ({
   if (view.mode === 'version-detail' && activeVersion) {
     return (
       <div className="page-stack setlist-page">
-        <div className="detail-topbar">
-          <Button
-            variant="secondary"
-            size="sm"
+        <div className="jn-version-topbar">
+          <button
+            type="button"
+            className="st-back-link"
             onClick={() => { onSelectSetlistId(null); setView({ mode: 'list' }); }}
           >
-            ← Volver a setlists
-          </Button>
-          <div className="detail-actions">
+            <AppIcon name="arrow_back" size={18} />
+            <span>Setlists</span>
+          </button>
+          {canManage && (
             <Button
-              variant="primary"
-              size="sm"
-              onClick={() => onOpenStageMode(activeVersion.version.id)}
-            >
-              Modo escenario
-            </Button>
-            {canManage && <Button
               variant="secondary"
               size="sm"
+              title="Crear nuevo borrador desde esta versión"
               onClick={() => void handleCreateDraftFromVersion(activeVersion.version.id)}
             >
-              Crear nuevo borrador desde esta versión
-            </Button>}
-          </div>
+              <AppIcon name="content_copy" size={15} />
+              <span>Nuevo borrador</span>
+            </Button>
+          )}
         </div>
 
         {error && (
@@ -764,6 +760,15 @@ export const SetlistsPage = ({
           {activeVersion.version.notas_publicacion && (
             <p className="arrangement-notes">{activeVersion.version.notas_publicacion}</p>
           )}
+
+          <Button
+            variant="primary"
+            className="jn-version-stage-cta"
+            onClick={() => onOpenStageMode(activeVersion.version.id)}
+          >
+            <AppIcon name="play_arrow" size={17} filled />
+            <span>Modo escenario</span>
+          </Button>
         </Surface>
 
         <section className="field-band">
