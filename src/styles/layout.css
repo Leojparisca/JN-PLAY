@@ -928,13 +928,27 @@
 }
 
 .stage-shell[data-stage-theme='light'] {
-  --stage-cur-bg: var(--brand-white);
-  --stage-cur-surface: var(--surface-canvas);
-  --stage-cur-surface-2: var(--surface-subtle);
-  --stage-cur-ink: var(--text-primary);
-  --stage-cur-muted: var(--text-muted);
-  --stage-cur-rule: var(--border-strong);
-  --stage-cur-chord: var(--accent-primary);
+  color-scheme: light;
+  --surface-canvas: #F2F4F7;
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: #EFF1F5;
+  --surface-sunken: #E4E8EF;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-strong: rgba(15, 23, 42, 0.16);
+  --accent-primary: #004DA8;
+
+  --stage-cur-bg: #FFFFFF;
+  --stage-cur-surface: #F2F4F7;
+  --stage-cur-surface-2: #EFF1F5;
+  --stage-cur-ink: #0F172A;
+  --stage-cur-muted: #64748B;
+  --stage-cur-rule: rgba(15, 23, 42, 0.08);
+  --stage-cur-chord: #004DA8;
+  background-color: #FFFFFF;
+  color: #0F172A;
 }
 
 .stage-header {
@@ -1137,11 +1151,16 @@
   display: flex;
   gap: var(--space-2);
   overflow-x: auto;
+  scrollbar-width: none;
   padding: var(--space-2) var(--space-4);
   margin-bottom: var(--space-4);
   background-color: var(--stage-cur-surface);
   border-bottom: 0;
   border-radius: var(--radius-default);
+}
+
+.stage-sections-rail::-webkit-scrollbar {
+  display: none;
 }
 
 .stage-music-area {
@@ -1151,6 +1170,11 @@
   overflow-x: clip;
   padding: var(--space-6) var(--page-x) var(--space-16);
   background-color: var(--stage-cur-bg);
+}
+
+.stage-shell[data-stage-theme='light'] .stage-music-area {
+  color-scheme: light;
+  scrollbar-color: #cbd5e1 #ffffff;
 }
 
 .stage-compact-header, .stage-song-navigation, .stage-settings-heading {

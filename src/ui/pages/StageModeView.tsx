@@ -58,9 +58,15 @@ export const StageModeView = ({
   const [loading, setLoading] = useState(true);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [showSongDrawer, setShowSongDrawer] = useState(false);
   const [settingsMounted, setSettingsMounted] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  const [sheetDragY, setSheetDragY] = useState(0);
+  const [isDraggingSheet, setIsDraggingSheet] = useState(false);
+  const settingsSheetRef = useRef<HTMLElement | null>(null);
+  const dragStartYRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
   const settingsCloseTimerRef = useRef<number | null>(null);
   const settingsRaf1Ref = useRef<number | null>(null);
   const settingsRaf2Ref = useRef<number | null>(null);
@@ -97,6 +103,9 @@ export const StageModeView = ({
 
   const openSettings = useCallback(() => {
     clearSettingsTimers();
+    dragStartYRef.current = null;
+    setIsDraggingSheet(false);
+    setSheetDragY(0);
     setSettingsMounted(true);
     if (prefersReducedMotion || import.meta.env.MODE === 'test') {
       setSettingsVisible(true);
@@ -105,6 +114,7 @@ export const StageModeView = ({
     setSettingsVisible(false);
     settingsRaf1Ref.current = window.requestAnimationFrame(() => {
       settingsRaf1Ref.current = null;
+      void settingsSheetRef.current?.offsetHeight;
       settingsRaf2Ref.current = window.requestAnimationFrame(() => {
         settingsRaf2Ref.current = null;
         setSettingsVisible(true);
@@ -114,6 +124,9 @@ export const StageModeView = ({
 
   const closeSettings = useCallback(() => {
     clearSettingsTimers();
+    dragStartYRef.current = null;
+    setIsDraggingSheet(false);
+    setSheetDragY(0);
     setSettingsVisible(false);
     if (prefersReducedMotion || import.meta.env.MODE === 'test') {
       setSettingsMounted(false);
@@ -122,8 +135,39 @@ export const StageModeView = ({
     settingsCloseTimerRef.current = window.setTimeout(() => {
       settingsCloseTimerRef.current = null;
       setSettingsMounted(false);
-    }, 260);
+    }, 240);
   }, [clearSettingsTimers, prefersReducedMotion]);
+
+  const handleSheetTouchStart = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement | null)?.closest('button')) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    dragStartYRef.current = touch.clientY;
+    dragStartTimeRef.current = Date.now();
+    setIsDraggingSheet(true);
+    setSheetDragY(0);
+  }, []);
+
+  const handleSheetTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    if (dragStartYRef.current === null) return;
+    const touch = e.touches[0];
+    if (!touch) return;
+    const delta = touch.clientY - dragStartYRef.current;
+    setSheetDragY(delta > 0 ? delta : 0);
+  }, []);
+
+  const handleSheetTouchEnd = useCallback(() => {
+    if (dragStartYRef.current === null) return;
+    const elapsed = Date.now() - dragStartTimeRef.current;
+    const shouldDismiss = sheetDragY > 80 || (sheetDragY > 24 && elapsed < 260);
+    dragStartYRef.current = null;
+    setIsDraggingSheet(false);
+    if (shouldDismiss) {
+      closeSettings();
+    } else {
+      setSheetDragY(0);
+    }
+  }, [closeSettings, sheetDragY]);
 
   const capabilities = useStageCapabilities(stageRootRef);
 
@@ -358,51 +402,93 @@ export const StageModeView = ({
       aria-label="Modo escenario"
     >
       <header className="stage-header stage-compact-header">
-        <button type="button" className="btn-secundario stage-header-button" onClick={() => {
-          setScrollState('stopped'); onExit();
-        }}>← Salir</button>
+        <button
+          type="button"
+          className="stage-header-icon-btn"
+          aria-label="Salir del Modo escenario"
+          onClick={() => {
+            setScrollState('stopped');
+            onExit();
+          }}
+        >
+          <AppIcon name="arrow_back" size={20} />
+        </button>
         <div className="stage-current-title">
           <h1 title={snap.song_titulo}>{snap.song_titulo}</h1>
           <span
             key={transposeTick}
-            className={`meta-pill${
+            className={`meta-pill st-mono${
               transposeTick > 0 ? ` jn-transpose-key jn-dir-${transposeDir}` : ''
             }`}
           >
-            {activeKeyRoot}{currentItem.tonalidad_modo === 'menor' ? 'm' : ''}
+            {activeKeyRoot}
+            {currentItem.tonalidad_modo === 'menor' ? 'm' : ''}
+            {effectiveBpm !== undefined ? ` · ${effectiveBpm} BPM` : ''}
+            {semitonesFromSetlist !== 0 && (
+              <span className="stage-transpose-delta" aria-hidden="true">
+                {' '}
+                ({semitonesFromSetlist > 0 ? `+${semitonesFromSetlist}` : semitonesFromSetlist})
+              </span>
+            )}
           </span>
         </div>
-        <button type="button" className="btn-secundario stage-header-button" aria-expanded={settingsMounted}
-          onClick={openSettings}>
-          <span className="stage-settings-gear" aria-hidden="true">⚙</span> Ajustes
+        <button
+          type="button"
+          className="stage-header-icon-btn"
+          aria-label="Ajustes"
+          aria-expanded={settingsMounted}
+          onClick={openSettings}
+        >
+          <span className="stage-settings-gear" aria-hidden="true">
+            <AppIcon name="settings" size={20} />
+          </span>
         </button>
       </header>
       {settingsMounted && <div className={`stage-settings-overlay${settingsVisible ? ' is-open' : ''}`}>
         <button type="button" className="stage-settings-backdrop" aria-label="Cerrar ajustes" onClick={closeSettings} />
-        <section className="stage-settings-sheet" role="dialog" aria-modal="true" aria-label="Ajustes de escenario">
-          <div className="stage-sheet-handle" aria-hidden="true" />
-          <div className="stage-settings-heading">
-            <div className="stage-settings-title-col">
-              <strong>Ajustes</strong>
-              <p className="stage-sheet-subtitle">
-                {snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version} ·{' '}
-                <span>
-                  {snapshot.version.estado_publicacion === 'instantanea_local'
-                    ? 'Instantánea local'
-                    : 'Publicada oficialmente'}
-                </span>
-                {effectiveBpm !== undefined ? ` · ${effectiveBpm} BPM` : ''}
-                {!isOnline && (
-                  <>
-                    {' · '}
-                    <span>Sin conexión (local)</span>
-                  </>
-                )}
-              </p>
+        <section
+          ref={settingsSheetRef}
+          className={`stage-settings-sheet${isDraggingSheet ? ' is-dragging' : ''}`}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Ajustes de escenario"
+          style={
+            isDraggingSheet
+              ? { transform: `translateY(${sheetDragY}px)`, transition: 'none' }
+              : undefined
+          }
+        >
+          <div
+            className="stage-sheet-drag-zone"
+            onTouchStart={handleSheetTouchStart}
+            onTouchMove={handleSheetTouchMove}
+            onTouchEnd={handleSheetTouchEnd}
+            onTouchCancel={handleSheetTouchEnd}
+          >
+            <div className="stage-sheet-handle" aria-hidden="true" />
+            <div className="stage-settings-heading">
+              <div className="stage-settings-title-col">
+                <strong>Ajustes</strong>
+                <p className="stage-sheet-subtitle">
+                  {snapshot.version.snapshot_completo.nombre} · v{snapshot.version.numero_version} ·{' '}
+                  <span>
+                    {snapshot.version.estado_publicacion === 'instantanea_local'
+                      ? 'Instantánea local'
+                      : 'Publicada oficialmente'}
+                  </span>
+                  {effectiveBpm !== undefined ? ` · ${effectiveBpm} BPM` : ''}
+                  {!isOnline && (
+                    <>
+                      {' · '}
+                      <span>Sin conexión (local)</span>
+                    </>
+                  )}
+                </p>
+              </div>
+              <button type="button" className="stage-sheet-done-btn" onClick={closeSettings}>
+                Listo
+              </button>
             </div>
-            <button type="button" className="stage-sheet-done-btn" onClick={closeSettings}>
-              Listo
-            </button>
           </div>
 
           <div className="stage-sheet-body">
@@ -517,97 +603,99 @@ export const StageModeView = ({
                     </span>
                   )}
                 </div>
-                <div className="stage-tone-controls">
-                  <div className="stage-stepper">
-                    <button
-                      type="button"
-                      className="stage-stepper-btn"
-                      onClick={() => shiftCurrentKey(-1)}
-                      aria-label="Bajar un semitono"
-                    >
-                      -1
-                    </button>
-                    <span
-                      key={transposeTick}
-                      className={`stage-stepper-select-wrap${
-                        transposeTick > 0 ? ` jn-tick-${transposeDir}` : ''
-                      }`}
-                    >
-                      <select
-                        id="stage-key-select"
-                        aria-label="Tono:"
-                        className="stage-stepper-select"
-                        value={activeKeyRoot}
-                        onChange={(e) =>
-                          setKeyOverrides((prev) => ({
-                            ...prev,
-                            [currentItem.id]: e.target.value as NoteRoot,
-                          }))
-                        }
-                      >
-                        {NOTE_ROOTS.map((root) => (
-                          <option key={root} value={root}>
-                            {root}
-                          </option>
-                        ))}
-                      </select>
-                    </span>
-                    <button
-                      type="button"
-                      className="stage-stepper-btn"
-                      onClick={() => shiftCurrentKey(1)}
-                      aria-label="Subir un semitono"
-                    >
-                      +1
-                    </button>
-                  </div>
-                  <div
-                    className="stage-segmented"
-                    role="group"
-                    aria-label="Notación de alteraciones"
-                    style={
-                      {
-                        '--seg-count': 3,
-                        '--seg-index':
-                          prefs.accidentalPreference === 'sostenidos'
-                            ? 1
-                            : prefs.accidentalPreference === 'bemoles'
-                              ? 2
-                              : 0,
-                      } as React.CSSProperties
-                    }
+                <div className="stage-stepper">
+                  <button
+                    type="button"
+                    className="stage-stepper-btn"
+                    onClick={() => shiftCurrentKey(-1)}
+                    aria-label="Bajar un semitono"
                   >
-                    <span className="stage-seg-indicator" aria-hidden="true" />
-                    {(
-                      [
-                        { value: 'auto', label: 'Auto' },
-                        { value: 'sostenidos', label: '#' },
-                        { value: 'bemoles', label: 'b' },
-                      ] as Array<{ value: AccidentalPreference; label: string }>
-                    ).map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className={`stage-seg-btn${prefs.accidentalPreference === opt.value ? ' is-active' : ''}`}
-                        onClick={() => {
-                          haptic();
-                          updatePrefs({ accidentalPreference: opt.value });
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
+                    -1
+                  </button>
+                  <span
+                    key={transposeTick}
+                    className={`stage-stepper-select-wrap${
+                      transposeTick > 0 ? ` jn-tick-${transposeDir}` : ''
+                    }`}
+                  >
+                    <select
+                      id="stage-key-select"
+                      aria-label="Tono:"
+                      className="stage-stepper-select"
+                      value={activeKeyRoot}
+                      onChange={(e) =>
+                        setKeyOverrides((prev) => ({
+                          ...prev,
+                          [currentItem.id]: e.target.value as NoteRoot,
+                        }))
+                      }
+                    >
+                      {NOTE_ROOTS.map((root) => (
+                        <option key={root} value={root}>
+                          {root}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                  <button
+                    type="button"
+                    className="stage-stepper-btn"
+                    onClick={() => shiftCurrentKey(1)}
+                    aria-label="Subir un semitono"
+                  >
+                    +1
+                  </button>
+                </div>
+              </div>
+
+              <div className="stage-sheet-row">
+                <span className="stage-sheet-label">Alteraciones</span>
+                <div
+                  className="stage-segmented"
+                  role="group"
+                  aria-label="Notación de alteraciones"
+                  style={
+                    {
+                      '--seg-count': 3,
+                      '--seg-index':
+                        prefs.accidentalPreference === 'sostenidos'
+                          ? 1
+                          : prefs.accidentalPreference === 'bemoles'
+                            ? 2
+                            : 0,
+                    } as React.CSSProperties
+                  }
+                >
+                  <span className="stage-seg-indicator" aria-hidden="true" />
+                  {(
+                    [
+                      { value: 'auto', label: 'Auto' },
+                      { value: 'sostenidos', label: '#' },
+                      { value: 'bemoles', label: 'b' },
+                    ] as Array<{ value: AccidentalPreference; label: string }>
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`stage-seg-btn${prefs.accidentalPreference === opt.value ? ' is-active' : ''}`}
+                      onClick={() => {
+                        haptic();
+                        updatePrefs({ accidentalPreference: opt.value });
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
 
             <div className="stage-sheet-group">
               <span className="stage-sheet-eyebrow">AUTO-SCROLL &amp; PANTALLA</span>
-              <div className="stage-sheet-row stage-sheet-row--wrap">
+              <div className="stage-sheet-row stage-sheet-row--stack">
                 <span className="stage-sheet-label">Auto-scroll</span>
                 <div
-                  className="stage-segmented"
+                  className="stage-segmented stage-segmented--full"
                   role="group"
                   aria-label="Auto-scroll"
                   style={
@@ -745,21 +833,25 @@ export const StageModeView = ({
 
         {snap.secciones.length > 1 && (
           <nav className="stage-sections-rail" aria-label="Navegación por secciones">
-            {snap.secciones.map((sec) => (
-              <button
-                key={sec.id}
-                type="button"
-                className="btn-secundario btn-compact"
-                onClick={() => {
-                  const el = document.getElementById(`song-section-${sec.id}`);
-                  if (el && typeof el.scrollIntoView === 'function') {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }
-                }}
-              >
-                {sec.etiqueta_seccion}
-              </button>
-            ))}
+            {snap.secciones.map((sec, idx) => {
+              const isActive = (activeSectionId ?? snap.secciones[0]?.id) === sec.id && (activeSectionId !== null || idx === 0);
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className={`stage-section-pill${isActive ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setActiveSectionId(sec.id);
+                    const el = document.getElementById(`song-section-${sec.id}`);
+                    if (el && typeof el.scrollIntoView === 'function') {
+                      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                  }}
+                >
+                  {sec.etiqueta_seccion}
+                </button>
+              );
+            })}
           </nav>
         )}
 

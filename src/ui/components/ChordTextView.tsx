@@ -209,10 +209,13 @@ export const SongSheet = ({
           <section
             key={section.id}
             id={`song-section-${section.id}`}
+            data-section-type={section.tipo_seccion}
             className={`song-section-card ${isCoroHighlight ? 'song-section-card--coro' : ''}`.trim()}
           >
             <header className="song-section-header">
-              <span className="section-type-badge">{section.tipo_seccion}</span>
+              {variant !== 'stage' && (
+                <span className="section-type-badge">{section.tipo_seccion}</span>
+              )}
               <h4>{section.etiqueta_seccion}</h4>
             </header>
             {section.indicaciones_seccion && (
