@@ -118,6 +118,27 @@ export function createSyncAndResourceRepositories(dbName = DEFAULT_DB_NAME) {
       }
     },
 
+    async deletePendingOperation(opId: string, teamId: string): Promise<void> {
+      try {
+        const db = await getJnPlayDb(dbName);
+        const tx = db.transaction('pending_sync_operations', 'readwrite');
+        const store = tx.objectStore('pending_sync_operations');
+        const existing = await store.get(opId);
+        if (existing && existing.team_id !== teamId) {
+          throw new PersistenceError(
+            'INTEGRITY_ERROR',
+            'La operación pendiente no pertenece al equipo activo.',
+          );
+        }
+        if (existing) {
+          await store.delete(opId);
+        }
+        await tx.done;
+      } catch (err) {
+        throw mapStorageError(err, 'No se pudo descartar la operación pendiente.');
+      }
+    },
+
     async listConflictsByTeam(teamId: string): Promise<SyncConflict[]> {
       try {
         const db = await getJnPlayDb(dbName);

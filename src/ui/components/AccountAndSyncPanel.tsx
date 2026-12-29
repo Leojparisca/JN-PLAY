@@ -72,6 +72,7 @@ interface AccountAndSyncPanelProps {
   syncService: ReturnType<typeof createSyncEngineService>;
   syncRepo?: ReturnType<typeof createSyncAndResourceRepositories>;
   onSelectTeam?: (teamId: string) => Promise<void>;
+  onPendingChange?: () => Promise<void> | void;
   onSessionChanged: () => Promise<void>;
   onDataSynced: () => Promise<void>;
   onOpenTeamPage?: () => void;
@@ -191,6 +192,7 @@ export function AccountAndSyncPanel({
   authService,
   syncService,
   onSelectTeam,
+  onPendingChange,
   onSessionChanged,
   onDataSynced,
   onOpenTeamPage,
@@ -224,6 +226,7 @@ export function AccountAndSyncPanel({
   const [syncReport, setSyncReport] = useState<SyncCycleReport | null>(null);
   const [selectedConflictId, setSelectedConflictId] = useState<string | null>(null);
   const [mergedJson, setMergedJson] = useState('');
+  const [confirmingDiscardOpId, setConfirmingDiscardOpId] = useState<string | null>(null);
 
   const [sourceMigrationTeamId, setSourceMigrationTeamId] = useState<string>(activeTeamId ?? '');
   const [migrationPreview, setMigrationPreview] =
@@ -1224,19 +1227,60 @@ export function AccountAndSyncPanel({
                   <ListRow
                     key={op.id}
                     title={`${op.entidad_tipo} (${op.operacion})`}
-                    subtitle={OP_STATE_LABELS[op.estado]}
+                    subtitle={
+                      op.ultimo_error
+                        ? `${OP_STATE_LABELS[op.estado]} · ${op.ultimo_error}`
+                        : OP_STATE_LABELS[op.estado]
+                    }
                     trailing={
-                      op.estado === 'error_recuperable' && activeTeamId ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={async () => {
-                            await syncService.retryRecoverableOperation(op.id, activeTeamId);
-                            await loadSyncState();
-                          }}
-                        >
-                          Reintentar
-                        </Button>
+                      op.estado !== 'sincronizada' && activeTeamId ? (
+                        confirmingDiscardOpId === op.id ? (
+                          <div className="inline-actions">
+                            <Button
+                              variant="danger"
+                              size="sm"
+                              onClick={async () => {
+                                await syncService.discardPendingOperation(op.id, activeTeamId);
+                                setConfirmingDiscardOpId(null);
+                                await loadSyncState();
+                                await onPendingChange?.();
+                              }}
+                            >
+                              Confirmar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmingDiscardOpId(null)}
+                            >
+                              Cancelar
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="inline-actions">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={async () => {
+                                await syncService.retryRecoverableOperation(op.id, activeTeamId);
+                                if (isOnline && onRunManualSync) {
+                                  await onRunManualSync();
+                                }
+                                await loadSyncState();
+                                await onPendingChange?.();
+                              }}
+                            >
+                              Reintentar
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmingDiscardOpId(op.id)}
+                            >
+                              Descartar
+                            </Button>
+                          </div>
+                        )
                       ) : undefined
                     }
                   />

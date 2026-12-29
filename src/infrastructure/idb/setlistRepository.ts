@@ -1,6 +1,8 @@
 import {
   AuditLog,
+  ChordPlacement,
   PendingSyncOperation,
+  SectionLine,
   SectionLineWithChords,
   Setlist,
   SetlistDraftItem,
@@ -9,6 +11,7 @@ import {
   SetlistVersionWithItems,
   SetlistWithDraftItems,
   SongInterpretationSnapshot,
+  SongSection,
   SongSectionWithLines,
 } from '../../domain/models';
 import { validateContiguousPositions } from '../../domain/setlistValidation';
@@ -65,6 +68,10 @@ export interface SetlistRepository {
 export interface SetlistVersionRepository {
   listBySetlist(setlistId: string, teamId: string): Promise<SetlistVersion[]>;
   getWithItems(versionId: string, teamId: string): Promise<SetlistVersionWithItems | undefined>;
+  getWithLiveArrangements(
+    versionId: string,
+    teamId: string,
+  ): Promise<SetlistVersionWithItems | undefined>;
   freezeLocalSnapshot(
     setlistId: string,
     teamId: string,
@@ -509,6 +516,66 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
       }
     },
 
+    async getWithLiveArrangements(versionId, teamId) {
+      const base = await setlistVersionRepo.getWithItems(versionId, teamId);
+      if (!base) {
+        return undefined;
+      }
+      try {
+        const db = await getJnPlayDb(dbName);
+        const tx = db.transaction(
+          ['arrangements', 'song_sections', 'section_lines', 'chord_placements'],
+          'readonly',
+        );
+        const arrStore = tx.objectStore('arrangements');
+        const sectionStore = tx.objectStore('song_sections');
+        const lineStore = tx.objectStore('section_lines');
+        const chordStore = tx.objectStore('chord_placements');
+        const versionRefTimestamp = base.version.publicada_en ?? base.version.created_at;
+
+        const hydratedItems = await Promise.all(
+          base.items.map(async (item) => {
+            const arrangement = await arrStore.get(item.arrangement_id);
+            const frozenEmpty = item.snapshot_contenido_musical.secciones.length === 0;
+            const arrangementNewer =
+              arrangement != null && arrangement.updated_at > versionRefTimestamp;
+
+            if (
+              !arrangement ||
+              arrangement.team_id !== teamId ||
+              (!frozenEmpty && !arrangementNewer)
+            ) {
+              return item;
+            }
+
+            const liveSections = await loadArrangementSections(
+              arrangement.id,
+              (id) => sectionStore.index('by-arrangement').getAll(id),
+              (id) => lineStore.index('by-section').getAll(id),
+              (id) => chordStore.index('by-line').getAll(id),
+            );
+            if (liveSections.length === 0) {
+              return item;
+            }
+
+            return {
+              ...item,
+              snapshot_contenido_musical: {
+                ...item.snapshot_contenido_musical,
+                arrangement_tonalidad_base_raiz: arrangement.tonalidad_base_raiz,
+                arrangement_tonalidad_base_modo: arrangement.tonalidad_base_modo,
+                secciones: liveSections,
+              },
+            };
+          }),
+        );
+        await tx.done;
+        return { version: base.version, items: hydratedItems };
+      } catch (err) {
+        throw mapStorageError(err, 'Error al hidratar letras actualizadas del setlist.');
+      }
+    },
+
     async freezeLocalSnapshot(setlistId, teamId, notasPublicacion) {
       try {
         const db = await getJnPlayDb(dbName);
@@ -598,28 +665,12 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
             );
           }
 
-          const sections = (
-            await sectionStore.index('by-arrangement').getAll(arrangement.id)
-          ).sort((a, b) => a.orden - b.orden);
-
-          const frozenSections: SongSectionWithLines[] = [];
-          for (const section of sections) {
-            const lines = (await lineStore.index('by-section').getAll(section.id)).sort(
-              (a, b) => a.orden - b.orden,
-            );
-            const frozenLines: SectionLineWithChords[] = [];
-            for (const line of lines) {
-              const chords = (await chordStore.index('by-line').getAll(line.id)).sort(
-                (a, b) =>
-                  a.posicion_caracter - b.posicion_caracter || a.orden_en_linea - b.orden_en_linea,
-              );
-              frozenLines.push({
-                ...line,
-                acordes: chords.map((c) => ({ ...c })),
-              });
-            }
-            frozenSections.push({ ...section, lineas: frozenLines });
-          }
+          const frozenSections = await loadArrangementSections(
+            arrangement.id,
+            (id) => sectionStore.index('by-arrangement').getAll(id),
+            (id) => lineStore.index('by-section').getAll(id),
+            (id) => chordStore.index('by-line').getAll(id),
+          );
 
           const musicalSnapshot: SongInterpretationSnapshot = {
             song_id: song.id,
@@ -704,4 +755,30 @@ export function createSetlistRepositories(dbName = DEFAULT_DB_NAME): {
   };
 
   return { setlistRepo, setlistVersionRepo };
+}
+
+async function loadArrangementSections(
+  arrangementId: string,
+  getSections: (id: string) => Promise<SongSection[]>,
+  getLines: (id: string) => Promise<SectionLine[]>,
+  getChords: (id: string) => Promise<ChordPlacement[]>,
+): Promise<SongSectionWithLines[]> {
+  const sections = (await getSections(arrangementId)).sort((a, b) => a.orden - b.orden);
+  const loaded: SongSectionWithLines[] = [];
+  for (const section of sections) {
+    const lines = (await getLines(section.id)).sort((a, b) => a.orden - b.orden);
+    const loadedLines: SectionLineWithChords[] = [];
+    for (const line of lines) {
+      const chords = (await getChords(line.id)).sort(
+        (a, b) =>
+          a.posicion_caracter - b.posicion_caracter || a.orden_en_linea - b.orden_en_linea,
+      );
+      loadedLines.push({
+        ...line,
+        acordes: chords.map((c) => ({ ...c })),
+      });
+    }
+    loaded.push({ ...section, lineas: loadedLines });
+  }
+  return loaded;
 }

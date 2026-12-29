@@ -161,7 +161,6 @@ export const SetlistsPage = ({
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
-  const [publicationSnapshot, setPublicationSnapshot] = useState<{ id: string; revision: number } | null>(null);
   const localWorkspace = !activeRemoteMembership && activeTeam?.created_by == null;
   const canManage = localWorkspace || canPerformPermissionAction('setlist:edit_draft', { membership: activeRemoteMembership });
   const canPublish = canPerformPermissionAction('setlist:publish_official', { membership: activeRemoteMembership });
@@ -590,22 +589,16 @@ export const SetlistsPage = ({
       if (!(await onSyncBeforePublish())) {
         throw new Error('Hay cambios pendientes o en conflicto. Revisa la sincronización antes de publicar.');
       }
-      let snapshot = publicationSnapshot;
-      if (!snapshot || snapshot.revision !== activeDetails.setlist.revision_borrador) {
-        const saved = (await setlistService.listVersions(activeDetails.setlist.id, activeTeam.id))
-          .find((v) => v.estado_publicacion === 'instantanea_local' &&
-            v.snapshot_completo.revision_borrador_origen === activeDetails.setlist.revision_borrador);
-        const version = saved ?? (await setlistService.freezeLocalSnapshot(activeDetails.setlist.id, activeTeam.id)).version;
-        snapshot = { id: version.id, revision: version.snapshot_completo.revision_borrador_origen };
-        setPublicationSnapshot(snapshot);
-      }
+      const { version } = await setlistService.freezeLocalSnapshot(
+        activeDetails.setlist.id,
+        activeTeam.id,
+      );
       await authService.publishSetlistOfficial(gateway, true, {
         setlistId: activeDetails.setlist.id,
         teamId: activeTeam.id,
-        localVersionId: snapshot.id,
+        localVersionId: version.id,
         actorMembership: activeRemoteMembership,
       });
-      setPublicationSnapshot(null);
       await Promise.all([loadEditor(activeDetails.setlist.id), loadList(), onPendingChange()]);
       setStatusMessage('Publicado. El equipo recibirá la actualización automáticamente.');
     } catch (err) {

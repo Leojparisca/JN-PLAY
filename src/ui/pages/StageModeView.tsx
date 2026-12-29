@@ -95,7 +95,9 @@ export const StageModeView = ({
       try {
         setLoading(true);
         setLoadError(null);
-        const data = await setlistService.getVersionDetails(versionId, teamId);
+        const data = await (setlistService.getStageVersionDetails
+          ? setlistService.getStageVersionDetails(versionId, teamId)
+          : setlistService.getVersionDetails(versionId, teamId));
         const check = validateSetlistSnapshotIntegrity(data);
         if (!check.valid || !data) {
           if (active) {

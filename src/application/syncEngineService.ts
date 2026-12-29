@@ -57,8 +57,18 @@ export function createSyncEngineService(
       await syncRepo.putPendingOperation({
         ...target,
         estado: 'pendiente',
+        intentos: 0,
         proximo_reintento_at: undefined,
       });
+    },
+
+    async discardPendingOperation(opId: string, teamId: string): Promise<void> {
+      const ops = await syncRepo.listPendingOperationsByTeam(teamId);
+      const target = ops.find((o) => o.id === opId);
+      if (!target) {
+        throw new PersistenceError('NOT_FOUND', 'La operación pendiente no existe.');
+      }
+      await syncRepo.deletePendingOperation(opId, teamId);
     },
 
     async synchronizeTeam(
@@ -85,6 +95,13 @@ export function createSyncEngineService(
       }
 
       const allOps = await syncRepo.listPendingOperationsByTeam(teamId);
+      for (const op of allOps) {
+        if (op.estado === 'enviando' || op.estado === 'sincronizando') {
+          op.estado = 'pendiente';
+          op.proximo_reintento_at = undefined;
+          await syncRepo.putPendingOperation(op);
+        }
+      }
       const readyQueue = sortPendingOperationsTopologically(allOps).filter(op =>
         op.ultimo_error !== RATE_LIMIT_RETRY_MESSAGE || !op.proximo_reintento_at ||
         Date.parse(op.proximo_reintento_at) <= Date.now());

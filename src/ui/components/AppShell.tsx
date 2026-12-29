@@ -1236,6 +1236,7 @@ export const AppShell = ({ dbName = DEFAULT_DB_NAME, remoteGateway }: AppShellPr
                 }}
                 onSessionChanged={refreshRemoteSession}
                 onDataSynced={refreshWorkspace}
+                onPendingChange={refreshWorkspace}
                 onOpenTeamPage={() => {
                   setShowAccountAndSync(false);
                   navigate('equipo');

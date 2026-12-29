@@ -448,6 +448,13 @@ export function createSetlistService(
       return setlistVersionRepo.getWithItems(versionId, teamId);
     },
 
+    getStageVersionDetails(
+      versionId: string,
+      teamId: string,
+    ): Promise<SetlistVersionWithItems | undefined> {
+      return setlistVersionRepo.getWithLiveArrangements(versionId, teamId);
+    },
+
     async createDraftFromVersion(
       versionId: string,
       teamId: string,
